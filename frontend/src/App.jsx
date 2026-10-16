@@ -32,6 +32,9 @@ import BillingSuccess from './pages/BillingSuccess';
 import BillingCancel from './pages/BillingCancel';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorBoundary from './components/ErrorBoundary';
+import AmazonConnectChat, { removeAmazonConnectChat } from './components/AmazonConnectChat';
+import { userCanAccessAI } from './utils/planAccess';
+import { useEffect } from 'react';
 
 function HomeRoute() {
   const { user, loading } = useAuth();
@@ -40,12 +43,27 @@ function HomeRoute() {
   return <Landing />;
 }
 
+/** Public site: always. After login: only plans that include AI. */
+function ConnectChatHost() {
+  const { user, loading } = useAuth();
+  const show = !loading && (!user || userCanAccessAI(user));
+
+  useEffect(() => {
+    if (!show) removeAmazonConnectChat();
+  }, [show]);
+
+  if (!show) return null;
+  return <AmazonConnectChat />;
+}
+
 function AppRoutes() {
   const { user, loading } = useAuth();
 
   if (loading) return <LoadingSpinner className="min-h-screen" />;
 
   return (
+    <>
+    <ConnectChatHost />
     <Routes>
       <Route path="/" element={<HomeRoute />} />
       <Route path="/features" element={<FeaturesPage />} />
@@ -85,6 +103,7 @@ function AppRoutes() {
       <Route path="billing/cancel" element={<BillingCancel />} />
       <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
     </Routes>
+    </>
   );
 }
 

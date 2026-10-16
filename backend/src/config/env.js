@@ -119,6 +119,13 @@ export const env = {
   awsRegion: cleanEnv(process.env.AWS_REGION, 'ap-south-1'),
   /** AWS Lambda function name or ARN that sends the professional welcome email. */
   welcomeEmailLambdaName: cleanEnv(process.env.WELCOME_EMAIL_LAMBDA_NAME, ''),
+  /** Amazon Connect communications widget id (embed script id). */
+  connectChatWidgetId: cleanEnv(
+    process.env.CONNECT_CHAT_WIDGET_ID,
+    'e87bbfa1-d144-42cc-a03b-876187736488'
+  ),
+  /** 44-char widget security key. Server-only. Used to sign chat JWTs. Never send to the browser. */
+  connectChatSecurityKey: cleanEnv(process.env.CONNECT_CHAT_SECURITY_KEY, ''),
 };
 
 export function apiPublicUrl(req) {

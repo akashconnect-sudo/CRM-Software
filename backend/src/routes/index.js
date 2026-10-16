@@ -13,8 +13,12 @@ import settingsRoutes from './settingsRoutes.js';
 import companyRoutes from './companyRoutes.js';
 import billingRoutes from './billingRoutes.js';
 import aiRoutes from './aiRoutes.js';
+import { connectChatToken } from '../controllers/connectChatTokenController.js';
 
 const router = Router();
+
+/** Public: widget authenticate callback. Must stay before /connect webhook routes. */
+router.get('/connect/chat-token', connectChatToken);
 
 router.use('/auth', authRoutes);
 router.use('/billing', billingRoutes);
