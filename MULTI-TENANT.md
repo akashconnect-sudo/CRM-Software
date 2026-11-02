@@ -53,12 +53,12 @@ Legacy login GST (if migration script ran): `29AAAAA0000A1Z5`
 
 | Company | GSTIN | Use |
 |---------|-------|-----|
-| AR Group (existing Neon data) | `27AABCU9603R1ZP` | Sign in / Join — 26 leads, 8 users |
+| AR Group (existing data) | `27AABCU9603R1ZP` | Sign in / Join — 26 leads, 8 users |
 | Sunrise Edu Demo (empty) | `06AABCT5557R1ZP` | **New company** tab — register fresh tenant |
 
-## How data stays separate (Neon)
+## How data stays separate (Postgres / RDS)
 
-Same database `neondb`, but every row is tagged with `company_id`:
+Same database, but every row is tagged with `company_id`:
 
 ```
 companies                    leads / users / calls
@@ -71,6 +71,6 @@ companies                    leads / users / calls
 └─────────────────┘
 ```
 
-In Neon **Tables → leads**: scroll columns right → you will see **`company_id`** (not shown in default view).
+In Prisma Studio / RDS **leads** table: scroll columns right → you will see **`company_id`** (not shown in default view).
 
 App login: user enters GST → API only returns rows where `company_id` matches that company.

@@ -17,7 +17,7 @@ Or from repo: `E:\CRM\ai-inference\start-local.ps1`
 |---------|-----|
 | Ollama (real LLM) | `http://127.0.0.1:11434` |
 | ai-inference gateway | `http://127.0.0.1:8090` |
-| CRM AI worker | polls Neon `ai_jobs` (cwd `E:\CRM\backend`) |
+| CRM AI worker | polls Postgres `ai_jobs` (cwd `E:\CRM\backend`) |
 
 - Model: `llama3.2:1b` (fits ~8GB RAM, no NVIDIA). Same OpenAI-compatible API as RunPod.
 - Upgrade later: `ollama pull llama3.1:8b` + set `AI_CHAT_MODEL` when you have GPU/16GB+.

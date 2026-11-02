@@ -12,10 +12,10 @@ Your CRM backend (Vercel or local) only talks to this box over a private URL + s
 |---------|----------------|-----|
 | **vLLM** or **Ollama** | `8000` | Chat LLM (OpenAI-compatible `/v1/chat/completions`) |
 | **ai-inference** (this FastAPI app) | `8080` | Auth wrapper + `/transcribe` + `/embed` + proxy to LLM |
-| **CRM AI worker** | — | Polls Neon `ai_jobs`, calls this service |
+| **CRM AI worker** | — | Polls Postgres `ai_jobs`, calls this service |
 
 ```
-CRM API (enqueue job) → Neon AIJob
+CRM API (enqueue job) → Postgres AIJob (RDS)
                               ↓
                     ai:worker (same GPU box or worker VM)
                               ↓
@@ -31,7 +31,7 @@ CRM API (enqueue job) → Neon AIJob
 
 | | **RunPod** (recommended to start) | **AWS EC2** |
 |--|-----------------------------------|-------------|
-| Why | Rent GPU by the hour, templates, less AWS setup | Already in AWS, VPC with Neon/private networking |
+| Why | Rent GPU by the hour, templates, less AWS setup | Already in AWS, VPC with RDS/private networking |
 | GPU | RTX 4090 / A40 / L4 (~24GB VRAM for 8B models) | `g4dn.xlarge` (T4) or `g5.xlarge` (A10G) |
 | Cost | Often cheaper to experiment | Predictable if you already use AWS |
 
@@ -132,7 +132,7 @@ AI_CHAT_MODEL=llama3.1:8b
 
 No trailing slash. Redeploy backend after setting Vercel env vars.
 
-Neon (once):
+Postgres / RDS (once):
 
 ```bash
 cd backend
@@ -152,8 +152,8 @@ cd ~/CRM/backend
 npm ci
 
 cat > .env <<EOF
-DATABASE_URL="postgresql://...neon.../neondb?sslmode=require&pgbouncer=true"
-DIRECT_URL="postgresql://...neon.../neondb?sslmode=require"
+DATABASE_URL="postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require"
+DIRECT_URL="postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require"
 AI_INFERENCE_URL=http://127.0.0.1:8080
 AI_INTERNAL_SECRET=<same-SECRET>
 AI_CHAT_MODEL=llama3.1:8b
@@ -165,7 +165,7 @@ nohup npm run ai:worker > /tmp/ai-worker.log 2>&1 &
 tail -f /tmp/ai-worker.log
 ```
 
-Use your real Neon `DATABASE_URL` / `DIRECT_URL` from local `backend/.env`. Worker talks to inference on **localhost** (faster + private).
+Use your real RDS `DATABASE_URL` / `DIRECT_URL` from local `backend/.env`. Worker talks to inference on **localhost** (faster + private).
 
 ### E. Verify from your laptop
 
@@ -363,7 +363,7 @@ AI_CHAT_MODEL=llama3.1:8b
 AI_EMBED_MODEL=bge-small-en
 ```
 
-Also on Neon:
+Also on Postgres / RDS:
 
 ```bash
 cd backend
@@ -378,7 +378,7 @@ AI features unlock only for **Combo (LEADS+IVR) + 6 or 12 month** plans.
 
 LLM/transcription is too slow for a normal Vercel request. Jobs sit in Postgres; a worker must process them.
 
-**Best:** run the worker on the **same GPU box** (or a small always-on VM that can reach Neon + inference).
+**Best:** run the worker on the **same GPU box** (or a small always-on VM that can reach RDS + inference).
 
 ```bash
 # On GPU box — Node 20+, clone backend, set DATABASE_URL + AI_* env

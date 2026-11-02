@@ -7,7 +7,7 @@ Full steps: **[VERCEL-ARGROUPADS.md](./VERCEL-ARGROUPADS.md)**
 
 Personal project **ar-crm-iota** (`ar-crm-iota-pi.vercel.app`) also needs env vars if you use that URL. Fix:
 
-1. [Neon Console](https://console.neon.tech) → your project → **Connect** → copy **Pooled** connection string.
+1. Copy your **AWS RDS** `DATABASE_URL` (`postgresql://...rds.amazonaws.com...`).
 2. Vercel → [ar-crm-iota Settings → Environment Variables](https://vercel.com/akashpandeyweconnect-6582s-projects/ar-crm-iota/settings/environment-variables)
 3. Add every variable in the table below (Production **and** Preview).
 4. **Deployments** → latest → **⋯** → **Redeploy** (required after adding env).
@@ -27,8 +27,8 @@ Add **all** of these in Vercel → Settings → Environment Variables (Productio
 
 | Key | Value |
 |-----|--------|
-| `DATABASE_URL` | Neon **Pooled** (`-pooler` host, `?sslmode=require&pgbouncer=true`) |
-| `DIRECT_URL` | Neon **Direct** (migrations only; optional on Vercel) |
+| `DATABASE_URL` | AWS RDS Postgres URL (`?sslmode=require`) |
+| `DIRECT_URL` | Same as `DATABASE_URL` (or RDS direct endpoint for migrations) |
 | `JWT_SECRET` | e.g. `crm-jwt-secret-change-this-2026` |
 | `JWT_EXPIRES_IN` | `7d` |
 | `NODE_ENV` | `production` |
@@ -62,6 +62,6 @@ If localhost looks correct but `ar-crm-iota.vercel.app` does not:
 2. `https://ar-crm-iota-pi.vercel.app/api/auth/setup-status` → JSON with `hasSuperAdmin`
 3. Login page → Register as **Super Admin** (first user)
 
-## Neon
+## Database
 
-Use **Pooled** connection from Neon Console → Connect.
+Use your **AWS RDS** connection string with `sslmode=require`.

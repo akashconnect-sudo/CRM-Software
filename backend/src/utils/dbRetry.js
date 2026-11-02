@@ -20,7 +20,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Retry Neon/Prisma blips — common when many tenants hit cold starts */
+/** Retry transient Prisma/DB blips (brief disconnects under load) */
 export async function withDbRetry(fn, attempts = DB_RETRY_ATTEMPTS) {
   let lastError;
   for (let i = 0; i < attempts; i += 1) {

@@ -44,7 +44,7 @@ https://salesleadcrm.duckdns.org/login
 | ORM | Prisma |
 | Authentication | JWT |
 | Deployment | Vercel (app) + optional GPU host for AI |
-| Database Hosting | Neon PostgreSQL |
+| Database Hosting | AWS RDS PostgreSQL |
 | AI (optional) | Self-hosted on RunPod/EC2 — see [`ai-inference/README.md`](ai-inference/README.md) |
 
 ## Project Structure

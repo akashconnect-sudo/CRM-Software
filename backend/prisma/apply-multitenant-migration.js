@@ -1,5 +1,5 @@
 /**
- * Safe migration: adds companies + company_id to existing Neon/Postgres data.
+ * Safe migration: adds companies + company_id to existing Postgres data.
  * Run: node prisma/apply-multitenant-migration.js
  * Then: npx prisma db push
  */

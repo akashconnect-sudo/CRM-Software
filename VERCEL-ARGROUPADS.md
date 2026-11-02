@@ -8,16 +8,16 @@ Full steps: [VERCEL-DOMAIN-MIGRATION.md](./VERCEL-DOMAIN-MIGRATION.md)
 
 ---
 
-## Step 1 — Neon connection string
+## Step 1 — AWS RDS connection string
 
-From Neon (Connection pooling **ON**, branch `production`):
+From AWS RDS (PostgreSQL):
 
-1. Copy the full string (click **Show password** first).
+1. Copy the endpoint + credentials from the RDS console.
 2. Example shape:
    ```
-   postgresql://neondb_owner:YOUR_PASSWORD@ep-damp-mouse-aprwwg9r-pooler.c-7.us-east-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require
    ```
-3. If login fails after deploy, remove `&channel_binding=require` from the URL and save again.
+3. Ensure the Vercel/EC2 host can reach the RDS security group.
 
 ---
 
@@ -29,7 +29,7 @@ Add for **Production** and **Preview**:
 
 | Name | Value |
 |------|--------|
-| `DATABASE_URL` | Paste full Neon pooled URL from Step 1 |
+| `DATABASE_URL` | Paste full AWS RDS URL from Step 1 |
 | `JWT_SECRET` | Long random string (e.g. `crm-jwt-2026-change-me`) |
 | `JWT_EXPIRES_IN` | `7d` |
 | `NODE_ENV` | `production` |
@@ -60,7 +60,7 @@ From your PC (paste same `DATABASE_URL` in terminal, one line):
 
 ```powershell
 cd E:\CRM
-$env:DATABASE_URL="postgresql://neondb_owner:PASSWORD@ep-damp-mouse-aprwwg9r-pooler.c-7.us-east-1.aws.neon.tech/neondb?sslmode=require"
+$env:DATABASE_URL="postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require"
 npx prisma db push --schema=backend/prisma/schema.prisma
 ```
 

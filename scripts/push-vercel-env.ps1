@@ -5,7 +5,7 @@ $envFile = Join-Path $root "scripts\vercel-env.local"
 
 if (-not (Test-Path $envFile)) {
   Write-Host "Create scripts/vercel-env.local from scripts/vercel-env.example" -ForegroundColor Yellow
-  Write-Host "Paste your Neon DATABASE_URL (Pooled) from https://console.neon.tech" -ForegroundColor Yellow
+  Write-Host "Paste your AWS RDS DATABASE_URL into scripts/vercel-env.local" -ForegroundColor Yellow
   exit 1
 }
 

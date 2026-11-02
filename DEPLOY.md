@@ -9,13 +9,7 @@ In Vercel import settings, choose Framework Preset: **Services** (auto-detected)
 
 ## 1. Cloud PostgreSQL (required)
 
-Vercel cannot use your local Postgres. Create a free database:
-
-- [Neon](https://neon.tech) (recommended), or
-- [Supabase](https://supabase.com), or
-- [Vercel Postgres](https://vercel.com/storage/postgres)
-
-Copy the connection string (must start with `postgresql://`).
+Vercel cannot use your local Postgres. Use **AWS RDS PostgreSQL** (production) or any Postgres with a `postgresql://` URL.
 
 ## 2. Push code to GitHub
 
@@ -57,13 +51,13 @@ Optional for first admin (only if you run seed):
 
 `VITE_API_URL` is **not required** on Vercel — the frontend uses `/api` on the same domain.
 
-## 5. Database on Neon
+## 5. Database on AWS RDS
 
 Tables are created with:
 
 ```bash
 cd backend
-# DATABASE_URL = Neon connection string from console
+# DATABASE_URL = RDS connection string
 npx prisma db push
 ```
 
@@ -91,5 +85,5 @@ npx vercel --prod
 ## Troubleshooting
 
 - **CORS errors:** Set `FRONTEND_URL` to your exact Vercel URL (no trailing slash).
-- **500 on login:** Check `DATABASE_URL` and run `prisma db push` on Neon.
+- **500 on login:** Check `DATABASE_URL` and run `prisma db push` on RDS.
 - **API 404:** Ensure `vercel.json` is at the project root Vercel uses.

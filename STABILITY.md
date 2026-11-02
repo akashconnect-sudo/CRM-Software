@@ -1,13 +1,13 @@
 # CRM stability — many companies at once
 
-Neon + Vercel par **har company alag `companyId`** se isolated hai. Crash kam karne ke liye ye layers add kiye gaye:
+AWS RDS + Vercel/EC2 par **har company alag `companyId`** se isolated hai. Crash kam karne ke liye ye layers add kiye gaye:
 
 ## Backend (automatic)
 
 | Layer | Kya karta hai |
 |-------|----------------|
 | **Prisma singleton** | Har serverless instance par ek hi DB client — connection flood nahi |
-| **DB retry** | Neon cold start / brief disconnect par 3 retry |
+| **DB retry** | Brief DB disconnect par 3 retry |
 | **Rate limit** | 300 req/min per IP (auth: 40/min) — ek client sabko block nahi karega |
 | **Request timeout** | 28s — Vercel kill se pehle clean 503 |
 | **Error handler** | Prisma errors → JSON response, process crash nahi |
@@ -24,8 +24,8 @@ Neon + Vercel par **har company alag `companyId`** se isolated hai. Crash kam ka
 
 ## Aapko production par (recommended)
 
-1. **Neon Pooled URL** on Vercel (`-pooler` + `pgbouncer=true`) — see [NEON-CLOUD-SETUP.md](./NEON-CLOUD-SETUP.md)  
-2. **Neon paid** — Scale-to-zero off → lagbhag zero cold disconnect  
+1. **AWS RDS** `DATABASE_URL` with `sslmode=require` (EC2 SG / VPC access)  
+2. **RDS Multi-AZ** (optional) — higher availability  
 3. **Vercel Pro** (optional) — zyada concurrent functions, 60s timeout  
 
 ## Limits (hard)

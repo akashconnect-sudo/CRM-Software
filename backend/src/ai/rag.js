@@ -1,5 +1,5 @@
 /**
- * Lightweight RAG helpers over Neon pgvector (ai_embeddings table).
+ * Lightweight RAG helpers over Postgres pgvector (ai_embeddings table).
  * Always filter by company_id — never global search.
  */
 import prisma from '../config/db.js';
