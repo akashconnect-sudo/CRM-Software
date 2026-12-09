@@ -121,7 +121,7 @@ export default function OrgCustomizationCard() {
         ...f,
         logoUrl: res.data?.data?.branding?.logoUrl || dataUrl,
       }));
-      setMessage('Company logo uploaded — visible to everyone in this workspace.');
+      setMessage('Company logo uploaded. Visible to everyone in this workspace.');
     } catch (err) {
       setMessage(err.response?.data?.message || 'Logo upload failed');
     } finally {
@@ -170,8 +170,8 @@ export default function OrgCustomizationCard() {
           Organization customization
         </h2>
         <p className="text-sm text-muted mt-1">
-          Per-workspace branding, pipeline labels, dashboard widgets, and custom fields. Defaults keep the
-          standard {brand.name} experience — no code forks.
+          Per-workspace branding, pipeline labels, dashboard widgets, and custom fields. Only Super Admin
+          can change these. Defaults keep the standard {brand.name} experience.
         </p>
       </div>
 
@@ -179,7 +179,10 @@ export default function OrgCustomizationCard() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="block text-sm">
-          <span className="text-muted">Company logo (PNG or WebP only)</span>
+          <span className="text-muted font-medium text-main">Your brand logo (PNG or WebP)</span>
+          <p className="text-[11px] text-muted mt-0.5 mb-2">
+            Shown in the top bar for everyone in this company. Change anytime here.
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {form.logoUrl ? (
               <img
@@ -188,7 +191,7 @@ export default function OrgCustomizationCard() {
                 className="h-10 w-auto max-w-[160px] object-contain rounded-md bg-white px-2 py-1 border border-default"
               />
             ) : (
-              <span className="text-xs text-muted">No custom logo — employees see Pexbit mark</span>
+              <span className="text-xs text-muted">No custom logo yet. Team sees the Pexbit mark.</span>
             )}
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -278,9 +281,9 @@ export default function OrgCustomizationCard() {
       </div>
 
       <label className="block text-sm">
-        <span className="text-muted">Custom fields (one per line: key|label|type)</span>
+        <span className="text-muted">Custom fields (one per line: name|label|type)</span>
         <textarea
-          className="input mt-1 w-full min-h-[96px] font-mono text-xs"
+          className="input mt-1 w-full min-h-[96px] text-xs"
           value={form.customFieldsText}
           onChange={(e) => setForm((f) => ({ ...f, customFieldsText: e.target.value }))}
           placeholder={'budget|Budget|number\npriority|Priority|select'}

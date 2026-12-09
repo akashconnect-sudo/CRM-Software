@@ -2,37 +2,48 @@ import { useEffect, useState } from 'react';
 import { ivrApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { userCanAccessIVR } from '../../utils/planAccess';
+import { getApiErrorMessage } from '../../utils/apiError';
+import brand from '../../config/brand';
 
 const PROVIDER_FIELDS = {
   EXOTEL: [
-    { key: 'apiKey', label: 'API Key / Sid' },
-    { key: 'apiSecret', label: 'API Token' },
-    { key: 'instanceId', label: 'Subdomain / Account Sid' },
+    { key: 'apiKey', label: 'Account key' },
+    { key: 'apiSecret', label: 'Account token' },
+    { key: 'instanceId', label: 'Account name' },
   ],
   KNOWLARITY: [
-    { key: 'apiKey', label: 'API Key' },
-    { key: 'apiSecret', label: 'API Secret (optional)' },
-    { key: 'instanceId', label: 'Channel / Number ID' },
+    { key: 'apiKey', label: 'Account key' },
+    { key: 'apiSecret', label: 'Account secret (optional)' },
+    { key: 'instanceId', label: 'Number / channel' },
   ],
   OZONETEL: [
-    { key: 'apiKey', label: 'API Key' },
-    { key: 'apiSecret', label: 'API Secret' },
-    { key: 'instanceId', label: 'Username / Campaign' },
+    { key: 'apiKey', label: 'Account key' },
+    { key: 'apiSecret', label: 'Account secret' },
+    { key: 'instanceId', label: 'Campaign name' },
   ],
   MYOPERATOR: [
-    { key: 'apiKey', label: 'API Token' },
-    { key: 'instanceId', label: 'Company ID' },
+    { key: 'apiKey', label: 'Account token' },
+    { key: 'instanceId', label: 'Company reference' },
   ],
   AMAZON_CONNECT: [
-    { key: 'instanceId', label: 'Connect Instance ID / ARN' },
+    { key: 'instanceId', label: 'Connect workspace' },
     { key: 'apiKey', label: 'Access key (optional)' },
     { key: 'apiSecret', label: 'Secret key (optional)' },
   ],
   OTHER: [
-    { key: 'apiKey', label: 'API Key' },
-    { key: 'apiSecret', label: 'API Secret' },
-    { key: 'instanceId', label: 'Account / Instance ID' },
+    { key: 'apiKey', label: 'Account key' },
+    { key: 'apiSecret', label: 'Account secret' },
+    { key: 'instanceId', label: 'Account reference' },
   ],
+};
+
+const PROVIDER_LABELS = {
+  EXOTEL: 'Exotel',
+  KNOWLARITY: 'Knowlarity',
+  OZONETEL: 'Ozonetel',
+  MYOPERATOR: 'MyOperator',
+  AMAZON_CONNECT: 'Amazon Connect',
+  OTHER: 'Other provider',
 };
 
 export default function IvrConnectionCard() {
@@ -42,8 +53,6 @@ export default function IvrConnectionCard() {
   const [form, setForm] = useState({ provider: 'EXOTEL', apiKey: '', apiSecret: '', instanceId: '' });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [webhookInfo, setWebhookInfo] = useState(null);
-  const [rotatedSecret, setRotatedSecret] = useState('');
 
   const load = () => {
     ivrApi
@@ -51,10 +60,6 @@ export default function IvrConnectionCard() {
       .then((res) => setMeta(res.data.data))
       .catch(() => setMeta(null));
     ivrApi.providers().then((res) => setProviders(res.data.data || [])).catch(() => {});
-    ivrApi
-      .webhookInfo()
-      .then((res) => setWebhookInfo(res.data.data))
-      .catch(() => setWebhookInfo(null));
   };
 
   useEffect(() => {
@@ -66,6 +71,12 @@ export default function IvrConnectionCard() {
   const integration = meta?.integration;
   const hasIvrModule = meta?.hasIvrModule;
   const fields = PROVIDER_FIELDS[form.provider] || PROVIDER_FIELDS.OTHER;
+  const statusLabel =
+    integration?.status === 'CONNECTED' || integration?.status === 'ACTIVE'
+      ? 'Connected'
+      : integration?.status
+        ? 'Needs attention'
+        : 'Not connected yet';
 
   const save = async (e) => {
     e.preventDefault();
@@ -74,10 +85,10 @@ export default function IvrConnectionCard() {
     try {
       const res = await ivrApi.saveIntegration(form);
       setMeta((m) => ({ ...m, integration: res.data.data }));
-      setMessage('Saved. Paste the webhook URL into your IVR vendor, then Test Connection.');
+      setMessage('Saved. Use Test connection, then ask support if calls still do not appear.');
       load();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Save failed');
+      setMessage(getApiErrorMessage(err, 'Could not save calling setup.'));
     } finally {
       setBusy(false);
     }
@@ -88,10 +99,10 @@ export default function IvrConnectionCard() {
     setMessage('');
     try {
       await ivrApi.testIntegration();
-      setMessage('Connection verified — Call Bridge will show external calls.');
+      setMessage('Connection looks good. Calls will show in Call Bridge.');
       load();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Test failed');
+      setMessage(getApiErrorMessage(err, 'Connection test failed. Check your account details.'));
     } finally {
       setBusy(false);
     }
@@ -100,66 +111,32 @@ export default function IvrConnectionCard() {
   return (
     <section className="card p-5 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-main">IVR Connection</h2>
+        <h2 className="text-lg font-semibold text-main">Calling setup</h2>
         <p className="text-sm text-muted mt-1">
-          Native Amazon Connect (IVR module) or connect your own provider for Leads-only desks.
+          Connect your phone provider so reps can call from the lead profile. Technical wiring is handled by{' '}
+          {brand.shortName} support if you need help.
         </p>
       </div>
 
       {hasIvrModule && (
-        <div className="rounded-xl border border-default p-4 space-y-3" style={{ background: 'var(--surface-hover)' }}>
-          <div>
-            <p className="text-sm font-medium text-main">Native IVR · Amazon Connect</p>
-            <p className="text-xs text-muted mt-1">
-              Status: {integration?.mode === 'NATIVE' ? integration?.status || 'CONNECTED' : 'Available with IVR module'}
-              {webhookInfo?.hasSecret ? ' · webhook secret configured' : ' · rotate a secret before going live'}
-            </p>
-          </div>
-          {webhookInfo && (
-            <div className="text-xs space-y-1 break-all">
-              <p className="text-muted">Company ID</p>
-              <code className="text-main">{webhookInfo.companyId}</code>
-              <p className="text-muted mt-2">Webhook URL</p>
-              <code className="text-main">{webhookInfo.webhookUrl}</code>
-              <p className="text-muted mt-2">
-                Headers: <code>x-company-id</code>, <code>x-webhook-secret</code>
-              </p>
-            </div>
-          )}
-          {rotatedSecret ? (
-            <div className="rounded-lg border border-amber-500/40 p-3 text-xs">
-              <p className="text-amber-400 font-medium mb-1">Copy this secret now — it will not be shown again</p>
-              <code className="text-main break-all">{rotatedSecret}</code>
-            </div>
-          ) : null}
-          <button
-            type="button"
-            className="btn-secondary text-xs"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setMessage('');
-              setRotatedSecret('');
-              try {
-                const res = await ivrApi.rotateWebhookSecret();
-                setRotatedSecret(res.data.data.webhookSecret);
-                setMessage('Webhook secret rotated. Put it in the Lambda COMPANY_MAP.');
-                load();
-              } catch (err) {
-                setMessage(err.response?.data?.message || 'Rotate failed');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Rotate webhook secret
-          </button>
+        <div className="rounded-xl border border-default p-4 space-y-2" style={{ background: 'var(--surface-hover)' }}>
+          <p className="text-sm font-medium text-main">Built-in calling</p>
+          <p className="text-xs text-muted">
+            Status: <strong className="text-main">{statusLabel}</strong>
+          </p>
+          <p className="text-xs text-muted">
+            Need go-live help? Email{' '}
+            <a className="text-main underline" href={`mailto:${brand.supportEmail}`}>
+              {brand.supportEmail}
+            </a>
+            .
+          </p>
         </div>
       )}
 
       {(!hasIvrModule || integration?.mode === 'EXTERNAL') && (
         <form onSubmit={save} className="space-y-3">
-          <p className="text-sm font-medium text-main">Connect your own IVR (BYO)</p>
+          <p className="text-sm font-medium text-main">Your phone provider</p>
           <label className="block text-xs text-muted">
             Provider
             <select
@@ -169,7 +146,7 @@ export default function IvrConnectionCard() {
             >
               {(providers.length ? providers : Object.keys(PROVIDER_FIELDS)).map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {PROVIDER_LABELS[p] || p}
                 </option>
               ))}
             </select>
@@ -182,16 +159,11 @@ export default function IvrConnectionCard() {
                 type={field.key.includes('Secret') || field.key === 'apiSecret' ? 'password' : 'text'}
                 value={form[field.key] || ''}
                 onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
-                placeholder={integration?.[`has${field.key[0].toUpperCase()}${field.key.slice(1)}`] ? '•••• saved' : ''}
+                placeholder="Saved securely when present"
+                autoComplete="off"
               />
             </label>
           ))}
-          {integration?.webhookUrl && (
-            <div className="rounded-lg border border-default p-3 text-xs break-all">
-              <p className="text-muted mb-1">Inbound webhook URL (paste in vendor dashboard)</p>
-              <code className="text-main">{integration.webhookUrl}</code>
-            </div>
-          )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn-primary" disabled={busy}>
               Save connection
@@ -202,8 +174,7 @@ export default function IvrConnectionCard() {
           </div>
           {integration?.status && (
             <p className="text-xs text-muted">
-              Status: <strong className="text-main">{integration.status}</strong>
-              {integration.lastError ? ` — ${integration.lastError}` : ''}
+              Status: <strong className="text-main">{statusLabel}</strong>
             </p>
           )}
         </form>

@@ -17,18 +17,9 @@ import SeatTopUpCard from '../components/settings/SeatTopUpCard';
 import OrgCustomizationCard from '../components/settings/OrgCustomizationCard';
 import CompanyBrandLogoCard from '../components/settings/CompanyBrandLogoCard';
 import { FEATURE_UNLOCK_HINT } from '../constants/workspaceNav';
+import { getApiErrorMessage } from '../utils/apiError';
 
-const FIELDS = [
-  { key: 'google_webhook_secret', label: 'Google Ads Webhook Secret', hint: 'Header: x-webhook-secret' },
-  { key: 'meta_webhook_token', label: 'Meta Webhook Verify Token', hint: 'Meta subscription verification' },
-  { key: 'meta_webhook_secret', label: 'Meta Webhook Secret', hint: 'Validate Meta lead webhooks' },
-  { key: 'ivr_api_url', label: 'IVR API Base URL', hint: 'e.g. https://your-ivr.com/api — leave empty for demo calls' },
-  { key: 'ivr_api_key', label: 'IVR API Key', hint: 'Bearer / X-API-Key for outbound calls' },
-  { key: 'ivr_webhook_secret', label: 'IVR Webhook Secret', hint: 'Header: x-webhook-secret' },
-  { key: 'api_base_url', label: 'CRM API Base URL', hint: 'IVR callback URL base, e.g. http://localhost:5000' },
-  { key: 'lead_assignment_method', label: 'Lead Assignment', type: 'select', options: ['ROUND_ROBIN', 'MANUAL'] },
-];
-
+/** Developer-only keys stay in backend/env — never shown in the CRM UI. */
 const AUTOMATION_FIELDS = [
   { key: 'automation_missed_followup', label: 'Missed follow-up alerts', type: 'toggle', hint: 'Notify when follow-ups are overdue' },
   { key: 'automation_followup_reminder', label: 'Follow-up reminders (2h before)', type: 'toggle' },
@@ -64,7 +55,7 @@ export default function Settings() {
         const { superAdmin: _a, hasSuperAdmin: _b, ...rest } = d;
         setSettings(rest);
       })
-      .catch(() => setMessage('Could not load settings'))
+      .catch((err) => setMessage(getApiErrorMessage(err, 'Could not load settings')))
       .finally(() => setLoading(false));
   };
 
@@ -99,8 +90,8 @@ export default function Settings() {
       const { superAdmin: _a, hasSuperAdmin: _b, ...rest } = d;
       setSettings(rest);
       setMessage('Settings saved successfully');
-    } catch {
-      setMessage('Failed to save settings');
+    } catch (err) {
+      setMessage(getApiErrorMessage(err, 'Could not save settings'));
     } finally {
       setSaving(false);
     }
@@ -121,7 +112,7 @@ export default function Settings() {
       load();
       settingsApi.usersForPromotion().then((r) => setUsers(r.data.data));
     } catch (err) {
-      setSaMessage(err.response?.data?.message || 'Failed to assign Super Admin');
+      setSaMessage(getApiErrorMessage(err, 'Could not update Super Admin'));
     } finally {
       setSaSaving(false);
     }
@@ -295,14 +286,42 @@ export default function Settings() {
           </div>
           <p className="text-xs text-muted">
             Browser permission: <strong className="text-main">{permStatus}</strong>
-            {permStatus === 'denied' && ' — allow notifications in browser site settings'}
+            {permStatus === 'denied' && '. Allow notifications in your browser site settings.'}
           </p>
         </div>
       </div>
 
+      {isSuperAdmin && (
+        <form onSubmit={handleSave} className="card w-full space-y-4 mb-6 sm:mb-8">
+          <h2 className="font-semibold text-main">Lead assignment</h2>
+          <p className="text-sm text-muted -mt-1">
+            Choose how new leads are shared across your sales team.
+          </p>
+          {message && (
+            <div className={message.includes('success') ? 'alert-success' : 'alert-error'}>
+              {message}
+            </div>
+          )}
+          <label className="block text-sm font-medium text-main mb-1">Assignment method</label>
+          <select
+            className="input max-w-md"
+            value={settings.lead_assignment_method || 'ROUND_ROBIN'}
+            onChange={(e) => setSettings({ ...settings, lead_assignment_method: e.target.value })}
+          >
+            <option value="ROUND_ROBIN">Auto rotate (fair share)</option>
+            <option value="MANUAL">Manual assign only</option>
+          </select>
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save assignment'}
+          </button>
+        </form>
+      )}
+
       <form onSubmit={handleSave} className="card w-full space-y-5 mb-6 sm:mb-8">
-        <h2 className="font-semibold text-main">⚡ Smart automation</h2>
-        <p className="text-sm text-muted -mt-3">Less manual work — CRM creates alerts & actions automatically (modern AI-era CRM style).</p>
+        <h2 className="font-semibold text-main">Smart automation</h2>
+        <p className="text-sm text-muted -mt-3">
+          Automatic reminders and alerts so the team does not miss follow-ups.
+        </p>
 
         {AUTOMATION_FIELDS.map((f) => (
           <div key={f.key}>
@@ -335,47 +354,6 @@ export default function Settings() {
         ))}
         <button type="submit" className="btn-primary" disabled={saving}>
           {saving ? 'Saving...' : 'Save automation'}
-        </button>
-      </form>
-
-      <form onSubmit={handleSave} className="card w-full space-y-5">
-        <h2 className="font-semibold text-main">Integrations</h2>
-        {message && (
-          <div className={message.includes('success') ? 'alert-success' : 'alert-error'}>
-            {message}
-          </div>
-        )}
-
-        {FIELDS.map((f) => (
-          <div key={f.key}>
-            <label className="block text-sm font-medium text-main mb-1">{f.label}</label>
-            {f.type === 'select' ? (
-              <select className="input" value={settings[f.key] || ''} onChange={(e) => setSettings({ ...settings, [f.key]: e.target.value })}>
-                {f.options.map((o) => <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>)}
-              </select>
-            ) : (
-              <input
-                className="input"
-                type={f.key.includes('secret') || f.key.includes('token') || f.key.includes('key') ? 'password' : 'text'}
-                value={settings[f.key] || ''}
-                onChange={(e) => setSettings({ ...settings, [f.key]: e.target.value })}
-              />
-            )}
-            {f.hint && <p className="text-xs text-subtle mt-1">{f.hint}</p>}
-          </div>
-        ))}
-
-        <div className="border-t pt-4">
-          <h3 className="font-semibold mb-2">Webhook Endpoints</h3>
-          <div className="text-sm text-muted space-y-1 font-mono p-3 rounded-xl border border-default" style={{ backgroundColor: 'var(--surface-hover)' }}>
-            <p>POST /api/webhooks/google-leads?companyId=YOUR_ID</p>
-            <p>POST /api/webhooks/meta-leads?companyId=YOUR_ID</p>
-            <p>POST /api/webhooks/ivr-call-completed?companyId=YOUR_ID</p>
-          </div>
-        </div>
-
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving ? 'Saving...' : 'Save Settings'}
         </button>
       </form>
     </div>

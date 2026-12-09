@@ -14,7 +14,7 @@ export const MARKETING_STATS = [
 export const HOME_BENEFITS = [
   {
     title: 'One pipeline the whole floor trusts',
-    text: 'Imported, manual, or webhook leads all sit in Lead Vault with status, owner, and history. One list for the whole floor.',
+    text: 'Imported, manual, or form leads all sit in Lead Vault with status, owner, and history. One list for the whole floor.',
   },
   {
     title: 'Calls that stay inside the CRM',
@@ -69,7 +69,7 @@ export const PLAN_EXCLUSIVE_FEATURES = [
     exclusives: [
       'AI Advisor missions on Command Center',
       'Unlimited users & priority support',
-      'Custom webhook fields',
+      'Custom intake fields',
       'Advanced analytics layer',
       'Everything in Professional',
     ],
@@ -149,7 +149,7 @@ export const HOME_PROBLEM_POINTS = [
 export const HOME_WORKFLOW = [
   {
     title: 'Capture or import the lead',
-    text: 'Add manually, import CSV/Excel, or connect intake webhooks. Everything lands in Lead Vault.',
+    text: 'Add manually, import CSV/Excel, or connect your lead forms. Everything lands in Lead Vault.',
   },
   {
     title: 'Assign an owner automatically',
@@ -173,7 +173,7 @@ export const HOME_CAPABILITIES = [
   { title: 'Insight Studio', text: 'Employee, call, and conversion reports with CSV export.' },
   { title: 'Command Center', text: 'Morning KPIs, trends, and shortcuts in one screen.' },
   { title: 'Automation', text: 'Missed follow-up nudges, stale-lead alerts, assignment rules.' },
-  { title: 'Secure access', text: 'Email OTP sign-in and multi-tenant workspace isolation.' },
+  { title: 'Secure access', text: 'Email verification on sign-in. Each company stays in its own workspace.' },
 ];
 
 export const HOME_TESTIMONIALS = [
@@ -220,9 +220,9 @@ export const MARKETING_FEATURES = [
     slug: 'ivr-calls',
     category: 'Calls',
     title: 'IVR click-to-call',
-    desc: 'Dial from the lead profile. Completion webhooks attach recordings and call status to the timeline.',
+    desc: 'Dial from the lead profile. Recordings and call status land on the same customer timeline.',
     detail:
-      'Professional plan and above. Reps stay inside the CRM; managers audit call history without screenshots.',
+      'Professional plan and above. Reps stay inside the CRM; managers review call history without screenshots.',
   },
   {
     slug: 'follow-up-radar',
@@ -246,7 +246,7 @@ export const MARKETING_FEATURES = [
     title: 'Email alert engine',
     desc: 'HTML emails when leads assign, admins broadcast notices, or reports are shared.',
     detail:
-      'Available on Professional and Enterprise. Uses your workspace SMTP with polished templates.',
+      'Available on Professional and Enterprise. Polished email templates for assignments, notices, and reports.',
   },
   {
     slug: 'ai-advisor',
@@ -257,12 +257,11 @@ export const MARKETING_FEATURES = [
       'Enterprise plan. Shows stale leads, missed follow-ups, and team load on the Command Center.',
   },
   {
-    slug: 'webhook-intake',
+    slug: 'lead-intake',
     category: 'Integrations',
-    title: 'Lead intake webhooks',
-    desc: 'Optional form webhooks (including ad platforms) push enquiries into Lead Vault with source metadata.',
-    detail:
-      'One intake path next to manual entry and Excel import.',
+    title: 'Lead form intake',
+    desc: 'Optional form and ad-platform intake pushes enquiries into Lead Vault with source tags.',
+    detail: 'One intake path next to manual entry and Excel import.',
   },
   {
     slug: 'command-palette',
@@ -274,17 +273,17 @@ export const MARKETING_FEATURES = [
   {
     slug: 'email-otp',
     category: 'Security',
-    title: 'Email OTP sign-in',
-    desc: 'Verify workspace access via inbox OTP without SMS vendor lock-in.',
-    detail: 'Gmail App Password or SMTP provider. Secure access without per-message SMS fees.',
+    title: 'Email verification sign-in',
+    desc: 'Verify workspace access with a code in your email inbox. No SMS fee per login.',
+    detail: 'Works with your business email. Secure access without per-message SMS fees.',
   },
   {
-    slug: 'razorpay',
+    slug: 'checkout',
     category: 'Billing',
-    title: 'Razorpay checkout',
+    title: 'Secure online checkout',
     desc: 'UPI, cards, netbanking, and wallets with INR subscriptions.',
     detail:
-      'Super Admins complete checkout during workspace creation or upgrade from Control Room, Subscription.',
+      'Super Admins complete checkout during workspace creation or upgrade from Settings, Subscription.',
   },
 ];
 
@@ -314,7 +313,7 @@ export const MARKETING_MODULES = [
     id: 'leads',
     name: 'Lead Vault',
     tag: 'Leads',
-    summary: 'Every enquiry in one searchable vault: import, manual entry, or webhooks.',
+    summary: 'Every enquiry in one searchable vault: import, manual entry, or form intake.',
     points: ['Table + Kanban', 'Pulse score', 'Bulk CSV/Excel import', 'Notes & activity timeline', 'Bulk delete'],
     forWho: 'Anyone touching the pipeline daily.',
   },
@@ -354,8 +353,8 @@ export const MARKETING_MODULES = [
     id: 'settings',
     name: 'Control Room',
     tag: 'Settings',
-    summary: 'Integrations, automation toggles, billing, and team notices.',
-    points: ['Webhook keys', 'Assignment method', 'Automation switches', 'Razorpay upgrade', 'Team broadcast'],
+    summary: 'Automation toggles, billing, branding, and team notices.',
+    points: ['Assignment method', 'Automation switches', 'Plan upgrade', 'Team broadcast', 'Workspace branding'],
     forWho: 'Super Admins and ops owners.',
   },
 ];
@@ -398,7 +397,7 @@ export const MARKETING_PLANS = [
       'Unlimited users',
       'AI Advisor on dashboard',
       'Priority support tier',
-      'Custom webhooks',
+      'Custom intake fields',
       'Everything in Professional',
     ],
   },
@@ -416,7 +415,7 @@ export const PRICING_COMPARE = [
 export const MARKETING_FAQ = [
   {
     q: 'Is there a free trial?',
-    a: 'Yes. Every new workspace gets a 10-day full trial with no credit card required at signup. After the trial, pay via Razorpay to keep access.',
+    a: 'Yes. Every new workspace gets a 10-day full trial with no credit card required at signup. After the trial, pay online to keep access.',
   },
   {
     q: `What is ${brand.name} built for?`,
@@ -424,15 +423,15 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Does it include IVR calling?',
-    a: 'Yes on Professional and Enterprise. Reps call from the lead profile; your IVR provider sends completion webhooks with status and recording URL.',
+    a: 'Yes on Professional and Enterprise. Reps call from the lead profile; call status and recordings show on the customer timeline.',
   },
   {
     q: 'How do leads enter the CRM?',
-    a: 'Manual entry, CSV/Excel import, and optional intake webhooks. Ad-platform form webhooks are supported as one integration, not the only way to work.',
+    a: 'Manual entry, CSV/Excel import, and optional lead-form intake (including ad platforms). Forms are one option, not the only way to work.',
   },
   {
     q: 'Do I need a separate SMS provider for login?',
-    a: 'No. Sign-in and registration use email OTP through your SMTP (e.g. Gmail App Password). Phone numbers are stored for contact only.',
+    a: 'No. Sign-in and registration use a verification code sent to email. Phone numbers are stored for contact only.',
   },
   {
     q: 'What is Lead Pulse?',
@@ -448,7 +447,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Can I upgrade or change plans later?',
-    a: 'Super Admins upgrade from Control Room under Subscription. Razorpay handles checkout. Your workspace keeps existing data.',
+    a: 'Super Admins upgrade from Settings under Subscription. Checkout is online and secure. Your workspace keeps existing data.',
   },
   {
     q: 'Is my data isolated from other companies?',

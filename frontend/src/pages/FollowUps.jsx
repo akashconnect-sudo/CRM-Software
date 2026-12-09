@@ -147,6 +147,10 @@ export default function FollowUps() {
   );
   } catch (err) {
     console.error('FollowUps page error:', err);
-    return <div className="text-center py-12 text-red-600 card font-medium">Error: {err.message || String(err)}</div>;
+    return (
+      <div className="text-center py-12 text-red-600 card font-medium">
+        {typeof err === 'string' ? err : 'Could not load follow-ups. Please refresh.'}
+      </div>
+    );
   }
 }
