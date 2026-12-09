@@ -1,7 +1,7 @@
 {
-  "name": "sales-lead-crm-backend",
+  "name": "pexbit-crm-backend",
   "version": "1.0.0",
-  "description": "Sales Lead CRM API - lead management, IVR integration, ad webhooks",
+  "description": "Pexbit CRM API - lead management, IVR integration, ad webhooks",
   "main": "src/app.js",
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
     "db:migrate-ai": "node prisma/apply-ai-layer-migration.js && prisma generate && prisma db push",
+    "db:migrate-org-settings": "node prisma/apply-organization-settings-migration.js && prisma generate && prisma db push",
     "ai:worker": "node scripts/ai-worker.js"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
     "express-validator": "^7.2.0",
+    "ioredis": "^6.1.1",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "nodemailer": "^8.0.8",

@@ -31,6 +31,12 @@ import { normalizeIndianMobile } from '../utils/maskContact.js';
 import { assertPassword } from '../utils/passwordPolicy.js';
 import { hasWorkspaceAccess } from '../utils/subscriptionAccess.js';
 import { triggerWelcomeEmailAsync } from '../services/welcomeEmailService.js';
+import {
+  checkManagerAvailability,
+  checkUserSeatAvailability,
+  getCompanyPlan,
+} from '../services/planEnforcementService.js';
+import { planLimitMessage } from '../constants/planLimits.js';
 
 function issueToken(user) {
   return jwt.sign(
@@ -50,6 +56,7 @@ async function getCompanyByWorkspaceName(workspaceName) {
 
   return prisma.company.findFirst({
     where: { name: { equals: normalized, mode: 'insensitive' } },
+    include: { subscription: true },
   });
 }
 
@@ -222,7 +229,8 @@ export const register = asyncHandler(async (req, res) => {
   assertPassword(password);
   const existingCompany = companyName ? await resolveCompanyForExistingWorkspace(companyName) : null;
   const isCreatingWorkspace =
-    createWorkspace === true || Boolean(plan) || Boolean(modules) || Boolean(tier);
+    createWorkspace === true ||
+    (createWorkspace !== false && (Boolean(plan) || Boolean(modules) || Boolean(tier)));
 
   if (isCreatingWorkspace) {
     if (!companyName) {
@@ -363,17 +371,53 @@ export const register = asyncHandler(async (req, res) => {
     where: { companyId_email: { companyId: existingCompany.id, email: emailLower } },
   });
 
-  if (!existingUser) {
-    return res.status(403).json({
+  if (existingUser) {
+    return res.status(409).json({
       success: false,
-      message:
-        'Your email is not on this workspace yet. Ask your admin to import you under Employees, then register again.',
+      message: 'Email already registered on this workspace. Please sign in.',
     });
   }
 
-  return res.status(409).json({
-    success: false,
-    message: 'Email already registered. Please sign in.',
+  const planId = await getCompanyPlan(existingCompany.id);
+  if (requestedRole === 'MANAGER') {
+    const mgr = await checkManagerAvailability(existingCompany.id, planId, 1);
+    if (!mgr.ok) {
+      return res.status(403).json({
+        success: false,
+        message: planLimitMessage(planId, 'managers') || 'Manager seats are full for this workspace',
+      });
+    }
+  }
+
+  const seats = await checkUserSeatAvailability(existingCompany.id, planId, 1);
+  if (!seats.ok) {
+    return res.status(403).json({
+      success: false,
+      message: planLimitMessage(planId, 'users') || 'No seats left on this workspace. Ask your admin to add seats.',
+    });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await prisma.user.create({
+    data: {
+      companyId: existingCompany.id,
+      name,
+      email: emailLower,
+      phone: phoneNorm,
+      passwordHash,
+      role: requestedRole,
+      department: requestedRole === 'MANAGER' ? 'Management' : 'Sales',
+      status: 'ACTIVE',
+    },
+    select: userSelectWithCompany(),
+  });
+
+  const token = issueToken(user);
+  triggerWelcomeEmailAsync(user.id);
+  return res.status(201).json({
+    success: true,
+    message: 'Joined workspace successfully',
+    data: { token, user: toSafeUser(user) },
   });
 });
 

@@ -10,6 +10,7 @@ import { getNextLeadNumber } from '../services/leadNumberService.js';
 import { checkLeadCapacity } from '../services/planEnforcementService.js';
 import { planLimitMessage } from '../constants/planLimits.js';
 import { enqueuePulseReasoningIfEligible } from '../ai/jobService.js';
+import { invalidateDashboardCaches } from '../utils/cache.js';
 
 const LIST_LEADS_MAX = MAX_LIST_LEADS;
 
@@ -88,6 +89,37 @@ const SALES_EDITABLE_LEAD_FIELDS = [
   'status', 'followUpDate',
 ];
 
+const MANAGER_EDITABLE_LEAD_FIELDS = [
+  'customerName',
+  'phone',
+  'email',
+  'city',
+  'requirement',
+  'remarks',
+  'status',
+  'followUpDate',
+  'source',
+  'campaignName',
+  'adSetName',
+  'adName',
+  'formName',
+  'assignedToId',
+];
+
+async function assertCompanyEmployee(companyId, userId) {
+  if (!userId) return null;
+  const user = await prisma.user.findFirst({
+    where: { id: userId, companyId, status: 'ACTIVE' },
+    select: { id: true },
+  });
+  if (!user) {
+    throw Object.assign(new Error('Assignee must be an active user in this organization'), {
+      statusCode: 400,
+    });
+  }
+  return user.id;
+}
+
 export const createLead = asyncHandler(async (req, res) => {
   const body = req.body;
   if (!isValidPhone(body.phone)) {
@@ -108,6 +140,11 @@ export const createLead = asyncHandler(async (req, res) => {
     });
   }
 
+  let assignedToId = null;
+  if (body.assignedToId) {
+    assignedToId = await assertCompanyEmployee(req.companyId, body.assignedToId);
+  }
+
   const leadNumber = await getNextLeadNumber(req.companyId);
 
   const lead = await prisma.lead.create({
@@ -124,8 +161,8 @@ export const createLead = asyncHandler(async (req, res) => {
       adSetName: body.adSetName,
       adName: body.adName,
       formName: body.formName,
-      status: body.assignedToId ? 'ASSIGNED' : 'NEW',
-      assignedToId: body.assignedToId || null,
+      status: assignedToId ? 'ASSIGNED' : 'NEW',
+      assignedToId,
       followUpDate: body.followUpDate ? new Date(body.followUpDate) : null,
       remarks: body.remarks,
     },
@@ -133,12 +170,12 @@ export const createLead = asyncHandler(async (req, res) => {
   });
 
   await logActivity(lead.id, 'LEAD_CREATED', 'Manual lead created');
-  if (body.assignedToId) {
+  if (assignedToId) {
     await logActivity(lead.id, 'LEAD_ASSIGNED', 'Lead assigned on creation');
     const { notifyOnLeadAssignment } = await import('../services/notificationService.js');
     await notifyOnLeadAssignment({
       lead: { ...lead, companyId: req.companyId },
-      assigneeId: body.assignedToId,
+      assigneeId: assignedToId,
       assignedBy: { id: req.user.id, name: req.user.name, role: req.user.role },
     });
   } else if (req.body.autoAssign !== false) {
@@ -154,6 +191,7 @@ export const createLead = asyncHandler(async (req, res) => {
     where: { id: lead.id },
     include: { assignedTo: { select: { id: true, name: true } } },
   });
+  await invalidateDashboardCaches(req.companyId);
   res.status(201).json({ success: true, data: updated });
 });
 
@@ -188,6 +226,7 @@ export const bulkImportLeads = asyncHandler(async (req, res) => {
     assignedBy: { id: req.user.id, name: req.user.name, role: req.user.role },
   });
 
+  await invalidateDashboardCaches(req.companyId);
   res.status(201).json({ success: true, data: result });
 });
 
@@ -199,22 +238,21 @@ export const updateLead = asyncHandler(async (req, res) => {
     return res.status(403).json({ success: false, message: 'Access denied' });
   }
 
-  const { status, followUpDate } = req.body;
+  const { status } = req.body;
   const data = {};
-  if (req.employeeScopeId) {
-    for (const key of SALES_EDITABLE_LEAD_FIELDS) {
-      if (req.body[key] === undefined) continue;
-      if (key === 'followUpDate') {
-        data.followUpDate = req.body.followUpDate ? new Date(req.body.followUpDate) : null;
-      } else {
-        data[key] = req.body[key];
-      }
+  const editable = req.employeeScopeId ? SALES_EDITABLE_LEAD_FIELDS : MANAGER_EDITABLE_LEAD_FIELDS;
+  for (const key of editable) {
+    if (req.body[key] === undefined) continue;
+    if (key === 'followUpDate') {
+      data.followUpDate = req.body.followUpDate ? new Date(req.body.followUpDate) : null;
+    } else if (key === 'assignedToId') {
+      data.assignedToId = req.body.assignedToId
+        ? await assertCompanyEmployee(req.companyId, req.body.assignedToId)
+        : null;
+      if (data.assignedToId && !req.body.status) data.status = 'ASSIGNED';
+    } else {
+      data[key] = req.body[key];
     }
-  } else {
-    const { status: bodyStatus, followUpDate: bodyFollowUp, ...rest } = req.body;
-    Object.assign(data, rest);
-    if (bodyFollowUp !== undefined) data.followUpDate = bodyFollowUp ? new Date(bodyFollowUp) : null;
-    if (bodyStatus) data.status = bodyStatus;
   }
 
   const lead = await prisma.lead.update({
@@ -228,6 +266,7 @@ export const updateLead = asyncHandler(async (req, res) => {
   }
 
   enqueuePulseReasoningIfEligible(req.companyId, id).catch(() => {});
+  await invalidateDashboardCaches(req.companyId);
 
   res.json({ success: true, data: lead });
 });
@@ -251,6 +290,7 @@ export const deleteLead = asyncHandler(async (req, res) => {
   if (!deleted) {
     return res.status(404).json({ success: false, message: 'Lead not found' });
   }
+  await invalidateDashboardCaches(req.companyId);
   res.json({ success: true, message: 'Lead deleted' });
 });
 
@@ -266,6 +306,7 @@ export const bulkDeleteLeads = asyncHandler(async (req, res) => {
     });
   }
   const deletedCount = await deleteLeadsByIds(req.companyId, ids);
+  if (deletedCount) await invalidateDashboardCaches(req.companyId);
   res.json({
     success: true,
     message: `${deletedCount} lead(s) deleted`,
@@ -313,7 +354,13 @@ export const addFollowUp = asyncHandler(async (req, res) => {
     return res.status(403).json({ success: false, message: 'Access denied' });
   }
 
-  const empId = req.employeeScopeId || employeeId || lead.assignedToId || req.user.id;
+  const empId = await assertCompanyEmployee(
+    req.companyId,
+    req.employeeScopeId || employeeId || lead.assignedToId || req.user.id
+  );
+  if (!empId) {
+    return res.status(400).json({ success: false, message: 'Follow-up owner must be in this organization' });
+  }
   const followUp = await prisma.followUp.create({
     data: {
       leadId: id,

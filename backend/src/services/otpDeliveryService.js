@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { brand } from '../config/brand.js';
 import { sendCrmMail } from './mailTransport.js';
 
 async function sendEmailOtp(email, otp, gstin) {
@@ -7,14 +8,14 @@ async function sendEmailOtp(email, otp, gstin) {
     await sendCrmMail({
       to: email,
       subject: `GST verification OTP — ${gstin}`,
-      text: `Your GST registration OTP is: ${otp}\n\nValid for ${minutes} minutes.\n\n— Sales Lead CRM`,
+      text: `Your GST registration OTP is: ${otp}\n\nValid for ${minutes} minutes.\n\n— ${brand.name}`,
       html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
         <h2 style="color:#16a34a">GST verification</h2>
         <p>Your OTP for GST <strong>${gstin}</strong>:</p>
         <p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#111">${otp}</p>
         <p style="color:#666">Valid for ${minutes} minutes.</p>
-        <p style="color:#999;font-size:12px">Sales Lead CRM</p>
+        <p style="color:#999;font-size:12px">${brand.name}</p>
       </div>
     `,
     });
@@ -32,7 +33,7 @@ async function sendSmsHttp(mobile, otp, gstin) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       to: mobile,
-      message: `Your ${label} verification OTP is ${otp}. Valid for ${env.gstOtpExpiryMinutes} minutes. — Sales Lead CRM`,
+      message: `Your ${label} verification OTP is ${otp}. Valid for ${env.gstOtpExpiryMinutes} minutes. — ${brand.name}`,
       key: env.smsApiKey,
     }),
   });

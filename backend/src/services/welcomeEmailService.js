@@ -1,5 +1,6 @@
 import prisma from '../config/db.js';
 import { env } from '../config/env.js';
+import { brand } from '../config/brand.js';
 import { invokeMailLambda } from './lambdaMail.js';
 import { sendCrmMail } from './mailTransport.js';
 
@@ -44,23 +45,23 @@ async function deliverWelcome(user, job) {
   try {
     await sendCrmMail({
       to: user.email,
-      subject: `Welcome to Sales Lead CRM — ${companyName}`,
+      subject: `Welcome to ${brand.name} — ${companyName}`,
       text: [
         `Hi ${user.name || 'there'},`,
         '',
-        `Welcome to Sales Lead CRM. Your workspace "${companyName}" is ready.`,
+        `Welcome to ${brand.name}. Your workspace "${companyName}" is ready.`,
         `Role: ${roleLabel(user.role)}`,
         '',
         `Open your dashboard: ${dashboardUrl}`,
         '',
-        '— Sales Lead CRM',
+        `— ${brand.name}`,
       ].join('\n'),
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#0f172a;border-radius:16px;color:#f8fafc">
-          <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#c9a227">Sales Lead CRM</p>
+          <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:${brand.primary}">${brand.name}</p>
           <h1 style="margin:16px 0;font-size:26px;color:#f8fafc">Welcome aboard</h1>
           <p style="color:#cbd5e1;line-height:1.6">Hi <strong>${user.name || 'there'}</strong> — <strong style="color:#fde68a">${companyName}</strong> is ready. You are signed in as ${roleLabel(user.role)}.</p>
-          <p style="margin:24px 0"><a href="${dashboardUrl}" style="display:inline-block;padding:12px 24px;background:#c9a227;color:#0f172a;font-weight:700;text-decoration:none;border-radius:8px">Open dashboard</a></p>
+          <p style="margin:24px 0"><a href="${dashboardUrl}" style="display:inline-block;padding:12px 24px;background:${brand.primary};color:#ffffff;font-weight:700;text-decoration:none;border-radius:8px">Open dashboard</a></p>
         </div>
       `,
     });

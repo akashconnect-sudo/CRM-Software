@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { reportsApi, followUpsApi, employeesApi, authApi } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useOrgSettings } from '../context/OrgSettingsContext';
 import EnterpriseAIAdvisor from '../components/EnterpriseAIAdvisor';
 import DashboardActionDock from '../components/DashboardActionDock';
 import StatCard from '../components/StatCard';
@@ -28,7 +29,7 @@ import { userCanAccessLeads, userCanAccessIVR, userCanAccessAI } from '../utils/
 import AiAdvisorChat from '../components/AiAdvisorChat';
 import { getChartTooltipProps, getChartHoverCursor } from '../utils/chartTheme';
 
-const SOURCE_COLORS = ['#c9a227', '#3b82f6', '#10b981', '#8b5cf6'];
+const SOURCE_COLORS = ['#A100FF', '#3b82f6', '#10b981', '#8b5cf6'];
 const CALL_COLORS = ['#22c55e', '#ef4444', '#64748b'];
 
 function ChartCard({ title, subtitle, action, children, className = '' }) {
@@ -77,10 +78,15 @@ function PipelineBars({ rows, total, onOpen }) {
 
 export default function Dashboard() {
   const { isAdmin, user } = useAuth();
+  const org = useOrgSettings();
+  const statusLabels = org?.statusLabels || STATUS_LABELS;
+  const widgets = new Set(org?.dashboardWidgets || ['stats', 'pipeline', 'followups', 'sources', 'calls', 'performance', 'advisor']);
+  const showWidget = (id) => widgets.has(id);
   const hasLeads = userCanAccessLeads(user);
   const hasIvr = userCanAccessIVR(user);
   const canAI = userCanAccessAI(user);
-  const showEnterpriseAdvisor = isAdmin && (canAI || (user?.plan === 'ENTERPRISE' && hasLeads));
+  const showEnterpriseAdvisor =
+    showWidget('advisor') && isAdmin && (canAI || (user?.plan === 'ENTERPRISE' && hasLeads));
   const navigate = useNavigate();
   const { isDark } = useTheme();
   const chartTick = isDark ? '#94a3b8' : '#64748b';
@@ -154,7 +160,7 @@ export default function Dashboard() {
 
   const statusData = (data.statusBreakdown || [])
     .map((s) => ({
-      name: STATUS_LABELS[s.status] || s.status,
+      name: statusLabels[s.status] || s.status,
       value: s.count,
       status: s.status,
       fill: STATUS_CHART_COLORS[s.status] || '#64748b',
@@ -324,14 +330,16 @@ export default function Dashboard() {
       </section>
       )}
 
+      {showWidget('stats') && (
       <section className="dash-kpi" aria-label="Key metrics">
         {primaryStats.map((card) => (
           <StatCard key={card.title} {...card} />
         ))}
       </section>
+      )}
 
       <section className="dash-grid">
-        {isAdmin && hasIvr && (
+        {showWidget('calls') && isAdmin && hasIvr && (
           <ChartCard
             title="Call desk"
             subtitle={hasLeads ? 'Outbound outcomes on the lead timeline' : 'IVR call outcomes for your workspace'}
@@ -375,7 +383,7 @@ export default function Dashboard() {
           </ChartCard>
         )}
 
-        {hasLeads && (
+        {showWidget('pipeline') && hasLeads && (
         <ChartCard
           title="Pipeline"
           subtitle={`${statusTotal} leads in stages`}
@@ -394,7 +402,7 @@ export default function Dashboard() {
         </ChartCard>
         )}
 
-        {hasLeads && (
+        {showWidget('stats') && hasLeads && (
         <ChartCard title="Intake" subtitle={`${intake7d} new leads in 7 days`} className="dash-panel--span">
           {trendData.length > 0 ? (
             <div className="dashboard-chart-h">
@@ -408,9 +416,9 @@ export default function Dashboard() {
                     type="monotone"
                     dataKey="count"
                     name="Leads"
-                    stroke="#c9a227"
+                    stroke="#A100FF"
                     strokeWidth={2.5}
-                    dot={{ r: 3, fill: '#c9a227' }}
+                    dot={{ r: 3, fill: '#A100FF' }}
                     activeDot={{ r: 5 }}
                   />
                 </LineChart>
@@ -422,7 +430,7 @@ export default function Dashboard() {
         </ChartCard>
         )}
 
-        {hasLeads && sourceData.length > 0 && (
+        {showWidget('sources') && hasLeads && sourceData.length > 0 && (
           <ChartCard title="Lead sources" subtitle="Tap a slice to filter">
             <div className="dashboard-chart-h dashboard-chart-h--pie">
               <ResponsiveContainer width="100%" height="100%">
@@ -489,7 +497,7 @@ export default function Dashboard() {
           </ChartCard>
         )}
 
-        {hasLeads && isAdmin && data.employeePerformance?.length > 0 && (
+        {showWidget('performance') && hasLeads && isAdmin && data.employeePerformance?.length > 0 && (
           <div className="dash-panel--span">
             <EmployeePerformanceChart
               data={data.employeePerformance}

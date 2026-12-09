@@ -1,15 +1,31 @@
-/**
- * Official CRM brand logo (GR monogram + CRM wordmark).
- */
-const LOGO_SRC = '/logo.png';
+import { useContext } from 'react';
+import brand from '../config/brand';
+import { OrgSettingsContext } from '../context/OrgSettingsContext';
+import { ThemeContext } from '../context/ThemeContext';
 
+/** Official Pexbit wordmark — transparent PNG, no plate/box. */
 export default function BrandLogo({
   size = 'md',
   className = '',
   showLabel = false,
-  label = 'Sales Lead CRM',
+  label = brand.name,
   tagline = '',
+  src,
+  variant = 'light',
 }) {
+  const org = useContext(OrgSettingsContext);
+  const themeCtx = useContext(ThemeContext);
+  const isDark =
+    variant === 'dark'
+      ? true
+      : variant === 'light'
+        ? false
+        : themeCtx?.isDark ??
+          (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+
+  const defaultSrc = isDark ? brand.logo.dark : brand.logo.light;
+  const logoSrc = src || org?.logoUrl || defaultSrc;
+
   const dim =
     size === 'xs'
       ? 'brand-logo--xs'
@@ -24,11 +40,9 @@ export default function BrandLogo({
   return (
     <div className={`brand-logo-wrap ${className}`.trim()}>
       <img
-        src={LOGO_SRC}
+        src={logoSrc}
         alt={label}
         className={`brand-logo-img ${dim}`}
-        width={size === 'xl' ? 120 : size === 'lg' ? 96 : 72}
-        height={size === 'xl' ? 120 : size === 'lg' ? 96 : 72}
         decoding="async"
       />
       {showLabel && (

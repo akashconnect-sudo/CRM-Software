@@ -1,12 +1,28 @@
-# Copy to scripts/vercel-env.local (gitignored) — paste your RDS URL + secrets, then run:
+# Optional helper for pushing env to Vercel — paste secrets, then run:
 #   powershell -File scripts/push-vercel-env.ps1
+#
+# Phase A (now): Vercel Postgres from Storage → copy pooled + direct URLs
+# Phase B (later): swap DATABASE_URL / DIRECT_URL to AWS RDS
+#
+# Production host: https://crm.pexbit.in
 
-DATABASE_URL=postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require
-DIRECT_URL=postgresql://USER:PASSWORD@your-rds-endpoint.region.rds.amazonaws.com:5432/crm?sslmode=require
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/crm?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@HOST/crm?sslmode=require
 JWT_SECRET=change-this-to-a-long-random-string
 JWT_EXPIRES_IN=7d
 NODE_ENV=production
-FRONTEND_URL=https://ar-crm-iota-pi.vercel.app
+FRONTEND_URL=https://crm.pexbit.in
+CORS_ORIGIN=https://crm.pexbit.in
+API_BASE_URL=https://crm.pexbit.in
+VITE_APP_URL=https://crm.pexbit.in
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=infopexbit@gmail.com
+SMTP_PASS=
+SMTP_FROM=Pexbit CRM <infopexbit@gmail.com>
+AUTH_EMAIL_OTP_REQUIRED=true
+AUTH_OTP_DEV_EXPOSE=false
+TRIAL_DAYS=10
 GOOGLE_WEBHOOK_SECRET=google-secret-demo
 META_WEBHOOK_VERIFY_TOKEN=meta-verify-token-demo
 META_WEBHOOK_SECRET=meta-secret-demo

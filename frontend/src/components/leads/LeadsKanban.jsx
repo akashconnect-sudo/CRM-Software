@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import { LEAD_STATUSES, STATUS_LABELS } from '../../utils/constants';
+import { useOrgSettings } from '../../context/OrgSettingsContext';
 import LeadPulseBadge from './LeadPulseBadge';
 
 export default function LeadsKanban({ leads }) {
+  const org = useOrgSettings();
+  const labels = org?.statusLabels || STATUS_LABELS;
   const columns = LEAD_STATUSES.filter((s) => s !== 'LOST' && s !== 'NOT_INTERESTED');
 
   return (
@@ -12,7 +15,7 @@ export default function LeadsKanban({ leads }) {
         return (
           <div key={status} className="leads-kanban__col">
             <header className="leads-kanban__head">
-              <span>{STATUS_LABELS[status] || status}</span>
+              <span>{labels[status] || status}</span>
               <em>{columnLeads.length}</em>
             </header>
             <div className="leads-kanban__cards">

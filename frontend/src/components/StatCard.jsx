@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 export default function StatCard({ title, value, subtitle, icon, color = 'primary', to, hint }) {
   const iconStyles = {
     primary: 'bg-primary-600/15 text-primary-500 dark:text-primary-400',
-    gold: 'bg-[rgba(201,162,39,0.14)] text-[#c9a227]',
+    gold: 'bg-[rgba(161,0,255,0.14)] text-[var(--primary)]',
     green: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
     amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
     red: 'bg-red-500/15 text-red-600 dark:text-red-400',

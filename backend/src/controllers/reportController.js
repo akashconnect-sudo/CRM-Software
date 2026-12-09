@@ -1,5 +1,6 @@
 import prisma from '../config/db.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { cacheGetOrSet, cacheKey, TTL } from '../utils/cache.js';
 
 /** Roles that appear in performance charts / detail (not Super Admin) */
 const PERFORMANCE_ROLES = ['SALES_EMPLOYEE', 'MANAGER'];
@@ -24,6 +25,16 @@ function leadWhereForReq(req, extra = {}) {
 }
 
 export const dashboard = asyncHandler(async (req, res) => {
+  const scopeId = req.employeeScopeId || 'all';
+  const data = await cacheGetOrSet(
+    cacheKey(req.companyId, 'dashboard', scopeId),
+    TTL.DASHBOARD,
+    () => loadDashboardData(req)
+  );
+  res.json({ success: true, data });
+});
+
+async function loadDashboardData(req) {
   const scopeId = req.employeeScopeId;
   const leadWhere = leadWhereForReq(req);
 
@@ -132,41 +143,38 @@ export const dashboard = asyncHandler(async (req, res) => {
   const conversionRate =
     totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 10000) / 100 : 0;
 
-  res.json({
-    success: true,
-    data: {
-      totalLeads,
-      newLeads,
-      convertedLeads,
-      lostLeads,
-      todayFollowUps,
-      totalCalls,
-      answeredCalls,
-      missedCalls,
-      conversionRate,
-      sourceBreakdown: sourceBreakdown.map((s) => ({ source: s.source, count: s._count })),
-      campaignBreakdown: campaignBreakdown
-        .filter((c) => c.campaignName)
-        .map((c) => ({ campaign: c.campaignName, count: c._count })),
-      nonCampaignLeadsCount,
-      employeePerformance: employeePerformance?.map((e) => ({
-        id: e.id,
-        name: e.name,
-        leads: e._count.assignedLeads,
-        calls: e._count.callLogs,
-      })),
-      myPendingLeads,
-      myAssignedLeads: scopeId ? totalLeads : undefined,
-      statusBreakdown: statusBreakdown.map((s) => ({ status: s.status, count: s._count })),
-      leadsLast7Days,
-      callBreakdown: [
-        { name: 'Answered', value: answeredCalls, key: 'ANSWERED' },
-        { name: 'Missed', value: missedCalls, key: 'MISSED' },
-        { name: 'Other', value: Math.max(0, totalCalls - answeredCalls - missedCalls), key: 'OTHER' },
-      ].filter((c) => c.value > 0 || !scopeId),
-    },
-  });
-});
+  return {
+    totalLeads,
+    newLeads,
+    convertedLeads,
+    lostLeads,
+    todayFollowUps,
+    totalCalls,
+    answeredCalls,
+    missedCalls,
+    conversionRate,
+    sourceBreakdown: sourceBreakdown.map((s) => ({ source: s.source, count: s._count })),
+    campaignBreakdown: campaignBreakdown
+      .filter((c) => c.campaignName)
+      .map((c) => ({ campaign: c.campaignName, count: c._count })),
+    nonCampaignLeadsCount,
+    employeePerformance: employeePerformance?.map((e) => ({
+      id: e.id,
+      name: e.name,
+      leads: e._count.assignedLeads,
+      calls: e._count.callLogs,
+    })),
+    myPendingLeads,
+    myAssignedLeads: scopeId ? totalLeads : undefined,
+    statusBreakdown: statusBreakdown.map((s) => ({ status: s.status, count: s._count })),
+    leadsLast7Days,
+    callBreakdown: [
+      { name: 'Answered', value: answeredCalls, key: 'ANSWERED' },
+      { name: 'Missed', value: missedCalls, key: 'MISSED' },
+      { name: 'Other', value: Math.max(0, totalCalls - answeredCalls - missedCalls), key: 'OTHER' },
+    ].filter((c) => c.value > 0 || !scopeId),
+  };
+}
 
 export const employeeReport = asyncHandler(async (req, res) => {
   const dateF = dateFilter(req.query);

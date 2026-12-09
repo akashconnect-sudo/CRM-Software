@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
-/** Strip whitespace/newlines from Vercel env vars (common when pasted via CLI) */
+/** Strip whitespace/newlines from env vars (common when pasted via CLI) */
 function cleanEnv(value, fallback = '') {
   if (value == null || value === '') return fallback;
   const trimmed = String(value).trim().replace(/[\r\n]+/g, '');
@@ -28,19 +28,19 @@ function parseJwtExpiresIn(value) {
 function buildCorsOrigins() {
   const origins = new Set();
   const frontend = process.env.FRONTEND_URL || 'http://localhost:5173';
-  frontend.split(',').forEach((o) => origins.add(o.trim()));
-
-  if (process.env.VERCEL_URL) {
-    origins.add(`https://${process.env.VERCEL_URL}`);
-  }
-  if (process.env.VERCEL_BRANCH_URL) {
-    origins.add(`https://${process.env.VERCEL_BRANCH_URL}`);
-  }
-
-  return [...origins].filter(Boolean);
+  frontend.split(',').forEach((o) => {
+    const t = o.trim();
+    if (t) origins.add(t);
+  });
+  const extra = process.env.CORS_ORIGIN || '';
+  extra.split(',').forEach((o) => {
+    const t = o.trim();
+    if (t) origins.add(t);
+  });
+  return [...origins];
 }
 
-/** Allow Vercel preview/production origins when FRONTEND_URL is wrong or missing */
+/** Allow only origins listed in FRONTEND_URL / CORS_ORIGIN */
 export function corsOriginCheck(origin, callback) {
   if (!origin) {
     callback(null, true);
@@ -48,10 +48,6 @@ export function corsOriginCheck(origin, callback) {
   }
   const allowed = buildCorsOrigins();
   if (allowed.includes(origin)) {
-    callback(null, true);
-    return;
-  }
-  if (/^https:\/\/[\w-]+\.vercel\.app$/i.test(origin)) {
     callback(null, true);
     return;
   }
@@ -65,6 +61,8 @@ export const env = {
   jwtExpiresIn: parseJwtExpiresIn(process.env.JWT_EXPIRES_IN),
   frontendUrl: cleanEnv(process.env.FRONTEND_URL, 'http://localhost:5173'),
   apiBaseUrl: cleanEnv(process.env.API_BASE_URL, ''),
+  /** Optional Redis — empty means cache disabled (DB fallback). Wired in Phase 5. */
+  redisUrl: cleanEnv(process.env.REDIS_URL, ''),
   corsOrigins: buildCorsOrigins(),
   googleWebhookSecret: process.env.GOOGLE_WEBHOOK_SECRET || '',
   metaWebhookVerifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN || '',
@@ -98,9 +96,10 @@ export const env = {
   smtpApiKey: cleanEnv(process.env.SMTP_API_KEY, ''),
   smtpHost: cleanEnv(process.env.SMTP_HOST, 'smtp.gmail.com'),
   smtpPort: parseInt(cleanEnv(process.env.SMTP_PORT, '587'), 10) || 587,
-  smtpUser: cleanEnv(process.env.SMTP_USER, ''),
+  /** Default mailbox: infopexbit@gmail.com (OTP + welcome + notifications). */
+  smtpUser: cleanEnv(process.env.SMTP_USER, 'infopexbit@gmail.com'),
   smtpPass: cleanSmtpPass(process.env.SMTP_PASS),
-  smtpFrom: cleanEnv(process.env.SMTP_FROM, ''),
+  smtpFrom: cleanEnv(process.env.SMTP_FROM, 'Pexbit CRM <infopexbit@gmail.com>'),
   googleClientId: cleanEnv(process.env.GOOGLE_CLIENT_ID, ''),
   googleClientSecret: cleanEnv(process.env.GOOGLE_CLIENT_SECRET, ''),
   microsoftClientId: cleanEnv(process.env.MICROSOFT_CLIENT_ID, ''),

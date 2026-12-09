@@ -34,7 +34,7 @@ export function computeLeadPulse(lead) {
 
   let tier = 'warm';
   let label = 'Warm';
-  let color = '#c9a227';
+  let color = '#A100FF';
   if (score >= 80) {
     tier = 'hot';
     label = 'Hot';

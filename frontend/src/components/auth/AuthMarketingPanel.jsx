@@ -28,7 +28,7 @@ export default function AuthMarketingPanel({ onGetStarted }) {
 
       <div className="auth-brand-inner">
         <header className="auth-brand-header flex flex-col gap-4">
-          <BrandLogo size="lg" />
+          <BrandLogo size="lg" variant="light" />
           <span className="auth-brand-tag">CRM + IVR · Pay per person</span>
         </header>
 

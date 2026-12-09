@@ -1,6 +1,6 @@
 # CRM stability — many companies at once
 
-AWS RDS + Vercel/EC2 par **har company alag `companyId`** se isolated hai. Crash kam karne ke liye ye layers add kiye gaye:
+AWS RDS + EC2 par **har company alag `companyId`** se isolated hai. Crash kam karne ke liye ye layers add kiye gaye:
 
 ## Backend (automatic)
 
@@ -9,7 +9,7 @@ AWS RDS + Vercel/EC2 par **har company alag `companyId`** se isolated hai. Crash
 | **Prisma singleton** | Har serverless instance par ek hi DB client — connection flood nahi |
 | **DB retry** | Brief DB disconnect par 3 retry |
 | **Rate limit** | 300 req/min per IP (auth: 40/min) — ek client sabko block nahi karega |
-| **Request timeout** | 28s — Vercel kill se pehle clean 503 |
+| **Request timeout** | 28s — reverse-proxy / platform limit se pehle clean 503 |
 | **Error handler** | Prisma errors → JSON response, process crash nahi |
 | **Import caps** | Max 500 leads / 200 employees per file |
 | **Pagination cap** | Max 100 rows per API page |
@@ -26,7 +26,7 @@ AWS RDS + Vercel/EC2 par **har company alag `companyId`** se isolated hai. Crash
 
 1. **AWS RDS** `DATABASE_URL` with `sslmode=require` (EC2 SG / VPC access)  
 2. **RDS Multi-AZ** (optional) — higher availability  
-3. **Vercel Pro** (optional) — zyada concurrent functions, 60s timeout  
+3. **Enough Node workers / PM2** — concurrent API load ke liye  
 
 ## Limits (hard)
 

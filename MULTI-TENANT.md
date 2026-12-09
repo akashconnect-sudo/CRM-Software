@@ -19,7 +19,7 @@ Each **company** is isolated by `companyId`. Users sign in with **GSTIN + email/
 
 ## OAuth setup
 
-Set client IDs in Vercel/env. Redirect URLs must match your API host:
+Set client IDs in env. Redirect URLs must match your API host:
 
 - `https://YOUR-API/api/auth/oauth/google/callback`
 - `https://YOUR-API/api/auth/oauth/microsoft/callback`

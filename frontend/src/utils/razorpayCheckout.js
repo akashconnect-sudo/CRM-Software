@@ -1,3 +1,5 @@
+import brand from '../config/brand';
+
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 
 let razorpayScriptPromise = null;
@@ -28,12 +30,12 @@ export async function openRazorpayCheckout(session, { onDismiss } = {}) {
       key: session.keyId,
       amount: session.amount,
       currency: session.currency || 'INR',
-      name: session.name || 'Sales Lead CRM',
+      name: session.name || brand.name,
       description: session.description || `${session.planName || 'CRM'} payment`,
       order_id: session.orderId,
       prefill: session.prefill || {},
       notes: session.notes || {},
-      theme: { color: '#c9a227' },
+      theme: { color: brand.primary },
       handler: (response) => resolve(response),
       modal: {
         ondismiss: () => {

@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import BrandLogo from '../BrandLogo';
+import brand from '../../config/brand';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -45,12 +46,8 @@ export default function MarketingNavbar() {
     <header className={`mkt-nav ${scrolled ? 'mkt-nav--scrolled' : ''} ${menuOpen ? 'mkt-nav--open' : ''}`}>
       <div className="mkt-nav__bar">
         <div className="mkt-nav__inner">
-          <Link to="/" className="mkt-nav__brand" onClick={() => setMenuOpen(false)}>
-            <BrandLogo size="sm" />
-            <span>
-              <strong>Sales Lead CRM</strong>
-              <small>CRM + IVR for sales teams</small>
-            </span>
+          <Link to="/" className="mkt-nav__brand" onClick={() => setMenuOpen(false)} aria-label={brand.name}>
+            <BrandLogo size="sm" variant="light" />
           </Link>
 
           <nav className="mkt-nav__desktop" aria-label="Site">

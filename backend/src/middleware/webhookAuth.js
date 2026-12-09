@@ -3,24 +3,40 @@ import prisma from '../config/db.js';
 import { getSetting } from '../services/settingsService.js';
 import { secretsEqual } from '../utils/secretsEqual.js';
 
+/** Fail closed: require a configured secret and matching header/body secret. */
 export const verifyGoogleWebhook = async (req, res, next) => {
-  const secret =
-    (await getSetting(req.companyId, 'google_webhook_secret')) || env.googleWebhookSecret;
-  const provided = req.headers['x-webhook-secret'] || req.body?.secret;
-  if (secret && provided !== secret) {
-    return res.status(401).json({ success: false, message: 'Invalid Google webhook secret' });
+  try {
+    if (!req.companyId) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const secret =
+      (await getSetting(req.companyId, 'google_webhook_secret')) || env.googleWebhookSecret;
+    const provided = req.headers['x-webhook-secret'] || req.body?.secret;
+    if (!secret || typeof provided !== 'string' || !secretsEqual(String(provided), String(secret))) {
+      return res.status(401).json({ success: false, message: 'Invalid Google webhook secret' });
+    }
+    next();
+  } catch {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
-  next();
 };
 
+/** Fail closed for POST; GET (Meta verify challenge) still passes through. */
 export const verifyMetaWebhook = async (req, res, next) => {
   if (req.method === 'GET') return next();
-  const secret = (await getSetting(req.companyId, 'meta_webhook_secret')) || env.metaWebhookSecret;
-  const provided = req.headers['x-hub-signature-256'] || req.headers['x-webhook-secret'];
-  if (secret && provided && provided !== secret) {
-    return res.status(401).json({ success: false, message: 'Invalid Meta webhook secret' });
+  try {
+    if (!req.companyId) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const secret = (await getSetting(req.companyId, 'meta_webhook_secret')) || env.metaWebhookSecret;
+    const provided = req.headers['x-hub-signature-256'] || req.headers['x-webhook-secret'];
+    if (!secret || typeof provided !== 'string' || !secretsEqual(String(provided), String(secret))) {
+      return res.status(401).json({ success: false, message: 'Invalid Meta webhook secret' });
+    }
+    next();
+  } catch {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
-  next();
 };
 
 /**

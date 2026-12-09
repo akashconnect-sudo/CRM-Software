@@ -14,6 +14,7 @@ import AccountProfileCard from '../components/settings/AccountProfileCard';
 import TeamNoticeCard from '../components/settings/TeamNoticeCard';
 import IvrConnectionCard from '../components/settings/IvrConnectionCard';
 import SeatTopUpCard from '../components/settings/SeatTopUpCard';
+import OrgCustomizationCard from '../components/settings/OrgCustomizationCard';
 import { FEATURE_UNLOCK_HINT } from '../constants/workspaceNav';
 
 const FIELDS = [
@@ -151,6 +152,12 @@ export default function Settings() {
       )}
 
       {isSuperAdmin && <TeamNoticeCard />}
+
+      {isSuperAdmin && (
+        <div className="mb-6 sm:mb-8">
+          <OrgCustomizationCard />
+        </div>
+      )}
 
       {isSuperAdmin && (
         <div className="card w-full mb-6 sm:mb-8 border-2 border-primary-500/30">

@@ -2,6 +2,7 @@ import prisma from '../config/db.js';
 import { env } from '../config/env.js';
 import { planHasEmailAlerts } from '../constants/planFeatures.js';
 import { sendCrmMail } from './mailTransport.js';
+import { brand } from '../config/brand.js';
 
 function resolveNotificationPath(notification) {
   const { type, leadId, callId, title } = notification;
@@ -60,7 +61,7 @@ export function buildNotificationEmailHtml({
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(15,23,42,0.08);">
           <tr>
             <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:28px 32px;">
-              <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#c9a227;">Sales Lead CRM</p>
+              <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:${brand.primary};">${brand.name}</p>
               <h1 style="margin:0;font-size:22px;font-weight:700;color:#f8fafc;line-height:1.3;">${title}</h1>
             </td>
           </tr>
@@ -83,18 +84,18 @@ export function buildNotificationEmailHtml({
               </table>
               ${
                 actionUrl
-                  ? `<a href="${actionUrl}" style="display:inline-block;background:linear-gradient(135deg,#c9a227,#9a7b1a);color:#0f172a;font-weight:600;font-size:14px;text-decoration:none;padding:12px 28px;border-radius:8px;">Open in CRM</a>`
+                  ? `<a href="${actionUrl}" style="display:inline-block;background:linear-gradient(135deg,${brand.primary},#7A00C2);color:#ffffff;font-weight:600;font-size:14px;text-decoration:none;padding:12px 28px;border-radius:8px;">Open in CRM</a>`
                   : ''
               }
               <p style="margin:24px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">
-                You received this because ${kind === 'notice' ? 'your Super Admin sent a team notice' : 'an update was posted to your account'} on Sales Lead CRM — even if the app was closed.
+                You received this because ${kind === 'notice' ? 'your Super Admin sent a team notice' : 'an update was posted to your account'} on ${brand.name} — even if the app was closed.
               </p>
             </td>
           </tr>
           <tr>
             <td style="padding:20px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:11px;color:#94a3b8;text-align:center;">
-                © ${new Date().getFullYear()} Sales Lead CRM · ${companyName || 'Workspace notification'}
+                © ${new Date().getFullYear()} ${brand.name} · ${companyName || 'Workspace notification'}
               </p>
             </td>
           </tr>
@@ -139,7 +140,7 @@ export async function sendNotificationEmail({
   try {
     await sendCrmMail({
       to,
-      subject: `${title} — ${companyName || 'Sales Lead CRM'}`,
+      subject: `${title} — ${companyName || brand.name}`,
       text: `${title}\n\n${message}\n\nFrom: ${senderName || 'Admin'} (${companyName || 'CRM'})\n${actionUrl || ''}`,
       html,
     });

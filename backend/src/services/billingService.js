@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/db.js';
 import Razorpay from 'razorpay';
 import { env } from '../config/env.js';
+import { brand } from '../config/brand.js';
 import {
   getPlan,
   PLANS,
@@ -204,7 +205,7 @@ export async function createCheckoutSession({
     planName: `${pricing.packageKey} · ${pricing.seatCount} seats`,
     companyId,
     description: `${pricing.packageKey} · ${formatInr(pricing.pricePerUserPerMonth)}/user/mo × ${pricing.seatCount} × ${pricing.months} mo`,
-    name: 'Sales Lead CRM',
+    name: brand.name,
     prefill: {
       name: customer.name || '',
       email: customer.email || company.contactEmail || '',
@@ -284,7 +285,7 @@ export async function createSeatTopUpCheckout({ companyId, addSeats, customer = 
     nextSeatCount: pricing.nextSeatCount,
     companyId,
     description: `${pricing.addSeats} seats × ${formatInr(pricing.pricePerUserPerMonth)}/mo × ${Number(months).toFixed(2)} mo`,
-    name: 'Sales Lead CRM — Seat top-up',
+    name: `${brand.name} — Seat top-up`,
     prefill: {
       name: customer.name || '',
       email: customer.email || company.contactEmail || '',

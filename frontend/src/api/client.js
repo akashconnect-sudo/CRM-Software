@@ -2,7 +2,7 @@ import axios from 'axios';
 
 /**
  * Local: Vite proxy `/api` → localhost:5000 (avoids CORS / connection issues).
- * Production: same-origin `/api` (Vercel rewrite).
+ * Production: same-origin `/api` (reverse-proxy rewrite) or VITE_API_URL.
  */
 export function resolveApiUrl() {
   const fromEnv = import.meta.env.VITE_API_URL?.trim();

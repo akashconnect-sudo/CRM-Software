@@ -1,3 +1,5 @@
+import brand from '../config/brand';
+
 export const TRIAL_DAYS = 10;
 export const TRIAL_HEADLINE = '10-day free trial · No credit card';
 
@@ -417,7 +419,7 @@ export const MARKETING_FAQ = [
     a: 'Yes. Every new workspace gets a 10-day full trial with no credit card required at signup. After the trial, pay via Razorpay to keep access.',
   },
   {
-    q: 'What is Sales Lead CRM built for?',
+    q: `What is ${brand.name} built for?`,
     a: 'Indian sales teams that need one workspace for leads, IVR calls, follow-ups, team roles, and reports — not a separate dialer log and a separate spreadsheet.',
   },
   {

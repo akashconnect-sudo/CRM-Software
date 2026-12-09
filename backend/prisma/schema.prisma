@@ -147,6 +147,7 @@ model Company {
   campaigns           Campaign[]
   callLogs            CallLog[]
   settings            Setting[]
+  organizationSettings    OrganizationSettings?
   leadAssignmentState LeadAssignmentState?
   webhookLogs         WebhookLog[]
   subscription            WorkspaceSubscription?
@@ -466,6 +467,18 @@ model Setting {
 
   @@unique([companyId, key])
   @@map("settings")
+}
+
+/// Per-org UI/product customization (Company = organization). Defaults = standard Pexbit CRM.
+model OrganizationSettings {
+  companyId String   @id @map("company_id")
+  config    Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("organization_settings")
 }
 
 model LeadAssignmentState {

@@ -2,6 +2,8 @@ node_modules/
 dist/
 .env
 .env.local
+.env*.local
+frontend/.env
 backend/.env
 backend/dev.db
 backend/dev.db-journal
@@ -13,7 +15,6 @@ backend/prisma/migrations/
 .vercel
 scripts/vercel-env.local
 .history/
-.env*.local
 .env.vercel.pull
 backend/.env.vercel.pull
 ai-inference/.env
@@ -24,3 +25,6 @@ ai-inference/ollama-bin/
 ai-inference/__pycache__/
 __pycache__/
 *.pyc
+Dockerfile
+docker-compose.yml
+docker-compose.yaml

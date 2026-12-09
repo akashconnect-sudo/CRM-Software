@@ -1,4 +1,4 @@
-# Push env vars from scripts/vercel-env.local to Vercel project ar-crm-iota
+# Push env vars from scripts/vercel-env.local to the linked hosting project
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $envFile = Join-Path $root "scripts\vercel-env.local"

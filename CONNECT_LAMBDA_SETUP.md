@@ -1,4 +1,4 @@
-# Amazon Connect → Sales Lead CRM setup
+# Amazon Connect → Pexbit CRM setup
 
 Amazon Connect contacts (voice + chat) can be saved automatically into the CRM `CallLog` table via a small AWS Lambda that POSTs to your backend after each contact ends.
 
@@ -69,9 +69,9 @@ CONNECT_WEBHOOK_SECRET=connect-webhook-secret-change-me
 
 Use a long random string in real use. Restart `npm run dev` after changing `.env`.
 
-### Production (Vercel)
+### Production (API host)
 
-1. Vercel → Project → Settings → Environment Variables  
+1. Set environment variables on the API host (`.env` / PM2 / systemd)  
 2. Add `CONNECT_WEBHOOK_SECRET` = same secret you will put in Lambda  
 3. Redeploy the API  
 
@@ -79,7 +79,7 @@ Use a long random string in real use. Restart `npm run dev` after changing `.env
 
 | Name | Example |
 |------|---------|
-| `CRM_API_URL` | `https://your-api.vercel.app` (no trailing slash) |
+| `CRM_API_URL` | `https://YOUR_API_HOST` (no trailing slash) |
 | `CRM_COMPANY_ID` | workspace UUID |
 | `CONNECT_WEBHOOK_SECRET` | same as backend |
 
@@ -97,10 +97,10 @@ Create a **Node.js 20.x** Lambda (no extra npm packages required — uses built-
 
 ```js
 /**
- * Amazon Connect → Sales Lead CRM
+ * Amazon Connect → Pexbit CRM
  * Runtime: Node.js 20.x
  * Env:
- *   CRM_API_URL              e.g. https://your-api.vercel.app
+ *   CRM_API_URL              e.g. https://YOUR_API_HOST
  *   CRM_COMPANY_ID           workspace UUID
  *   CONNECT_WEBHOOK_SECRET   must match backend CONNECT_WEBHOOK_SECRET
  */

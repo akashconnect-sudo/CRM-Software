@@ -6,12 +6,18 @@ import { processIvrCallCompleted } from './ivrService.js';
  * Initiate outbound call via IVR API.
  * When ivr_api_url is not set, runs demo mode and saves call + recording via webhook logic.
  */
-export async function initiateOutboundCall({ employeeId, leadId, customerPhone }) {
-  const employee = await prisma.user.findUnique({
-    where: { id: employeeId },
+export async function initiateOutboundCall({ employeeId, leadId, customerPhone, companyId }) {
+  const employee = await prisma.user.findFirst({
+    where: {
+      id: employeeId,
+      ...(companyId ? { companyId } : {}),
+    },
     include: { company: { select: { id: true, gstin: true } } },
   });
   if (!employee) {
+    throw Object.assign(new Error('Employee not found'), { statusCode: 404 });
+  }
+  if (companyId && employee.companyId !== companyId) {
     throw Object.assign(new Error('Employee not found'), { statusCode: 404 });
   }
   if (!employee.ivrAgentId && !employee.ivrExtension) {

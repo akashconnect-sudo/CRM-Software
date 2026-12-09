@@ -45,7 +45,7 @@ export default function Landing() {
             The CRM your floor actually opens — leads, <em>IVR calls</em>, and follow-ups in one desk.
           </h1>
           <p className="mkt-home-hero__lead">
-            Sales Lead CRM is built for Indian sales teams that need a real workspace: assign owners,
+            {SITE_NAME} is built for Indian sales teams that need a real workspace: assign owners,
             dial from the lead profile over IVR, log recordings on the timeline, and never lose a
             callback again. Pay per person. Full <strong>10-day trial</strong> — no card.
           </p>
@@ -217,7 +217,7 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section mkt-section--inset mkt-versus" delay={40}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">Compare</p>
-          <h2>Spreadsheet vs dialer-only tools vs Sales Lead CRM</h2>
+          <h2>Spreadsheet vs dialer-only tools vs {SITE_NAME}</h2>
           <p className="mkt-section__sub">
             Honest positioning: we are a sales CRM with IVR on the lead — not a SIM auto-dialer app.
           </p>
@@ -227,7 +227,7 @@ export default function Landing() {
             <thead>
               <tr>
                 <th>Capability</th>
-                <th>Sales Lead CRM</th>
+                <th>{SITE_NAME}</th>
                 <th>Spreadsheet</th>
                 <th>Dialer-only tools</th>
               </tr>

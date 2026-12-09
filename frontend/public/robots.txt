@@ -15,4 +15,4 @@ Disallow: /reports
 Disallow: /settings
 Disallow: /billing/
 
-Sitemap: https://salesleadcrm.duckdns.org/sitemap.xml
+Sitemap: https://crm.pexbit.in/sitemap.xml

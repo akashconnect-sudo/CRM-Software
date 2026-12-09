@@ -47,7 +47,7 @@ app.use((err, req, res, next) => {
 app.get('/', (_req, res) => {
   res.json({
     success: true,
-    service: 'sales-lead-crm-api',
+    service: 'pexbit-crm-api',
     message: 'This is the API server. Open the frontend URL for the dashboard.',
     frontend: env.frontendUrl,
     endpoints: { health: '/api/health', login: '/api/auth/login' },
@@ -66,18 +66,18 @@ app.get('/api/health', async (_req, res) => {
   if (!process.env.DATABASE_URL) {
     return res.status(503).json({
       ok: false,
-      service: 'sales-lead-crm-api',
+      service: 'pexbit-crm-api',
       database: 'missing',
-      hint: 'Set DATABASE_URL in Vercel → Project ar-crm-iota → Settings → Environment Variables, then Redeploy.',
+      hint: 'Set DATABASE_URL in backend/.env (see .env.example), then restart the API.',
     });
   }
   try {
     await withDbRetry(() => prisma.$queryRaw`SELECT 1`);
-    res.json({ ok: true, service: 'sales-lead-crm-api', database: 'connected' });
+    res.json({ ok: true, service: 'pexbit-crm-api', database: 'connected' });
   } catch (err) {
     res.status(503).json({
       ok: false,
-      service: 'sales-lead-crm-api',
+      service: 'pexbit-crm-api',
       database: 'error',
       message: err.message,
     });

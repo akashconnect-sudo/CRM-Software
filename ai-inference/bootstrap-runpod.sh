@@ -66,7 +66,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
 echo
 echo "=============================================="
 echo "AI_INTERNAL_SECRET=${SECRET}"
-echo "Put this in CRM / Vercel:"
+echo "Put this in CRM backend/.env:"
 echo "  AI_INFERENCE_URL=https://<POD_ID>-8080.proxy.runpod.net"
 echo "  AI_INTERNAL_SECRET=${SECRET}"
 echo "  AI_CHAT_MODEL=llama3.1:8b"

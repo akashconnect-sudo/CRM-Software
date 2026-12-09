@@ -79,11 +79,7 @@ export default function Sidebar() {
       >
         <div className="app-sidebar__brand">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo size="sm" className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base font-bold text-main truncate">Sales Lead CRM</h1>
-              <p className="text-xs text-muted truncate">Leads · IVR · Follow-ups</p>
-            </div>
+            <BrandLogo size="sm" variant="light" className="shrink-0" />
           </div>
           <button
             type="button"

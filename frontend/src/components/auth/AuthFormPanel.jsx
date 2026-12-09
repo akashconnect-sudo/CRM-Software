@@ -1,10 +1,11 @@
 import BrandLogo from '../BrandLogo';
 import ThemeToggle from '../ThemeToggle';
+import brand from '../../config/brand';
 
 /**
  * Left auth column — premium workspace entry (logo gold matches brand mark).
  */
-export default function AuthFormPanel({ children, showBrandText = true }) {
+export default function AuthFormPanel({ children, showBrandText = false }) {
   return (
     <section className="auth-form-panel auth-form-panel--premium flex-1 flex flex-col">
       <div className="auth-form-ambient" aria-hidden>
@@ -16,11 +17,11 @@ export default function AuthFormPanel({ children, showBrandText = true }) {
       <header className="auth-form-header auth-form-header--premium">
         <div className="auth-form-brand auth-form-brand--premium">
           <div className="auth-form-logo-frame">
-            <BrandLogo size="lg" />
+            <BrandLogo size="lg" variant="light" />
           </div>
           {showBrandText && (
             <div className="auth-form-brand-text">
-              <p className="auth-form-brand-name">Sales Lead CRM</p>
+              <p className="auth-form-brand-name">{brand.name}</p>
               <p className="auth-form-brand-tag">
                 <span className="auth-form-brand-dot" aria-hidden />
                 Secure workspace · Pay per person

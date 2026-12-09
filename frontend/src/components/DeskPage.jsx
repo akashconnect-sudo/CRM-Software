@@ -4,7 +4,7 @@ export default function DeskPage({ kicker, title, subtitle, actions, children })
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           {kicker ? (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-1" style={{ color: '#c9a227' }}>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-1" style={{ color: 'var(--primary)' }}>
               {kicker}
             </p>
           ) : null}

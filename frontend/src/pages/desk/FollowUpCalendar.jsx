@@ -100,7 +100,7 @@ export default function FollowUpCalendar() {
                       key={row.id}
                       to={row.leadId ? `/leads/${row.leadId}` : '/follow-ups'}
                       className="block text-[10px] truncate mt-0.5"
-                      style={{ color: '#c9a227' }}
+                      style={{ color: 'var(--primary)' }}
                     >
                       {row.lead?.customerName || 'Follow-up'}
                     </Link>

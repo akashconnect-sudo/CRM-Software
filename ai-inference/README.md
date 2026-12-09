@@ -1,8 +1,8 @@
 # Self-hosted AI inference — setup guide
 
-Private GPU service for the Sales Lead CRM. **Do not deploy this on Vercel** (no GPU, short request limits).
+Private GPU service for Pexbit CRM. **Do not deploy this on a short-timeout serverless host** (needs GPU / long requests).
 
-Your CRM backend (Vercel or local) only talks to this box over a private URL + shared secret. Heavy work runs here via `npm run ai:worker`.
+Your CRM backend only talks to this box over a private URL + shared secret. Heavy work runs here via `npm run ai:worker`.
 
 ---
 
@@ -122,7 +122,7 @@ If `git clone` is awkward, from your PC (PowerShell) you can upload just this fo
 
 ### C. Point CRM at RunPod
 
-Vercel / `backend/.env`:
+Production / `backend/.env`:
 
 ```env
 AI_INFERENCE_URL=https://<pod-id>-8080.proxy.runpod.net
@@ -130,7 +130,7 @@ AI_INTERNAL_SECRET=<paste-the-SECRET-from-step-B>
 AI_CHAT_MODEL=llama3.1:8b
 ```
 
-No trailing slash. Redeploy backend after setting Vercel env vars.
+No trailing slash. Restart/redeploy the API after setting env vars.
 
 Postgres / RDS (once):
 
@@ -354,7 +354,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 
 ## Step 5 — Wire the CRM backend
 
-On Vercel / local `backend` env:
+On production / local `backend` env:
 
 ```env
 AI_INFERENCE_URL=https://YOUR-RUNPOD-OR-EC2-HOST:8080
@@ -376,7 +376,7 @@ AI features unlock only for **Combo (LEADS+IVR) + 6 or 12 month** plans.
 
 ## Step 6 — Run the AI worker (required)
 
-LLM/transcription is too slow for a normal Vercel request. Jobs sit in Postgres; a worker must process them.
+LLM/transcription is too slow for a short HTTP request. Jobs sit in Postgres; a worker must process them.
 
 **Best:** run the worker on the **same GPU box** (or a small always-on VM that can reach RDS + inference).
 
@@ -397,7 +397,7 @@ You should see logs like: `[ai-worker] ADVISOR_CHAT <id> → DONE`.
 - [ ] `AI_STUB_MODE=false` in production  
 - [ ] Same `AI_INTERNAL_SECRET` on CRM + inference; never commit it  
 - [ ] Port **8080** not open to the whole internet (SG / RunPod firewall / reverse proxy + IP allowlist)  
-- [ ] Prefer private networking (VPC / Tailscale / Cloudflare Tunnel) if CRM is on Vercel  
+- [ ] Prefer private networking (VPC / Tailscale / Cloudflare Tunnel) if CRM API is remote  
 - [ ] Do **not** expose Ollama/vLLM ports publicly — only FastAPI with the secret  
 - [ ] Worker + inference process supervised (systemd / Docker)
 

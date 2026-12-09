@@ -18,12 +18,10 @@ function parseEvent(event) {
       return {};
     }
   }
-  // API Gateway / Function URL
   if (event.body != null) {
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
     return body || {};
   }
-  // Direct Lambda invoke payload
   return event;
 }
 
@@ -69,22 +67,7 @@ async function sendViaSmtp({ to, subject, text, html, from }) {
   return { provider: 'smtp', messageId: info.messageId || null };
 }
 
-/**
- * Invoked by CRM backend after first dashboard visit.
- *
- * Payload:
- * {
- *   to, name, companyName, role, dashboardUrl, siteUrl?,
- *   userId?, jobId?, companyId?
- * }
- *
- * Env:
- *   MAIL_FROM          — "Sales Lead CRM <noreply@domain>"
- *   MAIL_TRANSPORT     — ses | smtp (default: ses if SES_FROM/MAIL_FROM set, else smtp)
- *   SES_REGION         — optional override
- *   SMTP_*             — fallback when MAIL_TRANSPORT=smtp
- *   SITE_URL           — default marketing/app base URL for links
- */
+
 export async function handler(event) {
   const payload = parseEvent(event);
   const to = String(payload.to || payload.email || '').trim().toLowerCase();
@@ -92,7 +75,7 @@ export async function handler(event) {
     return { ok: false, error: 'INVALID_TO' };
   }
 
-  const siteUrl = payload.siteUrl || env('SITE_URL', 'https://salesleadcrm.duckdns.org');
+  const siteUrl = payload.siteUrl || env('SITE_URL', 'https://crm.pexbit.in');
   const dashboardUrl =
     payload.dashboardUrl || `${siteUrl.replace(/\/$/, '')}/dashboard`;
 
@@ -108,7 +91,7 @@ export async function handler(event) {
     env('MAIL_FROM') ||
     env('SES_FROM') ||
     env('SMTP_FROM') ||
-    (env('SMTP_USER') ? `"Sales Lead CRM" <${env('SMTP_USER')}>` : '');
+    (env('SMTP_USER') ? `"Pexbit CRM" <${env('SMTP_USER')}>` : '');
 
   if (!from) {
     return { ok: false, error: 'MAIL_FROM_NOT_CONFIGURED' };

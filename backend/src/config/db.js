@@ -21,7 +21,7 @@ function createClient() {
   return client;
 }
 
-/** Single client per serverless instance — critical for many companies on Vercel */
+/** Single Prisma client per process — reuse across requests */
 const prisma = globalForPrisma.prisma ?? createClient();
 globalForPrisma.prisma = prisma;
 

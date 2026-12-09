@@ -51,7 +51,7 @@ export function rateLimitByIp(req, res, next) {
   return next();
 }
 
-/** Vercel max 30s — respond before platform kills the function */
+/** Respond before reverse-proxy / platform request limits kill the function */
 export function requestTimeout(req, res, next) {
   const isDev = process.env.NODE_ENV !== 'production';
   const limit =

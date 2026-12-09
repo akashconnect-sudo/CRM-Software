@@ -4,6 +4,13 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { MAX_IMPORT_EMPLOYEES } from '../constants/limits.js';
 import { checkUserSeatAvailability, countCompanyUsers, getCompanyPlan, checkManagerAvailability, countCompanyManagers } from '../services/planEnforcementService.js';
 import { planLimitMessage } from '../constants/planLimits.js';
+import {
+  cacheGetOrSet,
+  cacheKey,
+  invalidateDashboardCaches,
+  invalidateEmployeeCaches,
+  TTL,
+} from '../utils/cache.js';
 
 const userSelect = {
   id: true,
@@ -40,26 +47,40 @@ export const listEmployees = asyncHandler(async (req, res) => {
     ];
   }
 
-  const employees = await prisma.user.findMany({
-    where,
-    select: userSelect,
-    orderBy: { createdAt: 'desc' },
-  });
+  const load = async () => {
+    const employees = await prisma.user.findMany({
+      where,
+      select: userSelect,
+      orderBy: { createdAt: 'desc' },
+    });
+    const plan = await getCompanyPlan(req.companyId);
+    const used = await countCompanyUsers(req.companyId);
+    const seatsAvail = await checkUserSeatAvailability(req.companyId, plan, 0);
+    return {
+      employees,
+      seats: {
+        used,
+        max: seatsAvail.max,
+        remaining: seatsAvail.max == null ? null : seatsAvail.remaining,
+        extraSeats: seatsAvail.extraSeats || 0,
+        plan,
+      },
+    };
+  };
 
-  const plan = await getCompanyPlan(req.companyId);
-  const used = await countCompanyUsers(req.companyId);
-  const seatsAvail = await checkUserSeatAvailability(req.companyId, plan, 0);
+  // Cache master lists only (no free-text search) — never cache passwords (userSelect has none)
+  const payload = search
+    ? await load()
+    : await cacheGetOrSet(
+        cacheKey(req.companyId, 'employees', `${status || 'any'}:${role || 'any'}`),
+        TTL.EMPLOYEES,
+        load
+      );
 
   res.json({
     success: true,
-    data: employees,
-    seats: {
-      used,
-      max: seatsAvail.max,
-      remaining: seatsAvail.max == null ? null : seatsAvail.remaining,
-      extraSeats: seatsAvail.extraSeats || 0,
-      plan,
-    },
+    data: payload.employees,
+    seats: payload.seats,
   });
 });
 
@@ -112,6 +133,8 @@ export const createEmployee = asyncHandler(async (req, res) => {
     },
     select: userSelect,
   });
+  await invalidateEmployeeCaches(req.companyId);
+  await invalidateDashboardCaches(req.companyId);
   res.status(201).json({ success: true, data: employee });
 });
 
@@ -255,6 +278,11 @@ export const importEmployees = asyncHandler(async (req, res) => {
     );
   }
 
+  if (rowsToCreate.length) {
+    await invalidateEmployeeCaches(req.companyId);
+    await invalidateDashboardCaches(req.companyId);
+  }
+
   res.status(201).json({
     success: true,
     data: {
@@ -335,6 +363,8 @@ export const updateEmployee = asyncHandler(async (req, res) => {
     data,
     select: userSelect,
   });
+  await invalidateEmployeeCaches(req.companyId);
+  await invalidateDashboardCaches(req.companyId);
   res.json({ success: true, data: employee });
 });
 
@@ -346,5 +376,7 @@ export const deleteEmployee = asyncHandler(async (req, res) => {
   const existing = await prisma.user.findFirst({ where: { id, companyId: req.companyId } });
   if (!existing) return res.status(404).json({ success: false, message: 'Employee not found' });
   await prisma.user.delete({ where: { id } });
+  await invalidateEmployeeCaches(req.companyId);
+  await invalidateDashboardCaches(req.companyId);
   res.json({ success: true, message: 'Employee deleted' });
 });

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import BrandLogo from '../BrandLogo';
+import brand from '../../config/brand';
 
 export default function MarketingFooter() {
   return (
@@ -7,12 +8,8 @@ export default function MarketingFooter() {
       <div className="mkt-shell">
         <div className="mkt-footer__top">
           <div className="mkt-footer__brand">
-            <Link to="/" className="mkt-footer__logo">
-              <BrandLogo size="sm" />
-              <span>
-                <strong>Sales Lead CRM</strong>
-                <small>CRM + IVR for sales teams</small>
-              </span>
+            <Link to="/" className="mkt-footer__logo" aria-label={brand.name}>
+              <BrandLogo size="sm" variant="light" />
             </Link>
             <p>
               One desk for leads, IVR calls, follow-ups, and reports — built for Indian sales floors
@@ -35,21 +32,24 @@ export default function MarketingFooter() {
               <Link to="/pricing">Compare plans</Link>
             </div>
             <div>
-              <h4>Built for</h4>
+              <h4>Contact</h4>
+              <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
               <p className="mkt-footer__chips">
                 <span>Real estate</span>
                 <span>Ed-tech</span>
                 <span>Local services</span>
                 <span>B2B sales</span>
-                <span>Agencies</span>
               </p>
             </div>
           </nav>
         </div>
 
         <div className="mkt-footer__bar">
-          <p>© {new Date().getFullYear()} Sales Lead CRM</p>
-          <p>INR · Razorpay · Email OTP · Multi-tenant</p>
+          <p>© {new Date().getFullYear()} {brand.name}</p>
+          <p>
+            Support:{' '}
+            <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
+          </p>
         </div>
       </div>
     </footer>

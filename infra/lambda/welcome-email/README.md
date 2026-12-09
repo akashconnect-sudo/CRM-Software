@@ -19,8 +19,8 @@ Sends a **large, professional** welcome email after a user’s first CRM dashboa
   "name": "Akash",
   "companyName": "Acme Sales",
   "role": "SUPER_ADMIN",
-  "dashboardUrl": "https://salesleadcrm.duckdns.org/dashboard",
-  "siteUrl": "https://salesleadcrm.duckdns.org",
+  "dashboardUrl": "https://crm.pexbit.in/dashboard",
+  "siteUrl": "https://crm.pexbit.in",
   "userId": "uuid",
   "jobId": "uuid",
   "companyId": "uuid"
@@ -31,9 +31,9 @@ Sends a **large, professional** welcome email after a user’s first CRM dashboa
 
 | Variable | Required | Notes |
 |----------|----------|--------|
-| `MAIL_FROM` | Yes | e.g. `Sales Lead CRM <salesleadcrm@gmail.com>` |
+| `MAIL_FROM` | Yes | e.g. `Pexbit CRM <infopexbit@gmail.com>` |
 | `MAIL_TRANSPORT` | No | `ses` (default) or `smtp` |
-| `SITE_URL` | No | Default link base (`https://salesleadcrm.duckdns.org`) |
+| `SITE_URL` | No | Default link base (`https://crm.pexbit.in`) |
 | `SES_REGION` / `AWS_REGION` | SES | Region where identity is verified |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | SMTP mode | Gmail App Password works |
 
@@ -63,7 +63,7 @@ aws lambda create-function \
   --zip-file fileb://function.zip \
   --timeout 30 \
   --memory-size 256 \
-  --environment "Variables={MAIL_FROM=Sales Lead CRM <you@domain.com>,MAIL_TRANSPORT=ses,SITE_URL=https://salesleadcrm.duckdns.org}"
+  --environment "Variables={MAIL_FROM=Pexbit CRM <you@domain.com>,MAIL_TRANSPORT=ses,SITE_URL=https://crm.pexbit.in}"
 ```
 
 Update existing:

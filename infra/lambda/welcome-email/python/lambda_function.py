@@ -1,5 +1,5 @@
 """
-AWS Lambda (Python 3.12) — Sales Lead CRM transactional mail.
+AWS Lambda (Python 3.12) — Pexbit CRM transactional mail.
 
 Supports:
   type=WELCOME (default) — professional welcome email
@@ -10,9 +10,9 @@ Runtime: Python 3.12
 Handler: lambda_function.lambda_handler
 
 Env:
-  MAIL_FROM       e.g. Sales Lead CRM <salesleadcrm@gmail.com>
+  MAIL_FROM       e.g. Pexbit CRM <infopexbit@gmail.com>
   MAIL_TRANSPORT  ses | smtp
-  SITE_URL        https://salesleadcrm.duckdns.org
+  SITE_URL        https://crm.pexbit.in
   SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS
 """
 
@@ -81,13 +81,13 @@ def build_welcome_email(
     year = __import__("datetime").datetime.utcnow().year
     home = re.sub(r"/dashboard/?$", "", site_url) or site_url
 
-    subject = f"Welcome to Sales Lead CRM — {company_name or 'your workspace'} is ready"
+    subject = f"Welcome to Pexbit CRM — {company_name or 'your workspace'} is ready"
 
     text = "\n".join(
         [
             f"Hi {name or 'there'},",
             "",
-            f'Welcome to Sales Lead CRM. Your workspace "{company_name or "CRM"}" is ready.',
+            f'Welcome to Pexbit CRM. Your workspace "{company_name or "CRM"}" is ready.',
             f"Role: {_role_label(role)}",
             "",
             "Open your dashboard:",
@@ -98,7 +98,7 @@ def build_welcome_email(
             "• Track calls and follow-ups",
             "• Monitor pipeline and team performance",
             "",
-            "— Sales Lead CRM",
+            "— Pexbit CRM",
         ]
     )
 
@@ -111,7 +111,7 @@ def build_welcome_email(
 </head>
 <body style="margin:0;padding:0;background:#0b1220;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    Your Sales Lead CRM workspace is live — open the dashboard and start closing leads.
+    Your Pexbit CRM workspace is live — open the dashboard and start closing leads.
   </div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0b1220;">
     <tr>
@@ -119,7 +119,7 @@ def build_welcome_email(
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;background:#ffffff;border-radius:16px;overflow:hidden;">
           <tr>
             <td style="background:linear-gradient(145deg,#0f172a 0%,#1e293b 55%,#0f172a 100%);padding:36px 40px;">
-              <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#d4af37;font-weight:600;">Sales Lead CRM</p>
+              <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#A100FF;font-weight:600;">Pexbit CRM</p>
               <h1 style="margin:0 0 16px;font-size:34px;line-height:1.2;font-weight:700;color:#f8fafc;">Welcome to your<br />sales command centre</h1>
               <p style="margin:0;font-size:16px;line-height:1.65;color:#cbd5e1;">
                 Hi <strong style="color:#ffffff;">{safe_name}</strong> —
@@ -128,7 +128,7 @@ def build_welcome_email(
               </p>
             </td>
           </tr>
-          <tr><td style="height:4px;background:linear-gradient(90deg,#c9a227,#f5d76e,#9a7b1a);font-size:0;line-height:0;">&nbsp;</td></tr>
+          <tr><td style="height:4px;background:linear-gradient(90deg,#A100FF,#C44DFF,#7A00C2);font-size:0;line-height:0;">&nbsp;</td></tr>
           <tr>
             <td style="padding:36px 40px 12px;">
               <p style="margin:0 0 20px;font-size:16px;line-height:1.7;color:#334155;">
@@ -138,7 +138,7 @@ def build_welcome_email(
           </tr>
           <tr>
             <td align="center" style="padding:8px 40px 28px;">
-              <a href="{escape(dashboard_url)}" style="display:inline-block;padding:16px 36px;font-size:16px;font-weight:700;color:#0f172a;text-decoration:none;border-radius:10px;background:linear-gradient(135deg,#c9a227,#9a7b1a);">
+              <a href="{escape(dashboard_url)}" style="display:inline-block;padding:16px 36px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;background:linear-gradient(135deg,#A100FF,#7A00C2);">
                 Open your dashboard →
               </a>
             </td>
@@ -184,7 +184,7 @@ def build_welcome_email(
                 <p style="margin:0 0 12px;font-size:18px;font-weight:700;color:#f8fafc;">{safe_company}</p>
                 <p style="margin:0;font-size:13px;color:#cbd5e1;">
                   Signed in as <strong style="color:#fde68a;">{safe_role}</strong>
-                  · <a href="{escape(dashboard_url)}" style="color:#d4af37;text-decoration:none;font-weight:600;">Go to dashboard</a>
+                  · <a href="{escape(dashboard_url)}" style="color:#A100FF;text-decoration:none;font-weight:600;">Go to dashboard</a>
                 </p>
               </div>
             </td>
@@ -193,9 +193,9 @@ def build_welcome_email(
             <td style="padding:24px 40px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
               <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#94a3b8;text-align:center;">
                 This is a one-time welcome after your first dashboard visit.
-                Visit <a href="{escape(home)}" style="color:#64748b;">Sales Lead CRM</a>.
+                Visit <a href="{escape(home)}" style="color:#64748b;">Pexbit CRM</a>.
               </p>
-              <p style="margin:0;font-size:11px;color:#cbd5e1;text-align:center;">© {year} Sales Lead CRM · {safe_company}</p>
+              <p style="margin:0;font-size:11px;color:#cbd5e1;text-align:center;">© {year} Pexbit CRM · {safe_company}</p>
             </td>
           </tr>
         </table>
@@ -228,11 +228,11 @@ def build_otp_email(*, otp: str, to: str, minutes: int) -> tuple[str, str, str]:
     code = escape(str(otp or "").strip())
     safe_to = escape(to)
     mins = int(minutes or 10)
-    subject = "Your verification code — Sales Lead CRM"
+    subject = "Your verification code — Pexbit CRM"
     text = (
         f"Your verification code is: {otp}\n\n"
         f"Valid for {mins} minutes. Do not share this code.\n\n"
-        f"— Sales Lead CRM"
+        f"— Pexbit CRM"
     )
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -242,7 +242,7 @@ def build_otp_email(*, otp: str, to: str, minutes: int) -> tuple[str, str, str]:
     <tr><td align="center">
       <table width="100%" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <p style="margin:0;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#d4af37;font-weight:600;">Sales Lead CRM</p>
+          <p style="margin:0;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#A100FF;font-weight:600;">Pexbit CRM</p>
           <h1 style="margin:12px 0 0;font-size:24px;color:#f8fafc;">Verification code</h1>
         </td></tr>
         <tr><td style="padding:32px;">
@@ -301,7 +301,7 @@ def lambda_handler(event, context):
         minutes = int(payload.get("expiresInMinutes") or payload.get("minutes") or 10)
         subject, text, html = build_otp_email(otp=otp, to=to, minutes=minutes)
     else:
-        site_url = payload.get("siteUrl") or _env("SITE_URL", "https://salesleadcrm.duckdns.org")
+        site_url = payload.get("siteUrl") or _env("SITE_URL", "https://crm.pexbit.in")
         dashboard_url = payload.get("dashboardUrl") or f"{site_url.rstrip('/')}/dashboard"
         subject, text, html = build_welcome_email(
             name=payload.get("name"),
@@ -315,7 +315,7 @@ def lambda_handler(event, context):
         _env("MAIL_FROM")
         or _env("SES_FROM")
         or _env("SMTP_FROM")
-        or (f'"Sales Lead CRM" <{_env("SMTP_USER")}>' if _env("SMTP_USER") else "")
+        or (f'"Pexbit CRM" <{_env("SMTP_USER")}>' if _env("SMTP_USER") else "")
     )
     if not mail_from:
         return {"ok": False, "error": "MAIL_FROM_NOT_CONFIGURED"}

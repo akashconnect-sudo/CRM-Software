@@ -6,19 +6,33 @@ export default {
     extend: {
       colors: {
         primary: {
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
+          DEFAULT: 'var(--primary)',
+          foreground: 'var(--primary-foreground)',
+          light: 'var(--primary-light)',
+          deep: 'var(--primary-deep)',
+          400: '#C44DFF',
+          500: '#A100FF',
+          600: '#8B00DB',
+          700: '#7A00C2',
         },
+        accent: 'var(--accent)',
+        background: 'var(--background)',
         surface: {
           DEFAULT: 'var(--surface)',
           elevated: 'var(--surface-elevated)',
           hover: 'var(--surface-hover)',
         },
+        border: {
+          DEFAULT: 'var(--border)',
+          subtle: 'var(--border-subtle)',
+        },
+        muted: 'var(--muted)',
+        success: 'var(--success)',
+        warning: 'var(--warning)',
+        danger: 'var(--danger)',
       },
       boxShadow: {
-        glow: '0 0 40px -10px rgba(59, 130, 246, 0.35)',
+        glow: '0 0 40px -10px var(--primary-glow)',
         card: 'var(--shadow-card)',
       },
       animation: {

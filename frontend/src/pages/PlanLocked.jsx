@@ -10,7 +10,7 @@ export default function PlanLocked({ feature: featureProp }) {
 
   return (
     <div className="page-enter max-w-lg">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-1" style={{ color: '#c9a227' }}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-1" style={{ color: 'var(--primary)' }}>
         Plan gate
       </p>
       <h1 className="text-2xl font-bold text-main mb-2">{hint.title} is locked</h1>

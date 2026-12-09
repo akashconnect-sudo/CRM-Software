@@ -162,10 +162,19 @@ export const initiateCall = asyncHandler(async (req, res) => {
   const employeeId = req.employeeScopeId || req.body.employeeId || req.user.id;
   const phone = customerPhone || lead?.phone;
 
+  const agent = await prisma.user.findFirst({
+    where: { id: employeeId, companyId: req.companyId, status: 'ACTIVE' },
+    select: { id: true },
+  });
+  if (!agent) {
+    return res.status(400).json({ success: false, message: 'Call agent must be an active user in this organization' });
+  }
+
   const result = await initiateOutboundCall({
-    employeeId,
+    employeeId: agent.id,
     leadId: lead?.id || leadId,
     customerPhone: phone,
+    companyId: req.companyId,
   });
 
   res.status(201).json({ success: true, ...result });

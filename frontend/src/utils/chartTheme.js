@@ -5,7 +5,7 @@ export function getChartTooltipProps(isDark = true) {
   const text = isDark ? '#f5f5f4' : '#1c1917';
   const muted = isDark ? '#d6d3d1' : '#57534e';
   const bg = isDark ? '#14161a' : '#ffffff';
-  const border = isDark ? 'rgba(201, 162, 39, 0.35)' : 'rgba(28, 25, 23, 0.12)';
+  const border = isDark ? 'rgba(161, 0, 255, 0.35)' : 'rgba(28, 25, 23, 0.12)';
 
   return {
     contentStyle: {

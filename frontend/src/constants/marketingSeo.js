@@ -1,28 +1,29 @@
-/** Canonical site URL — update if custom domain is added */
-export const SITE_URL = 'https://salesleadcrm.duckdns.org';
-export const SITE_NAME = 'Sales Lead CRM';
-export const SITE_TAGLINE = 'Sales CRM with IVR calling for Indian teams';
+import brand from '../config/brand';
+
+/** Canonical site URL — from VITE_APP_URL only (fallback: current origin at runtime). */
+export const SITE_URL = brand.appUrl;
+export const SITE_NAME = brand.name;
+export const SITE_TAGLINE = brand.tagline;
 
 export const PAGE_SEO = {
   home: {
     path: '/',
-    title: 'Sales Lead CRM — Lead Management & IVR Call CRM India | 10-Day Free Trial',
+    title: `${brand.name} — Lead Management & IVR Call CRM | Free Trial`,
     description:
-      'Sales CRM for Indian teams: lead pipeline, IVR click-to-call, follow-ups, reports, and team roles in one workspace. 10-day free trial. Pay per person.',
+      'Sales CRM for teams: lead pipeline, IVR click-to-call, follow-ups, reports, and team roles in one workspace. Free trial. Pay per person.',
     keywords:
-      'sales crm india, lead management software, ivr crm, call management crm, sales follow up software, free trial crm india',
+      'sales crm, lead management software, ivr crm, call management crm, sales follow up software, pexbit crm',
   },
   features: {
     path: '/features',
-    title: 'CRM Features — Lead Vault, IVR Calls, Follow-ups & Reports',
-    description:
-      'Explore Sales Lead CRM features: Lead Pulse scoring, Kanban pipeline, IVR click-to-call, Follow-up Radar, Insight Studio, automation, and Razorpay billing.',
+    title: `CRM Features — Lead Vault, IVR Calls, Follow-ups & Reports | ${brand.shortName}`,
+    description: `Explore ${brand.name} features: Lead Pulse scoring, Kanban pipeline, IVR click-to-call, Follow-up Radar, Insight Studio, automation, and Razorpay billing.`,
     keywords:
-      'crm features, lead scoring, ivr click to call crm, sales automation india, follow up software',
+      'crm features, lead scoring, ivr click to call crm, sales automation, follow up software',
   },
   modules: {
     path: '/modules',
-    title: 'CRM Modules — Command Center, Lead Vault, Call Bridge & More',
+    title: `CRM Modules — Command Center, Lead Vault, Call Bridge & More | ${brand.shortName}`,
     description:
       'Seven modules for sales teams: dashboard, leads, employees, IVR calls, follow-ups, reports, and settings — one login.',
     keywords:
@@ -30,24 +31,22 @@ export const PAGE_SEO = {
   },
   pricing: {
     path: '/pricing',
-    title: 'CRM Pricing India — Per Person, Prepaid | Sales Lead CRM',
+    title: `CRM Pricing — Per Person, Prepaid | ${brand.name}`,
     description:
-      'Pay per person, pick 3 / 6 / 12 months, one prepaid checkout after a 10-day free trial. Leads, IVR, or both.',
+      'Pay per person, pick 3 / 6 / 12 months, one prepaid checkout after a free trial. Leads, IVR, or both.',
     keywords:
-      'crm pricing india, per user crm, ivr crm cost, sales crm trial, razorpay crm',
+      'crm pricing, per user crm, ivr crm cost, sales crm trial, razorpay crm',
   },
   faq: {
     path: '/faq',
-    title: 'CRM FAQ — Setup, IVR, Billing & Email OTP Help',
-    description:
-      'Answers about Sales Lead CRM setup, IVR calling, lead import, Razorpay billing, email OTP login, and plan upgrades.',
-    keywords: 'crm faq, ivr crm setup, sales lead crm help, razorpay crm billing',
+    title: `CRM FAQ — Setup, IVR, Billing & Email OTP Help | ${brand.shortName}`,
+    description: `Answers about ${brand.name} setup, IVR calling, lead import, Razorpay billing, email OTP login, and plan upgrades.`,
+    keywords: 'crm faq, ivr crm setup, pexbit crm help, razorpay crm billing',
   },
   login: {
     path: '/login',
-    title: 'Login — Sales Lead CRM Workspace',
-    description:
-      'Sign in to your Sales Lead CRM workspace. Manage leads, follow-ups, IVR calls, and team performance from one dashboard.',
-    keywords: 'crm login, sales lead crm sign in',
+    title: `Login — ${brand.name} Workspace`,
+    description: `Sign in to your ${brand.name} workspace. Manage leads, follow-ups, IVR calls, and team performance from one dashboard.`,
+    keywords: 'crm login, pexbit crm sign in',
   },
 };

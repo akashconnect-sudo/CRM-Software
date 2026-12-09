@@ -7,6 +7,7 @@ import { maskEmail, maskPhone, normalizeIndianMobile } from '../utils/maskContac
 import { deliverAuthPhoneOtp } from './otpDeliveryService.js';
 import { sendCrmMail } from './mailTransport.js';
 import { invokeMailLambda } from './lambdaMail.js';
+import { brand } from '../config/brand.js';
 
 const OTP_LENGTH = 6;
 const OTP_CHARS = '0123456789';
@@ -108,15 +109,15 @@ export async function sendAuthEmailOtp(email, purpose = 'auth') {
     VALUES (${challengeId}, ${normalized}, ${purpose}, ${otpHash}, false, ${expiresAt})
   `;
 
-  // Prefer Lambda (EC2→Gmail SMTP is often blocked). OTP TO = user email, FROM = salesleadcrm.
+  // Prefer Lambda (EC2→Gmail SMTP is often blocked). OTP TO = user email.
   const minutes = env.authOtpExpiryMinutes;
-  const subject = 'Your verification code — Sales Lead CRM';
-  const text = `Your verification code is: ${otp}\n\nValid for ${minutes} minutes. Do not share this code.\n\n— Sales Lead CRM`;
+  const subject = `Your verification code — ${brand.name}`;
+  const text = `Your verification code is: ${otp}\n\nValid for ${minutes} minutes. Do not share this code.\n\n— ${brand.name}`;
   const html = `
       <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:32px;background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:16px;color:#f8fafc">
-        <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#c9a227">Sales Lead CRM</p>
+        <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:${brand.primary}">${brand.name}</p>
         <p style="margin:12px 0 0;font-size:18px;font-weight:600;color:#f8fafc">Your verification code</p>
-        <p style="font-size:36px;font-weight:700;letter-spacing:12px;color:#f4d47a;margin:24px 0">${otp}</p>
+        <p style="font-size:36px;font-weight:700;letter-spacing:12px;color:${brand.primary};margin:24px 0">${otp}</p>
         <p style="color:#94a3b8;font-size:14px;margin:0">Sent to <strong style="color:#e2e8f0">${normalized}</strong>. Valid for ${minutes} minutes. Do not share this code.</p>
       </div>
     `;
@@ -163,7 +164,7 @@ export async function sendAuthEmailOtp(email, purpose = 'auth') {
           deliveryError
             ? `Could not send verification email (${deliveryError}). SMTP fallback also failed.`
             : isAuth
-              ? 'Could not send email. Set SMTP_PASS to the Gmail App Password for salesleadcrm@gmail.com.'
+              ? `Could not send email. Set SMTP_PASS to the Gmail App Password for ${brand.supportEmail}.`
               : 'Could not send verification email. Check SMTP / Lambda mail settings.'
         ),
         { statusCode: 503, code: 'SMTP_FAILED' }

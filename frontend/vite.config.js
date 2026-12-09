@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const buildId = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'local';
+const buildId =
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ||
+  process.env.GIT_COMMIT_SHA?.slice(0, 7) ||
+  'local';
 
 export default defineConfig({
   plugins: [react()],

@@ -391,17 +391,27 @@ export default function Login() {
           <AuthFlowTabs mode={mode} onChange={switchMode} />
 
           <p className="auth-form-kicker mt-6">
-            {mode === 'signin' ? 'Workspace access' : 'New workspace'}
+            {mode === 'signin'
+              ? 'Workspace access'
+              : workspaceMode === 'join' && !setup.canRegisterSuperAdmin
+                ? 'Join team'
+                : 'New workspace'}
           </p>
           <h1 className="auth-form-title">
-            {mode === 'signin' ? 'Welcome back' : 'Create your account'}
+            {mode === 'signin'
+              ? 'Welcome back'
+              : workspaceMode === 'join' && !setup.canRegisterSuperAdmin
+                ? 'Join existing workspace'
+                : 'Create your account'}
           </h1>
           <p className="auth-form-subtitle">
             {mode === 'signin'
               ? 'Sign in with your email and password.'
               : setup.canRegisterSuperAdmin
                 ? `${setup.trialDays || 10}-day free trial. Tell us your team size — pay only when the trial ends.`
-                : 'Join your team workspace.'}
+                : workspaceMode === 'join'
+                  ? 'Enter the exact workspace name and your details to join your team.'
+                  : 'Create a new company workspace for your team.'}
           </p>
 
           {error && (
@@ -490,18 +500,28 @@ export default function Login() {
           {mode === 'register' && (
             <form onSubmit={handleRegister} className="auth-form-fields auth-form-fields-tight mt-6">
               {!setup.canRegisterSuperAdmin && (
-                <div className="flex gap-2 mb-4">
+                <div className="auth-workspace-tabs" role="tablist" aria-label="Workspace option">
                   <button
                     type="button"
-                    className={`auth-submit ${workspaceMode === 'create' ? '' : 'opacity-70'}`}
-                    onClick={() => setWorkspaceMode('create')}
+                    role="tab"
+                    aria-selected={workspaceMode === 'create'}
+                    className={`auth-workspace-tab ${workspaceMode === 'create' ? 'auth-workspace-tab--active' : ''}`}
+                    onClick={() => {
+                      setWorkspaceMode('create');
+                      setError('');
+                    }}
                   >
                     Create new workspace
                   </button>
                   <button
                     type="button"
-                    className={`auth-submit ${workspaceMode === 'join' ? '' : 'opacity-70'}`}
-                    onClick={() => setWorkspaceMode('join')}
+                    role="tab"
+                    aria-selected={workspaceMode === 'join'}
+                    className={`auth-workspace-tab ${workspaceMode === 'join' ? 'auth-workspace-tab--active' : ''}`}
+                    onClick={() => {
+                      setWorkspaceMode('join');
+                      setError('');
+                    }}
                   >
                     Join existing workspace
                   </button>
@@ -509,7 +529,11 @@ export default function Login() {
               )}
 
               <div className="auth-field">
-                <label className="auth-label">Company / workspace name</label>
+                <label className="auth-label">
+                  {workspaceMode === 'join' && !setup.canRegisterSuperAdmin
+                    ? 'Existing workspace name'
+                    : 'Company / workspace name'}
+                </label>
                 <input
                   className="auth-input"
                   value={companyName}
@@ -518,9 +542,16 @@ export default function Login() {
                   placeholder={
                     setup.canRegisterSuperAdmin
                       ? 'Your business name'
-                      : 'Enter the workspace name'
+                      : workspaceMode === 'join'
+                        ? 'Exact name given by your admin'
+                        : 'New company / workspace name'
                   }
                 />
+                {workspaceMode === 'join' && !setup.canRegisterSuperAdmin && (
+                  <p className="auth-hint">
+                    Must match the workspace name exactly. You also pick a role below — seats must be available.
+                  </p>
+                )}
               </div>
 
               <div className="auth-field">
@@ -586,15 +617,19 @@ export default function Login() {
 
               {workspaceMode === 'join' && !setup.canRegisterSuperAdmin && (
                 <div className="auth-field">
-                  <label className="auth-label">Role</label>
+                  <label className="auth-label">Your role on this workspace</label>
                   <select
                     className="auth-input auth-select"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
+                    required
                   >
                     <option value="SALES_EMPLOYEE">Sales Employee</option>
                     <option value="MANAGER">Manager</option>
                   </select>
+                  <p className="auth-hint">
+                    Join uses workspace name + role (no plan payment). Create-new flow asks for plan/seats instead.
+                  </p>
                 </div>
               )}
 
@@ -607,7 +642,7 @@ export default function Login() {
                   ? 'Please wait…'
                   : setup.canRegisterSuperAdmin || workspaceMode === 'create'
                     ? 'Start free trial'
-                    : 'Create account'}
+                    : 'Join workspace'}
               </button>
             </form>
           )}

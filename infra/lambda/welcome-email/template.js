@@ -12,9 +12,6 @@ function roleLabel(role) {
   return 'Sales Team';
 }
 
-/**
- * Large, professional transactional welcome email (table-based for Outlook/Gmail).
- */
 export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteUrl }) {
   const safeName = escapeHtml(name || 'there');
   const safeCompany = escapeHtml(companyName || 'your workspace');
@@ -23,12 +20,12 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
   const dash = dashboardUrl || `${(siteUrl || '').replace(/\/$/, '')}/dashboard`;
   const home = (siteUrl || dash).replace(/\/dashboard\/?$/, '') || dash;
 
-  const subject = `Welcome to Sales Lead CRM — ${companyName || 'your workspace'} is ready`;
+  const subject = `Welcome to Pexbit CRM — ${companyName || 'your workspace'} is ready`;
 
   const text = [
     `Hi ${name || 'there'},`,
     '',
-    `Welcome to Sales Lead CRM. Your workspace "${companyName || 'CRM'}" is ready.`,
+    `Welcome to Pexbit CRM. Your workspace "${companyName || 'CRM'}" is ready.`,
     `Role: ${roleLabel(role)}`,
     '',
     'Open your dashboard:',
@@ -39,7 +36,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
     '• Track calls and follow-ups',
     '• Monitor pipeline and team performance',
     '',
-    '— Sales Lead CRM',
+    '— Pexbit CRM',
   ].join('\n');
 
   const html = `<!DOCTYPE html>
@@ -53,7 +50,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
 </head>
 <body style="margin:0;padding:0;background:#0b1220;font-family:'Segoe UI',Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
-    Your Sales Lead CRM workspace is live — open the dashboard and start closing leads.
+    Your Pexbit CRM workspace is live — open the dashboard and start closing leads.
   </div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0b1220;padding:0;margin:0;">
     <tr>
@@ -66,7 +63,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="padding:36px 40px 12px 40px;">
-                    <p style="margin:0;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#d4af37;font-weight:600;">Sales Lead CRM</p>
+                    <p style="margin:0;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#A100FF;font-weight:600;">Pexbit CRM</p>
                   </td>
                 </tr>
                 <tr>
@@ -90,7 +87,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
 
           <!-- Accent bar -->
           <tr>
-            <td style="height:4px;background:linear-gradient(90deg,#c9a227,#f5d76e,#9a7b1a);font-size:0;line-height:0;">&nbsp;</td>
+            <td style="height:4px;background:linear-gradient(90deg,#A100FF,#C44DFF,#7A00C2);font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
           <!-- Body -->
@@ -107,7 +104,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
             <td align="center" style="padding:8px 40px 28px 40px;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td align="center" style="border-radius:10px;background:linear-gradient(135deg,#c9a227,#9a7b1a);">
+                  <td align="center" style="border-radius:10px;background:linear-gradient(135deg,#A100FF,#7A00C2);">
                     <a href="${escapeHtml(dash)}" target="_blank" style="display:inline-block;padding:16px 36px;font-size:16px;font-weight:700;color:#0f172a;text-decoration:none;letter-spacing:0.01em;">
                       Open your dashboard →
                     </a>
@@ -185,7 +182,7 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
                     <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">
                       Signed in as <strong style="color:#fde68a;">${safeRole}</strong>
                       &nbsp;·&nbsp;
-                      <a href="${escapeHtml(dash)}" style="color:#d4af37;text-decoration:none;font-weight:600;">Go to dashboard</a>
+                      <a href="${escapeHtml(dash)}" style="color:#A100FF;text-decoration:none;font-weight:600;">Go to dashboard</a>
                     </p>
                   </td>
                 </tr>
@@ -199,10 +196,10 @@ export function buildWelcomeEmail({ name, companyName, role, dashboardUrl, siteU
               <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#94a3b8;text-align:center;">
                 This is a one-time welcome after your first dashboard visit.
                 Need help? Reply to this email or visit
-                <a href="${escapeHtml(home)}" style="color:#64748b;text-decoration:underline;">Sales Lead CRM</a>.
+                <a href="${escapeHtml(home)}" style="color:#64748b;text-decoration:underline;">Pexbit CRM</a>.
               </p>
               <p style="margin:0;font-size:11px;color:#cbd5e1;text-align:center;">
-                © ${year} Sales Lead CRM · ${safeCompany}
+                © ${year} Pexbit CRM · ${safeCompany}
               </p>
             </td>
           </tr>

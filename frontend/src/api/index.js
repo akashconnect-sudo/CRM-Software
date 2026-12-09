@@ -109,6 +109,12 @@ export const settingsApi = {
   usersForPromotion: () => client.get('/settings/users-for-promotion'),
 };
 
+export const organizationSettingsApi = {
+  get: () => client.get('/organization-settings'),
+  update: (data) => client.put('/organization-settings', data),
+  reset: () => client.post('/organization-settings/reset'),
+};
+
 export const aiApi = {
   status: () => client.get('/ai/status'),
   askAdvisor: (data) => client.post('/ai/advisor/ask', data),

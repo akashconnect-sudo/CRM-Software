@@ -1,5 +1,5 @@
 /**
- * AI job worker — run on the GPU box / worker VM (NOT inside Vercel serverless).
+ * AI job worker — run on the GPU box / worker VM (not inside a short-timeout API request).
  * Polls Postgres AIJob rows and executes LangChain / Whisper work.
  *
  *   node scripts/ai-worker.js

@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { cacheGetOrSet, cacheKey, invalidateSettingsCache, TTL } from '../utils/cache.js';
 
 const DEFAULTS = {
   google_webhook_secret: '',
@@ -17,18 +18,22 @@ const DEFAULTS = {
   automation_auto_assign_webhook: 'true',
 };
 
-export async function getSetting(companyId, key) {
-  const row = await prisma.setting.findUnique({
-    where: { companyId_key: { companyId, key } },
-  });
-  return row?.value ?? DEFAULTS[key] ?? '';
-}
-
-export async function getAllSettings(companyId) {
+async function loadAllSettings(companyId) {
   const rows = await prisma.setting.findMany({ where: { companyId } });
   const map = { ...DEFAULTS };
   for (const row of rows) map[row.key] = row.value;
   return map;
+}
+
+export async function getSetting(companyId, key) {
+  const all = await getAllSettings(companyId);
+  return all[key] ?? DEFAULTS[key] ?? '';
+}
+
+export async function getAllSettings(companyId) {
+  return cacheGetOrSet(cacheKey(companyId, 'settings', 'all'), TTL.SETTINGS, () =>
+    loadAllSettings(companyId)
+  );
 }
 
 export async function upsertSettings(companyId, data) {
@@ -40,6 +45,7 @@ export async function upsertSettings(companyId, data) {
       create: { companyId, key, value: String(value) },
     });
   }
+  await invalidateSettingsCache(companyId);
   return getAllSettings(companyId);
 }
 

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
+import { brand } from '../config/brand.js';
 
 let mailTransporter;
 let transporterKey = '';
@@ -13,10 +14,11 @@ export function normalizeSmtpPass(pass) {
 }
 
 export function getSmtpFromAddress() {
-  const user = String(env.smtpUser || '').trim();
+  const user = String(env.smtpUser || brand.supportEmail || '').trim();
   const from = String(env.smtpFrom || '').trim();
   if (from) return from;
-  if (user) return `"Sales Lead CRM" <${user}>`;
+  if (user) return `"${brand.mailFromName}" <${user}>`;
+  if (brand.supportEmail) return `"${brand.mailFromName}" <${brand.supportEmail}>`;
   return '';
 }
 
@@ -47,7 +49,7 @@ export function resetMailTransporter() {
 
 /**
  * Send mail. `to` must be the end-user address (OTP recipient).
- * From is always the configured CRM mailbox (salesleadcrm@gmail.com).
+ * From is always the configured CRM mailbox (SMTP_FROM / SMTP_USER).
  */
 export async function sendCrmMail({ to, subject, text, html }) {
   const transport = getMailTransporter();
