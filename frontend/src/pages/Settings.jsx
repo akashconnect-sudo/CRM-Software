@@ -15,6 +15,7 @@ import TeamNoticeCard from '../components/settings/TeamNoticeCard';
 import IvrConnectionCard from '../components/settings/IvrConnectionCard';
 import SeatTopUpCard from '../components/settings/SeatTopUpCard';
 import OrgCustomizationCard from '../components/settings/OrgCustomizationCard';
+import CompanyBrandLogoCard from '../components/settings/CompanyBrandLogoCard';
 import { FEATURE_UNLOCK_HINT } from '../constants/workspaceNav';
 
 const FIELDS = [
@@ -138,6 +139,12 @@ export default function Settings() {
           {FEATURE_UNLOCK_HINT[searchParams.get('unlock')]?.need || 'a plan upgrade'}. Change modules or tier below.
         </div>
       ) : null}
+
+      {isSuperAdmin && (
+        <div className="mb-6 sm:mb-8">
+          <CompanyBrandLogoCard />
+        </div>
+      )}
 
       <div ref={subscriptionRef} className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2 mb-6 sm:mb-8">
         <SubscriptionCard />

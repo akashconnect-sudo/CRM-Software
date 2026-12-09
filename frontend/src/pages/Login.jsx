@@ -16,6 +16,7 @@ import { PAGE_SEO } from '../constants/marketingSeo';
 import MarketingSEO from '../components/marketing/MarketingSEO';
 import { checkPassword } from '../utils/passwordPolicy';
 import { PACKAGE_META, computePrepaidTotal } from '../constants/modularPricing';
+import { markBrandLogoSetupPending } from '../utils/brandLogoSetup';
 
 const REMEMBER_KEY = 'crm-remember-email';
 
@@ -261,11 +262,13 @@ export default function Login() {
         billingCycleMonths: entitlement.billingCycleMonths,
         seatCount: entitlement.seatCount || entitlement.desiredSeats,
         extraSeats: entitlement.extraSeats || 0,
+        setupBrandLogo: isCreatingWorkspace,
       });
       return;
     }
 
     localStorage.setItem('token', data.token);
+    if (isCreatingWorkspace) markBrandLogoSetupPending();
     await setSessionFromToken(data.token);
     navigate('/dashboard');
   };
@@ -324,6 +327,7 @@ export default function Login() {
         setPaymentSession({
           paymentToken: data.data.paymentToken,
           planDetails: data.data.planDetails,
+          setupBrandLogo: workspaceMode === 'create',
         });
         setError('');
         return;
@@ -336,6 +340,7 @@ export default function Login() {
 
   const onPaymentSuccess = async (token) => {
     if (token) {
+      if (paymentSession?.setupBrandLogo) markBrandLogoSetupPending();
       await setSessionFromToken(token);
       navigate('/dashboard');
     } else {
@@ -409,7 +414,7 @@ export default function Login() {
               ? 'Sign in with your email and password.'
               : workspaceMode === 'join'
                 ? 'Enter the exact workspace name and your details to join your team.'
-                : `${setup.trialDays || 10}-day free trial. Tell us your team size — pay only when the trial ends.`}
+                : `${setup.trialDays || 10}-day free trial. Tell us your team size. Pay only when the trial ends.`}
           </p>
 
           {error && (
@@ -543,7 +548,7 @@ export default function Login() {
                 />
                 {workspaceMode === 'join' && (
                   <p className="auth-hint">
-                    Must match the workspace name exactly. You also pick a role below — seats must be available.
+                    Must match the workspace name exactly. You also pick a role below. Seats must be available.
                   </p>
                 )}
               </div>

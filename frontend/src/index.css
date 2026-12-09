@@ -364,9 +364,152 @@ header,
     @apply bg-green-50 text-green-700 border-green-200;
   }
 
-  /* â€”â€”â€” Auth page (login / register) â€”â€”â€” */
+  /* Auth page (login / register) */
   .auth-page {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  /* Post-signup brand logo setup (centered, no layout jump) */
+  .brand-logo-setup {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+  .brand-logo-setup.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .brand-logo-setup__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 6, 14, 0.62);
+    backdrop-filter: blur(10px);
+  }
+  .brand-logo-setup__card {
+    position: relative;
+    width: min(100%, 26rem);
+    border-radius: 1.25rem;
+    padding: 1.75rem 1.5rem 1.35rem;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, rgba(22, 11, 36, 0.1));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    text-align: center;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .brand-logo-setup.is-visible .brand-logo-setup__card {
+    transform: translateY(0) scale(1);
+  }
+  .dark .brand-logo-setup__card {
+    background: #121216;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .brand-logo-setup__kicker {
+    margin: 0 0 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary, #a100ff);
+  }
+  .brand-logo-setup__card h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text, #160b24);
+  }
+  .dark .brand-logo-setup__card h2 {
+    color: #f4f4f5;
+  }
+  .brand-logo-setup__lead {
+    margin: 0.65rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--muted, #6b7280);
+  }
+  .brand-logo-setup__preview {
+    margin: 1.25rem auto 0;
+    min-height: 5.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 1rem;
+    border: 1px dashed rgba(161, 0, 255, 0.35);
+    background: rgba(161, 0, 255, 0.04);
+    padding: 1rem;
+  }
+  .brand-logo-setup__preview img {
+    max-height: 3.5rem;
+    max-width: 12rem;
+    width: auto;
+    object-fit: contain;
+  }
+  .brand-logo-setup__placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--muted, #6b7280);
+    font-size: 0.78rem;
+  }
+  .brand-logo-setup__pexbit {
+    height: 1.75rem;
+    width: auto;
+    opacity: 0.55;
+  }
+  .brand-logo-setup__actions {
+    margin-top: 1.15rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+  .brand-logo-setup__btn {
+    border-radius: 0.85rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 650;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+  .brand-logo-setup__btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .brand-logo-setup__btn--ghost {
+    border: 1px solid var(--border, rgba(22, 11, 36, 0.14));
+    background: transparent;
+    color: var(--text, #160b24);
+  }
+  .dark .brand-logo-setup__btn--ghost {
+    color: #f4f4f5;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .brand-logo-setup__btn--primary {
+    border: none;
+    background: var(--primary, #a100ff);
+    color: #fff;
+  }
+  .brand-logo-setup__skip {
+    margin-top: 0.85rem;
+    background: none;
+    border: none;
+    color: var(--muted, #6b7280);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .brand-logo-setup__skip:disabled {
+    opacity: 0.5;
+  }
+  .brand-logo-setup__error {
+    margin: 0.75rem 0 0;
+    font-size: 0.82rem;
+    color: #ef4444;
   }
 
   .dark .auth-form-panel {
@@ -5832,6 +5975,35 @@ header,
   font-weight: 600;
   text-decoration: none;
   font-size: 0.88rem;
+}
+.mkt-related-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.mkt-related-links a {
+  display: block;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: #f4f4f5;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.mkt-related-links a:hover {
+  border-color: rgba(161, 0, 255, 0.55);
+  background: rgba(161, 0, 255, 0.08);
+}
+.light .mkt-related-links a {
+  color: #160b24;
+  border-color: rgba(22, 11, 36, 0.1);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 /* Trial pill & plan showcase */

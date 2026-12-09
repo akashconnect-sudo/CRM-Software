@@ -99,11 +99,9 @@ export function OrgSettingsProvider({ children }) {
     return { ...DEFAULT_STATUS_LABELS, ...overrides };
   }, [settings]);
 
-  const logoUrl =
-    settings?.branding?.logoUrl ||
-    settings?.meta?.defaultLogo ||
-    brand.logo?.light ||
-    '/pexbit-logo.png';
+  // Custom company logo only (null = show avatar / default Pexbit in BrandLogo).
+  // Never fall back to Pexbit here or the top bar always looks "branded" as Pexbit.
+  const logoUrl = settings?.branding?.logoUrl || null;
 
   const primaryColor =
     settings?.branding?.primaryColor ||
