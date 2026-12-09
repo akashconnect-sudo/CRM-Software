@@ -4357,10 +4357,15 @@ header,
   left: -60px;
 }
 .mkt-main,
-.mkt-nav,
 .mkt-footer {
   position: relative;
   z-index: 1;
+}
+html.mkt-menu-lock,
+html.mkt-menu-lock body {
+  overflow: hidden !important;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 /* Shared content shell — keeps hero / sections / footer aligned */
@@ -4501,12 +4506,13 @@ header,
   width: 100%;
 }
 
-/* Nav */
+/* Nav — mobile-first; drawer portals to body so it works on every viewport */
 .mkt-nav {
   position: sticky;
   top: 0;
-  z-index: 100;
-  padding: 0.65rem 1rem;
+  z-index: 120;
+  padding: 0.65rem max(0.75rem, env(safe-area-inset-right)) 0.65rem max(0.75rem, env(safe-area-inset-left));
+  padding-top: max(0.65rem, env(safe-area-inset-top));
 }
 .mkt-nav--scrolled {
   background: rgba(255, 255, 255, 0.12);
@@ -4514,15 +4520,17 @@ header,
   border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 .mkt-nav__bar {
+  width: 100%;
   max-width: var(--mkt-shell, 1100px);
   margin: 0 auto;
 }
 .mkt-nav__inner {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 64px;
-  padding: 0.45rem 0.65rem;
+  gap: 0.5rem;
+  min-height: 56px;
+  width: 100%;
+  padding: 0.4rem 0.55rem;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.88);
@@ -4537,6 +4545,16 @@ header,
   color: #160b24;
   z-index: 2;
   min-width: 0;
+  flex: 1 1 auto;
+  max-width: calc(100% - 3.25rem);
+}
+.mkt-nav__brand .brand-logo-img,
+.mkt-nav__brand .brand-logo--sm {
+  max-height: 2rem;
+  max-width: min(148px, 42vw);
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 .mkt-nav__brand strong {
   display: block;
@@ -4559,8 +4577,10 @@ header,
   justify-content: center;
   position: relative;
   margin-left: auto;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: 12px;
   border: 1px solid rgba(22, 11, 36, 0.12);
@@ -4568,6 +4588,8 @@ header,
   cursor: pointer;
   z-index: 3;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .mkt-nav__burger span {
   position: absolute;
@@ -4610,7 +4632,14 @@ header,
   display: none;
   gap: 0.5rem;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-left: 0;
+  align-items: center;
+}
+.mkt-nav__cta-short {
+  display: none;
+}
+.mkt-nav__cta-full {
+  display: inline-flex;
 }
 /* White glass nav: force readable dark text (Login was white-on-white) */
 .mkt-nav__inner .mkt-btn--ghost {
@@ -4637,44 +4666,89 @@ header,
   background: rgba(161, 0, 255, 0.1);
 }
 
-/* Mobile drawer — outside blurred bar so fixed positioning works */
+/* Full-screen drawer (ported to document.body) */
 .mkt-nav__drawer {
-  display: none;
-}
-.mkt-nav__drawer.is-open {
-  display: block;
-}
-.mkt-nav__drawer[hidden] {
-  display: none !important;
-}
-.mkt-nav__drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 10000;
+  pointer-events: none;
+}
+.mkt-nav__drawer.is-open {
+  pointer-events: auto;
+}
+.mkt-nav__drawer-backdrop {
+  position: absolute;
+  inset: 0;
   border: none;
   padding: 0;
   margin: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.58);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .mkt-nav__drawer-panel {
-  position: fixed;
+  position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 95;
-  width: min(100%, 22rem);
-  padding: 5.5rem 1.15rem 1.5rem;
+  width: min(100vw, 22.5rem);
+  max-width: 100%;
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.75rem;
+  overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background:
-    linear-gradient(180deg, rgba(161, 0, 255, 0.08), transparent 28%),
+    linear-gradient(180deg, rgba(161, 0, 255, 0.1), transparent 30%),
     #0a0c0f;
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
   animation: mkt-drawer-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mkt-nav__drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.35rem;
+}
+.mkt-nav__drawer-brand {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.mkt-nav__drawer-brand .brand-logo-img {
+  max-height: 1.85rem;
+  max-width: 140px;
+}
+.mkt-nav__drawer-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mkt-nav__drawer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1 1 auto;
 }
 @keyframes mkt-drawer-in {
   from {
@@ -4692,21 +4766,21 @@ header,
   min-height: 48px;
   padding: 0 1rem;
   border-radius: 12px;
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 1rem;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 .mkt-nav__drawer-panel .mkt-nav__link.is-active {
-  color: #060708;
+  color: #060708 !important;
   background: linear-gradient(135deg, #C44DFF, #A100FF 58%, #7A00C2);
   border-color: rgba(255, 246, 205, 0.4);
 }
 .mkt-nav__mobile-cta {
   display: grid;
   gap: 0.65rem;
-  margin-top: 0.75rem;
+  margin-top: auto;
   padding: 1rem;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
@@ -4714,22 +4788,64 @@ header,
 }
 .mkt-nav__mobile-cta .mkt-btn {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
+  justify-content: center;
 }
 
-@media (min-width: 900px) {
-  .mkt-nav__burger,
+/* Tablet+: compact actions + burger still available under 1024 */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .mkt-nav__actions {
+    display: flex;
+    margin-left: auto;
+  }
+  .mkt-nav__burger {
+    margin-left: 0;
+  }
+  .mkt-nav__cta-full {
+    display: none;
+  }
+  .mkt-nav__cta-short {
+    display: inline-flex;
+  }
+  .mkt-nav__brand {
+    max-width: none;
+    flex: 0 1 auto;
+  }
+}
+
+/* Desktop: full links, no burger/drawer */
+@media (min-width: 1024px) {
+  .mkt-nav__burger {
+    display: none !important;
+  }
   .mkt-nav__drawer {
     display: none !important;
   }
   .mkt-nav__desktop {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.15rem;
     margin-left: auto;
+    flex-wrap: nowrap;
   }
   .mkt-nav__actions {
     display: flex;
+    margin-left: 0.35rem;
+  }
+  .mkt-nav__cta-full {
+    display: inline-flex;
+  }
+  .mkt-nav__cta-short {
+    display: none;
+  }
+  .mkt-nav__brand {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+  .mkt-nav__inner {
+    min-height: 64px;
+    gap: 0.65rem;
+    padding: 0.45rem 0.65rem;
   }
 }
 
@@ -6232,7 +6348,6 @@ header,
   z-index: 1;
 }
 .mkt-nav {
-  padding: 0.8rem 1rem;
   z-index: 120;
 }
 .mkt-nav--open {
@@ -6560,34 +6675,7 @@ header,
   background: rgba(0, 0, 0, 0.18);
   border-top-color: var(--mkt-line-soft);
 }
-@media (max-width: 899px) {
-  .mkt-nav {
-    padding: 0.75rem;
-  }
-  .mkt-nav__brand {
-    max-width: calc(100% - 56px);
-  }
-  .mkt-nav__brand .brand-logo-img {
-    max-height: 2rem;
-    max-width: 140px;
-  }
-  .mkt-nav__brand strong {
-    font-size: 0.98rem;
-    line-height: 1.1;
-  }
-  .mkt-nav__brand small {
-    font-size: 0.72rem;
-  }
-  .mkt-nav__drawer-panel {
-    z-index: 230;
-  }
-  .mkt-nav__drawer-backdrop {
-    z-index: 225;
-  }
-  .mkt-nav__bar {
-    position: relative;
-    z-index: 240;
-  }
+@media (max-width: 1023.98px) {
   .mkt-home-hero {
     min-height: auto;
     padding-top: 2.5rem;
@@ -6598,6 +6686,16 @@ header,
   .mkt-module-detail {
     flex-direction: column;
     gap: 0.7rem;
+  }
+}
+@media (max-width: 380px) {
+  .mkt-nav__brand .brand-logo-img,
+  .mkt-nav__brand .brand-logo--sm {
+    max-width: min(118px, 48vw);
+  }
+  .mkt-nav__inner {
+    padding: 0.35rem 0.4rem;
+    gap: 0.35rem;
   }
 }
 
