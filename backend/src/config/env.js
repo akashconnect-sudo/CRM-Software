@@ -28,31 +28,62 @@ function parseJwtExpiresIn(value) {
   return '7d';
 }
 
+function normalizeOrigin(value) {
+  const raw = cleanEnv(value, '');
+  if (!raw) return '';
+  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withProto.replace(/\/$/, '');
+}
+
 function buildCorsOrigins() {
   const origins = new Set();
-  const frontend = process.env.FRONTEND_URL || 'http://localhost:5173';
-  frontend.split(',').forEach((o) => {
-    const t = o.trim();
-    if (t) origins.add(t);
-  });
-  const extra = process.env.CORS_ORIGIN || '';
-  extra.split(',').forEach((o) => {
-    const t = o.trim();
-    if (t) origins.add(t);
-  });
+  const addAll = (value) => {
+    String(value || '')
+      .split(',')
+      .forEach((part) => {
+        const t = normalizeOrigin(part);
+        if (t) origins.add(t);
+      });
+  };
+
+  addAll(process.env.FRONTEND_URL || 'http://localhost:5173');
+  addAll(process.env.CORS_ORIGIN || '');
+  addAll(process.env.API_BASE_URL || '');
+  // Always allow local Vite
+  origins.add('http://localhost:5173');
+  origins.add('http://127.0.0.1:5173');
+  // Vercel injects these on each deployment
+  addAll(process.env.VERCEL_URL || '');
+  addAll(process.env.VERCEL_BRANCH_URL || '');
+  addAll(process.env.VERCEL_PROJECT_PRODUCTION_URL || '');
+  // Custom domain (when DNS is ready)
+  origins.add('https://crm.pexbit.in');
+  origins.add('https://crm-software-lovat.vercel.app');
+
   return [...origins];
 }
 
-/** Allow only origins listed in FRONTEND_URL / CORS_ORIGIN */
+/** Allow FRONTEND_URL / CORS_ORIGIN / Vercel hosts / *.vercel.app */
 export function corsOriginCheck(origin, callback) {
   if (!origin) {
     callback(null, true);
     return;
   }
+  const normalized = normalizeOrigin(origin);
   const allowed = buildCorsOrigins();
-  if (allowed.includes(origin)) {
+  if (allowed.includes(normalized) || allowed.includes(origin)) {
     callback(null, true);
     return;
+  }
+  try {
+    const host = new URL(normalized).hostname;
+    // Same Vercel project previews / aliases
+    if (host.endsWith('.vercel.app')) {
+      callback(null, true);
+      return;
+    }
+  } catch {
+    /* ignore */
   }
   callback(new Error('Not allowed by CORS'));
 }
