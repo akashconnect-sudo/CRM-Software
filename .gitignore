@@ -14,6 +14,7 @@ backend/prisma/*.db-journal
 backend/prisma/migrations/
 .vercel
 scripts/vercel-env.local
+scripts/vercel-import.env
 .history/
 .env.vercel.pull
 backend/.env.vercel.pull
