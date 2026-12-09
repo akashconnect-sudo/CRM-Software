@@ -4992,7 +4992,7 @@ html.mkt-menu-lock body {
 }
 .mkt-home-stats dd {
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--mkt-subtle, rgba(255, 255, 255, 0.55));
   margin-top: 0.15rem;
 }
 
@@ -5149,7 +5149,7 @@ html.mkt-menu-lock body {
 }
 .mkt-problem-list p {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
   line-height: 1.55;
 }
 
@@ -5184,7 +5184,7 @@ html.mkt-menu-lock body {
 }
 .mkt-workflow p {
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
   line-height: 1.5;
 }
 
@@ -5523,17 +5523,17 @@ html.mkt-menu-lock body {
 .mkt-feature-detail h3 {
   font-size: 1.08rem;
   margin: 0 0 0.55rem;
-  color: #ffffff;
+  color: var(--mkt-text, #ffffff);
 }
 .mkt-feature-detail__lead {
   font-size: 0.92rem;
-  color: #ffffff;
+  color: var(--mkt-text, #ffffff);
   line-height: 1.55;
   margin: 0 0 0.7rem;
 }
 .mkt-feature-detail__body {
   font-size: 0.86rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.7));
   line-height: 1.65;
   margin: 0;
 }
@@ -6059,11 +6059,11 @@ html.mkt-menu-lock body {
 .mkt-price-card__amount span {
   font-size: 0.85rem;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--mkt-subtle, rgba(255, 255, 255, 0.55));
 }
 .mkt-price-card__best {
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
   margin-bottom: 1rem;
   min-height: 2.5rem;
 }
@@ -6072,7 +6072,7 @@ html.mkt-menu-lock body {
   padding: 0;
   margin: 0 0 1.25rem;
   font-size: 0.84rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
 }
 .mkt-price-card li {
   padding: 0.35rem 0;
@@ -6245,7 +6245,7 @@ html.mkt-menu-lock body {
 .mkt-section__sub {
   margin-top: 0.65rem;
   font-size: 0.92rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
   line-height: 1.6;
 }
 .mkt-plan-showcase__grid {
@@ -6285,11 +6285,12 @@ html.mkt-menu-lock body {
   font-size: 0.62rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--mkt-subtle, rgba(255, 255, 255, 0.55));
 }
 .mkt-plan-card h3 {
   font-size: 1.2rem;
   margin: 0.35rem 0 0.15rem;
+  color: var(--mkt-text, #ffffff);
 }
 .mkt-plan-card__price {
   font-size: 0.85rem;
@@ -6299,7 +6300,7 @@ html.mkt-menu-lock body {
 }
 .mkt-plan-card__headline {
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.7));
   line-height: 1.5;
   margin-bottom: 0.85rem;
   min-height: 2.6rem;
@@ -6310,7 +6311,7 @@ html.mkt-menu-lock body {
   margin: 0 0 1rem;
   flex: 1;
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mkt-muted, rgba(255, 255, 255, 0.72));
   line-height: 1.55;
 }
 .mkt-plan-card li {
@@ -6432,20 +6433,21 @@ html.mkt-menu-lock body {
   color: var(--mkt-text);
   transition: background 0.25s ease, color 0.25s ease;
 }
-/* Marketing light mode (nav toggle) */
+/* Marketing light mode (nav toggle) — force readable contrast everywhere */
 .light .mkt-page {
   --mkt-bg: #f6f2fa;
-  --mkt-panel: rgba(255, 255, 255, 0.88);
+  --mkt-panel: #ffffff;
   --mkt-panel-strong: #ffffff;
   --mkt-line: rgba(161, 0, 255, 0.2);
-  --mkt-line-soft: rgba(22, 11, 36, 0.1);
+  --mkt-line-soft: rgba(22, 11, 36, 0.12);
   --mkt-text: #160b24;
-  --mkt-muted: rgba(22, 11, 36, 0.7);
-  --mkt-subtle: rgba(22, 11, 36, 0.52);
+  --mkt-muted: rgba(22, 11, 36, 0.78);
+  --mkt-subtle: rgba(22, 11, 36, 0.58);
   background:
     linear-gradient(180deg, rgba(161, 0, 255, 0.06), transparent 28rem),
     radial-gradient(900px 420px at 80% -10%, rgba(125, 211, 252, 0.18), transparent 60%),
     var(--mkt-bg);
+  color: #160b24;
 }
 .light .mkt-page__grain {
   opacity: 0.03;
@@ -6457,74 +6459,198 @@ html.mkt-menu-lock body {
 .light .mkt-btn--ghost {
   color: #160b24 !important;
   border-color: rgba(22, 11, 36, 0.16) !important;
-  background: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
 }
-.light .mkt-footer {
-  background: rgba(255, 255, 255, 0.55);
-  border-top-color: rgba(22, 11, 36, 0.08);
-}
-.light .mkt-footer__brand p,
-.light .mkt-footer__cols a,
-.light .mkt-footer__bar,
-.light .mkt-footer__bar a,
-.light .mkt-footer__chips span,
-.light .mkt-footer__logo small {
-  color: rgba(22, 11, 36, 0.72);
-}
-.light .mkt-footer h4 {
-  color: rgba(22, 11, 36, 0.5);
-}
-.light .mkt-footer__cols a:hover {
-  color: #A100FF;
-}
-.light .mkt-footer__chips span {
-  border-color: rgba(22, 11, 36, 0.1);
-  background: rgba(161, 0, 255, 0.05);
-}
+
+/* Cards / panels: white surface + dark ink */
 .light .mkt-capability-card,
 .light .mkt-benefit-card,
 .light .mkt-module-teaser__card,
 .light .mkt-feature-teaser article,
 .light .mkt-testimonial-card,
 .light .mkt-plan-card,
+.light .mkt-plan-card--popular,
+.light .mkt-price-card,
+.light .mkt-price-card--popular,
+.light .mkt-price-card--v2,
 .light .mkt-module-card,
 .light .mkt-feature-detail,
-.light .mkt-faq-item {
-  color: var(--mkt-text);
-  border-color: rgba(22, 11, 36, 0.1);
-  background: rgba(255, 255, 255, 0.85);
+.light .mkt-faq-item,
+.light .mkt-problem-list li,
+.light .mkt-workflow li,
+.light .mkt-related-links a,
+.light .mkt-cta-band__inner,
+.light .mkt-pricing-teaser__inner,
+.light .mkt-compare-wrap,
+.light .mkt-pricing-ratecard {
+  color: #160b24 !important;
+  border-color: rgba(22, 11, 36, 0.12) !important;
+  background: #ffffff !important;
+  box-shadow: 0 12px 32px rgba(22, 11, 36, 0.08);
 }
-.light .mkt-module-teaser__card p,
-.light .mkt-feature-teaser p,
-.light .mkt-capability-card p,
-.light .mkt-benefit-card p,
+
+/* Body / list / muted copy — kill leftover white text */
+.light .mkt-page p,
+.light .mkt-page li,
+.light .mkt-page dd,
+.light .mkt-page small,
+.light .mkt-page span:not(.mkt-trial-pill):not(.mkt-plan-card__badge):not(.mkt-price-card__badge):not(.mkt-btn):not(.mkt-nav__link),
 .light .mkt-home-hero__lead,
 .light .mkt-section__sub,
-.light .mkt-page-hero__sub {
-  color: var(--mkt-muted);
+.light .mkt-page-hero__sub,
+.light .mkt-home-stats dd,
+.light .mkt-problem-list p,
+.light .mkt-workflow p,
+.light .mkt-workflow h3,
+.light .mkt-problem-list h3,
+.light .mkt-plan-card__headline,
+.light .mkt-plan-card__tag,
+.light .mkt-plan-card ul,
+.light .mkt-plan-card li,
+.light .mkt-plan-card h3,
+.light .mkt-price-card ul,
+.light .mkt-price-card li,
+.light .mkt-price-card p,
+.light .mkt-price-card__period,
+.light .mkt-price-card__was,
+.light .mkt-price-card__due,
+.light .mkt-price-card__due span,
+.light .mkt-price-card__due small,
+.light .mkt-feature-teaser p,
+.light .mkt-feature-teaser h3,
+.light .mkt-feature-teaser__cat,
+.light .mkt-feature-detail__lead,
+.light .mkt-feature-detail__body,
+.light .mkt-feature-detail h3,
+.light .mkt-module-card__summary,
+.light .mkt-module-card__who,
+.light .mkt-module-card ul,
+.light .mkt-module-card li,
+.light .mkt-module-card h2,
+.light .mkt-module-card__tag,
+.light .mkt-module-teaser__card p,
+.light .mkt-module-teaser__card strong,
+.light .mkt-capability-card p,
+.light .mkt-capability-card h3,
+.light .mkt-benefit-card p,
+.light .mkt-benefit-card h3,
+.light .mkt-testimonial-card p,
+.light .mkt-testimonial-card footer,
+.light .mkt-faq-item button,
+.light .mkt-faq-item__panel p,
+.light .mkt-pricing-note,
+.light .mkt-section__link a,
+.light .mkt-inline-links a,
+.light .mkt-cta-band__inner p,
+.light .mkt-pricing-teaser p,
+.light .mkt-mobile-strip__copy p,
+.light .mkt-mobile-strip__copy span,
+.light .mkt-mobile-strip__copy li,
+.light .mkt-mobile-strip__copy strong,
+.light .mkt-compare th,
+.light .mkt-compare td,
+.light .mkt-related-links a,
+.light .mkt-footer__brand p,
+.light .mkt-footer__cols a,
+.light .mkt-footer__bar,
+.light .mkt-footer__bar a,
+.light .mkt-footer__chips span,
+.light .mkt-footer__logo small,
+.light .mkt-footer h4 {
+  color: #160b24 !important;
+}
+.light .mkt-home-hero__lead,
+.light .mkt-section__sub,
+.light .mkt-page-hero__sub,
+.light .mkt-problem-list p,
+.light .mkt-workflow p,
+.light .mkt-plan-card__headline,
+.light .mkt-plan-card ul,
+.light .mkt-plan-card li,
+.light .mkt-price-card ul,
+.light .mkt-price-card li,
+.light .mkt-feature-teaser p,
+.light .mkt-feature-detail__body,
+.light .mkt-feature-detail__lead,
+.light .mkt-module-card__summary,
+.light .mkt-module-card__who,
+.light .mkt-module-card li,
+.light .mkt-capability-card p,
+.light .mkt-benefit-card p,
+.light .mkt-faq-item__panel p,
+.light .mkt-cta-band__inner p,
+.light .mkt-pricing-teaser p,
+.light .mkt-home-stats dd,
+.light .mkt-plan-card__tag,
+.light .mkt-feature-teaser__cat,
+.light .mkt-module-card__tag,
+.light .mkt-footer__brand p,
+.light .mkt-footer__bar,
+.light .mkt-footer h4 {
+  color: rgba(22, 11, 36, 0.78) !important;
 }
 .light .mkt-home-hero h1,
 .light .mkt-page-hero h1,
 .light .mkt-section__head h2,
-.light .mkt-cta-band__inner h2 {
-  color: var(--mkt-text);
+.light .mkt-cta-band__inner h2,
+.light .mkt-pricing-teaser h2,
+.light .mkt-plan-card h3,
+.light .mkt-module-card h2,
+.light .mkt-feature-detail h3,
+.light .mkt-workflow h3,
+.light .mkt-problem-list h3 {
+  color: #160b24 !important;
 }
-.light .mkt-cta-band__inner {
-  border-color: rgba(22, 11, 36, 0.1);
-  background: rgba(255, 255, 255, 0.9);
+.light .mkt-plan-card__price,
+.light .mkt-section__link a,
+.light .mkt-inline-links a,
+.light .mkt-pricing-note a,
+.light .mkt-footer__cols a:hover {
+  color: #A100FF !important;
+}
+.light .mkt-btn--gold,
+.light .mkt-trial-pill,
+.light .mkt-plan-card__badge,
+.light .mkt-price-card__badge,
+.light .mkt-price-card__badge--popular {
+  color: #ffffff !important;
+}
+.light .mkt-footer {
+  background: rgba(255, 255, 255, 0.72);
+  border-top-color: rgba(22, 11, 36, 0.08);
+}
+.light .mkt-footer__chips span {
+  border-color: rgba(22, 11, 36, 0.12);
+  background: rgba(161, 0, 255, 0.06);
 }
 .light .mkt-nav--scrolled {
-  background: rgba(246, 242, 250, 0.72);
+  background: rgba(246, 242, 250, 0.82);
   border-bottom-color: rgba(22, 11, 36, 0.08);
 }
 .light .mkt-compare {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(22, 11, 36, 0.1);
+  background: #ffffff !important;
+  border-color: rgba(22, 11, 36, 0.12) !important;
 }
-.light .mkt-compare th,
-.light .mkt-compare td {
-  color: var(--mkt-text);
-  border-color: rgba(22, 11, 36, 0.08);
+.light .mkt-compare th {
+  background: rgba(161, 0, 255, 0.08) !important;
+}
+.light .mkt-section--inset {
+  background: rgba(22, 11, 36, 0.03);
+  border-block-color: rgba(22, 11, 36, 0.08);
+}
+.light .mkt-mock-window {
+  background: #12151a !important;
+  color: #ffffff !important;
+}
+.light .mkt-mock-window *,
+.light .mkt-mock-window small,
+.light .mkt-mock-window em,
+.light .mkt-mock-footer {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+.light .mkt-phone-frame__screen {
+  color: #160b24 !important;
+  background: #ffffff !important;
 }
 .mkt-page__grain {
   opacity: 0.055;
