@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import BrandLogo from '../BrandLogo';
 import brand from '../../config/brand';
+import MarketingThemeToggle from './MarketingThemeToggle';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -102,6 +103,7 @@ export default function MarketingNavbar() {
               ))}
             </div>
             <div className="mkt-nav__mobile-cta">
+              <MarketingThemeToggle className="mkt-theme-toggle--drawer" />
               <Link to="/login" className="mkt-btn mkt-btn--ghost" onClick={closeMenu}>
                 Login
               </Link>
@@ -137,6 +139,7 @@ export default function MarketingNavbar() {
           </nav>
 
           <div className="mkt-nav__actions">
+            <MarketingThemeToggle className="mkt-theme-toggle--bar" />
             <Link to="/login" className="mkt-btn mkt-btn--ghost mkt-btn--sm">
               Login
             </Link>
@@ -147,6 +150,8 @@ export default function MarketingNavbar() {
               Trial
             </Link>
           </div>
+
+          <MarketingThemeToggle className="mkt-theme-toggle--compact" />
 
           <button
             type="button"
