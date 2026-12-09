@@ -10,11 +10,11 @@ export const MARKETING_STATS = [
   { value: 'Per user', label: 'Pay for the team you actually run' },
 ];
 
-/** Home benefit pillars — real CRM outcomes (layout inspired by product sites, not copied) */
+/** Home benefit pillars, real CRM outcomes (layout inspired by product sites, not copied) */
 export const HOME_BENEFITS = [
   {
     title: 'One pipeline the whole floor trusts',
-    text: 'Every lead — imported, manual, or integrated — lives in Lead Vault with status, owner, and history. No more competing spreadsheets.',
+    text: 'Imported, manual, or webhook leads all sit in Lead Vault with status, owner, and history. One list for the whole floor.',
   },
   {
     title: 'Calls that stay inside the CRM',
@@ -22,11 +22,11 @@ export const HOME_BENEFITS = [
   },
   {
     title: 'Follow-ups that actually happen',
-    text: 'Follow-up Radar ranks today, pending, and missed work so reps reconnect before deals go cold — without sticky-note chaos.',
+    text: 'Follow-up Radar lists today, pending, and missed work so reps call back before the deal cools off.',
   },
   {
     title: 'Managers see the floor in real time',
-    text: 'Command Center and Insight Studio show intake, call volume, conversion, and rep load — so coaching happens from data, not guesswork.',
+    text: 'Command Center and Insight Studio show intake, call volume, conversion, and rep load so managers coach from the numbers.',
   },
 ];
 
@@ -53,7 +53,7 @@ export const PLAN_EXCLUSIVE_FEATURES = [
     popular: true,
     headline: 'Full CRM + IVR calling on one desk',
     exclusives: [
-      'Call Bridge — IVR click-to-call & recordings',
+      'Call Bridge, IVR click-to-call & recordings',
       'Insight Studio reports + CSV export',
       'Email alert engine',
       'Full automation pack',
@@ -65,7 +65,7 @@ export const PLAN_EXCLUSIVE_FEATURES = [
     name: 'Enterprise',
     price: 'Same rates · no seat cap',
     tag: 'Unlimited scale',
-    headline: 'AI ops for multi-manager floors',
+    headline: 'Unlimited seats and AI Advisor for large floors',
     exclusives: [
       'AI Advisor missions on Command Center',
       'Unlimited users & priority support',
@@ -76,7 +76,7 @@ export const PLAN_EXCLUSIVE_FEATURES = [
   },
 ];
 
-/** CRM vs spreadsheet vs generic dialer tools — honest, not competitor-name bait */
+/** CRM vs spreadsheet vs generic dialer tools, honest, not competitor-name bait */
 export const WHY_US_COMPARE = [
   {
     label: 'Lead pipeline + statuses',
@@ -87,7 +87,7 @@ export const WHY_US_COMPARE = [
   {
     label: 'IVR click-to-call & recordings',
     us: 'On the lead profile',
-    sheets: '—',
+    sheets: 'No',
     dialer: 'Separate dialer log',
   },
   {
@@ -111,7 +111,7 @@ export const WHY_US_COMPARE = [
   {
     label: 'Free trial',
     us: '10 days · no card',
-    sheets: '—',
+    sheets: 'No',
     dialer: 'Varies',
   },
 ];
@@ -119,7 +119,7 @@ export const WHY_US_COMPARE = [
 export const MOBILE_WEB_POINTS = [
   {
     title: 'Works on any phone browser',
-    text: 'Reps open leads, follow-ups, and call history from Chrome — no second install required.',
+    text: 'Reps open leads, follow-ups, and call history from Chrome, no second install required.',
   },
   {
     title: 'Same login as desktop',
@@ -134,11 +134,11 @@ export const MOBILE_WEB_POINTS = [
 export const HOME_PROBLEM_POINTS = [
   {
     title: 'Leads scatter across tools',
-    text: 'Sheets, inboxes, WhatsApp groups, and dialer apps each hold a different “truth.”',
+    text: 'Sheets, inboxes, WhatsApp groups, and dialer apps each hold a different version of the truth.',
   },
   {
     title: 'Follow-ups depend on memory',
-    text: 'When one rep is on leave, callbacks slip — and revenue quietly walks away.',
+    text: 'When a rep is on leave, callbacks slip and deals stall.',
   },
   {
     title: 'Calls live outside the CRM',
@@ -149,7 +149,7 @@ export const HOME_PROBLEM_POINTS = [
 export const HOME_WORKFLOW = [
   {
     title: 'Capture or import the lead',
-    text: 'Add manually, bulk import CSV/Excel, or connect intake webhooks — everything lands in Lead Vault.',
+    text: 'Add manually, import CSV/Excel, or connect intake webhooks. Everything lands in Lead Vault.',
   },
   {
     title: 'Assign an owner automatically',
@@ -196,7 +196,7 @@ export const MARKETING_FEATURES = [
     slug: 'lead-vault',
     category: 'Pipeline',
     title: 'Lead Vault',
-    desc: 'Every enquiry in one searchable desk — status, owner, notes, and activity history.',
+    desc: 'Every enquiry in one searchable desk, status, owner, notes, and activity history.',
     detail:
       'Table and Kanban views, bulk CSV/Excel import, duplicate-phone handling, and a full timeline so nothing lives only in a spreadsheet.',
   },
@@ -206,7 +206,7 @@ export const MARKETING_FEATURES = [
     title: 'Lead Pulse score',
     desc: 'Hot, warm, and cold badges from status, follow-up date, source, and age.',
     detail:
-      'Pulse weighs pipeline stage, overdue follow-ups, unassigned state, and age into a 0–100 score visible in table and Kanban.',
+      'Pulse weighs pipeline stage, overdue follow-ups, unassigned state, and age into a 0-100 score visible in table and Kanban.',
   },
   {
     slug: 'round-robin',
@@ -214,7 +214,7 @@ export const MARKETING_FEATURES = [
     title: 'Round-robin assignment',
     desc: 'Fair rotation across active sales employees. Switch to manual when managers want control.',
     detail:
-      'Configure in Control Room. New and unassigned leads auto-route without ops babysitting a sheet.',
+      'Configure in Control Room. New and unassigned leads rotate automatically so managers do not assign from a sheet.',
   },
   {
     slug: 'ivr-calls',
@@ -254,7 +254,7 @@ export const MARKETING_FEATURES = [
     title: 'AI Advisor missions',
     desc: 'Health score and suggested actions for ops leads before the month ends.',
     detail:
-      'Enterprise plan. Surfaces stale leads, missed follow-ups, and team load in one command view.',
+      'Enterprise plan. Shows stale leads, missed follow-ups, and team load on the Command Center.',
   },
   {
     slug: 'webhook-intake',
@@ -262,7 +262,7 @@ export const MARKETING_FEATURES = [
     title: 'Lead intake webhooks',
     desc: 'Optional form webhooks (including ad platforms) push enquiries into Lead Vault with source metadata.',
     detail:
-      'One of several intake paths alongside manual entry and Excel import — not the whole product identity.',
+      'One intake path next to manual entry and Excel import.',
   },
   {
     slug: 'command-palette',
@@ -284,7 +284,7 @@ export const MARKETING_FEATURES = [
     title: 'Razorpay checkout',
     desc: 'UPI, cards, netbanking, and wallets with INR subscriptions.',
     detail:
-      'Super Admins complete checkout during workspace creation or upgrade from Control Room → Subscription.',
+      'Super Admins complete checkout during workspace creation or upgrade from Control Room, Subscription.',
   },
 ];
 
@@ -314,7 +314,7 @@ export const MARKETING_MODULES = [
     id: 'leads',
     name: 'Lead Vault',
     tag: 'Leads',
-    summary: 'Every enquiry — import, manual, or integrated — in one searchable vault.',
+    summary: 'Every enquiry in one searchable vault: import, manual entry, or webhooks.',
     points: ['Table + Kanban', 'Pulse score', 'Bulk CSV/Excel import', 'Notes & activity timeline', 'Bulk delete'],
     forWho: 'Anyone touching the pipeline daily.',
   },
@@ -322,7 +322,7 @@ export const MARKETING_MODULES = [
     id: 'calls',
     name: 'Call Bridge',
     tag: 'IVR',
-    summary: 'Outbound calls and recordings tied to the lead — not a separate dialer log.',
+    summary: 'Outbound calls and recordings sit on the lead, not in a separate dialer log.',
     points: ['Click-to-call', 'Recording playback', 'Filter by rep/status', 'Per-lead call history'],
     forWho: 'Inside sales teams on Professional plan or above.',
   },
@@ -391,9 +391,9 @@ export const MARKETING_PLANS = [
     id: 'ENTERPRISE',
     name: 'Enterprise',
     price: 'Same rates',
-    period: '· no seat cap',
+    period: ' (no seat cap)',
     trialNote: '10-day free trial on signup',
-    bestFor: 'Multi-manager floors needing AI ops and unlimited seats.',
+    bestFor: 'Multi-manager floors that need unlimited seats and AI Advisor.',
     features: [
       'Unlimited users',
       'AI Advisor on dashboard',
@@ -407,10 +407,10 @@ export const MARKETING_PLANS = [
 export const PRICING_COMPARE = [
   { label: 'Users', starter: '5', pro: '25', ent: 'Unlimited' },
   { label: 'Leads', starter: '500', pro: 'Unlimited', ent: 'Unlimited' },
-  { label: 'IVR / calls', starter: '—', pro: '✓', ent: '✓' },
-  { label: 'Reports', starter: '—', pro: '✓', ent: '✓' },
-  { label: 'Email alerts', starter: '—', pro: '✓', ent: '✓' },
-  { label: 'AI Advisor', starter: '—', pro: '—', ent: '✓' },
+  { label: 'IVR / calls', starter: 'No', pro: 'Yes', ent: 'Yes' },
+  { label: 'Reports', starter: 'No', pro: 'Yes', ent: 'Yes' },
+  { label: 'Email alerts', starter: 'No', pro: 'Yes', ent: 'Yes' },
+  { label: 'AI Advisor', starter: 'No', pro: 'No', ent: 'Yes' },
 ];
 
 export const MARKETING_FAQ = [
@@ -420,7 +420,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: `What is ${brand.name} built for?`,
-    a: 'Indian sales teams that need one workspace for leads, IVR calls, follow-ups, team roles, and reports — not a separate dialer log and a separate spreadsheet.',
+    a: 'Indian sales teams that want leads, IVR calls, follow-ups, roles, and reports in one workspace instead of a dialer log plus a spreadsheet.',
   },
   {
     q: 'Does it include IVR calling?',
@@ -428,7 +428,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'How do leads enter the CRM?',
-    a: 'Manual entry, CSV/Excel import, and optional intake webhooks. Ad-platform form webhooks are supported as one integration — not the only way to work.',
+    a: 'Manual entry, CSV/Excel import, and optional intake webhooks. Ad-platform form webhooks are supported as one integration, not the only way to work.',
   },
   {
     q: 'Do I need a separate SMS provider for login?',
@@ -436,7 +436,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'What is Lead Pulse?',
-    a: 'A 0–100 priority score on each lead. It considers status, follow-up due date, assignment, source, and age so reps focus on deals likely to close.',
+    a: 'A 0-100 priority score on each lead. It considers status, follow-up due date, assignment, source, and age so reps focus on deals likely to close.',
   },
   {
     q: 'Can managers see employee performance?',
@@ -448,7 +448,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Can I upgrade or change plans later?',
-    a: 'Super Admins upgrade from Control Room → Subscription. Razorpay handles checkout; your workspace keeps existing data.',
+    a: 'Super Admins upgrade from Control Room under Subscription. Razorpay handles checkout. Your workspace keeps existing data.',
   },
   {
     q: 'Is my data isolated from other companies?',
@@ -456,7 +456,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'What automation alerts are included?',
-    a: 'Missed follow-up nudges, stale lead warnings, unassigned lead alerts, and follow-up reminders — configurable in Control Room.',
+    a: 'Missed follow-up nudges, stale lead warnings, unassigned lead alerts, and follow-up reminders. Turn them on in Control Room.',
   },
   {
     q: 'How fast can we go live?',

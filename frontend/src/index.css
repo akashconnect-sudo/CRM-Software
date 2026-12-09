@@ -4465,10 +4465,12 @@ html.mkt-menu-lock body {
 }
 
 .mkt-kicker {
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
+  font-family: Poppins, 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #A100FF;
+  color: #ffffff;
   margin-bottom: 0.65rem;
 }
 .mkt-btn {
@@ -6128,10 +6130,11 @@ html.mkt-menu-lock body {
   margin-bottom: 0.85rem;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-family: Poppins, 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #0a0a0b;
+  letter-spacing: 0.03em;
+  color: #ffffff;
   background: linear-gradient(145deg, #A100FF, #7A00C2);
   box-shadow: 0 4px 18px rgba(161, 0, 255, 0.25);
 }
@@ -6428,7 +6431,6 @@ html.mkt-menu-lock body {
   color: #A100FF !important;
   background: rgba(161, 0, 255, 0.1) !important;
 }
-.mkt-kicker,
 .mkt-feature-teaser__cat,
 .mkt-module-teaser__card span,
 .mkt-plan-card__tag,
@@ -6436,6 +6438,12 @@ html.mkt-menu-lock body {
 .mkt-module-detail__n {
   color: var(--mkt-gold);
   letter-spacing: 0.08em;
+}
+.mkt-kicker {
+  font-family: Poppins, 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 700;
+  color: #ffffff !important;
+  letter-spacing: 0.16em;
 }
 .mkt-home-hero {
   max-width: var(--mkt-shell, 1100px);
@@ -6581,9 +6589,15 @@ html.mkt-menu-lock body {
     var(--mkt-panel-strong);
 }
 .mkt-plan-card__badge,
-.mkt-price-card__badge,
-.mkt-trial-pill {
+.mkt-price-card__badge {
   color: #141008;
+  background: linear-gradient(135deg, #C44DFF, #A100FF 58%, #7A00C2);
+  box-shadow: 0 10px 26px rgba(161, 0, 255, 0.22);
+}
+.mkt-trial-pill {
+  font-family: Poppins, 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 700;
+  color: #ffffff !important;
   background: linear-gradient(135deg, #C44DFF, #A100FF 58%, #7A00C2);
   box-shadow: 0 10px 26px rgba(161, 0, 255, 0.22);
 }
