@@ -6,7 +6,7 @@
   "scripts": {
     "predev": "kill-port 5000 5173 || exit 0",
     "postinstall": "npx prisma generate --schema=backend/prisma/schema.prisma",
-    "vercel-install": "npm install && npm install --prefix frontend",
+    "vercel-install": "npm install && npm install --prefix frontend --include=dev",
     "vercel-build": "npx prisma generate --schema=backend/prisma/schema.prisma && npm run build --prefix frontend",
     "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:frontend\"",
     "dev:api": "npm run dev --prefix backend",
