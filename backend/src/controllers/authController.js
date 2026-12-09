@@ -87,12 +87,16 @@ async function resolveLoginUser(emailLower, companyName) {
 }
 
 export const setupStatus = asyncHandler(async (_req, res) => {
-  const hasSuperAdmin = await hasSuperAdminGlobally();
+  const [hasSuperAdmin, companyCount] = await Promise.all([
+    hasSuperAdminGlobally(),
+    prisma.company.count(),
+  ]);
+  const hasCompanies = companyCount > 0;
   res.json({
     success: true,
     data: {
       hasSuperAdmin,
-      hasCompanies: hasSuperAdmin,
+      hasCompanies,
       canRegisterSuperAdmin: !hasSuperAdmin,
       oauthProviders: listOAuthProviders(),
       emailOtpRequired: env.authEmailOtpRequired,

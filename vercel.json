@@ -7,11 +7,15 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "backend/**"
+      "includeFiles": [
+        "backend/**",
+        "node_modules/.prisma/**",
+        "node_modules/@prisma/client/**"
+      ]
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
     {
       "source": "/((?!api/|google[a-z0-9]+\\.html|sitemap\\.xml|robots\\.txt|assets/).*)",
       "destination": "/index.html"

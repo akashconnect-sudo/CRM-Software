@@ -3,7 +3,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+// Local only — on Vercel, process.env is already injected (do not override).
+if (process.env.VERCEL !== '1') {
+  dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+}
 
 /** Strip whitespace/newlines from env vars (common when pasted via CLI) */
 function cleanEnv(value, fallback = '') {
