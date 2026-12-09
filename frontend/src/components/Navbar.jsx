@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLayout } from '../context/LayoutContext';
+import { useOrgSettings } from '../context/OrgSettingsContext';
 import ThemeToggle from './ThemeToggle';
 import NotificationBell from './NotificationBell';
 import { CommandPaletteHint } from './CommandPalette';
@@ -9,10 +10,12 @@ import { CommandPaletteHint } from './CommandPalette';
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { sidebarOpen, openSidebar } = useLayout();
+  const org = useOrgSettings();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
   const initial = (user?.name || 'U').trim().charAt(0).toUpperCase();
+  const companyLogo = org?.logoUrl || null;
 
   const onSearch = (e) => {
     e.preventDefault();
@@ -67,9 +70,17 @@ export default function Navbar() {
               <span className="app-topbar__user-co">{user.companyName}</span>
             )}
           </div>
-          <span className="app-topbar__avatar" aria-hidden="true">
-            {initial}
-          </span>
+          {companyLogo ? (
+            <img
+              src={companyLogo}
+              alt={user?.companyName ? `${user.companyName} logo` : 'Company logo'}
+              className="app-topbar__company-logo"
+            />
+          ) : (
+            <span className="app-topbar__avatar" aria-hidden="true">
+              {initial}
+            </span>
+          )}
         </div>
         <button type="button" onClick={logout} className="btn-secondary text-xs sm:text-sm px-2.5 sm:px-3 py-2">
           <span className="hidden sm:inline">Logout</span>

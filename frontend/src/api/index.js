@@ -112,6 +112,7 @@ export const settingsApi = {
 export const organizationSettingsApi = {
   get: () => client.get('/organization-settings'),
   update: (data) => client.put('/organization-settings', data),
+  uploadLogo: (data) => client.post('/organization-settings/logo', data),
   reset: () => client.post('/organization-settings/reset'),
 };
 

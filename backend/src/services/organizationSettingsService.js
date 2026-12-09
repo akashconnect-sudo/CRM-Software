@@ -61,21 +61,59 @@ function mergeDeep(base, override) {
   return out;
 }
 
+const LOGO_DATA_URL =
+  /^data:image\/(png|webp);base64,[A-Za-z0-9+/=\s]+$/i;
+const LOGO_HTTP_URL = /^https?:\/\/.+/i;
+/** ~650KB raw ≈ safe for serverless JSON + company-scoped storage */
+const LOGO_MAX_CHARS = 900_000;
+
+function sanitizeLogoUrl(raw) {
+  if (raw === null || raw === '') return null;
+  if (typeof raw !== 'string') return undefined;
+  const url = raw.trim();
+  if (!url) return null;
+  if (LOGO_DATA_URL.test(url)) {
+    if (url.length > LOGO_MAX_CHARS) {
+      throw Object.assign(
+        new Error('Logo file is too large. Use a PNG or WebP under ~500KB.'),
+        { statusCode: 400 }
+      );
+    }
+    return url.replace(/\s+/g, '');
+  }
+  if (LOGO_HTTP_URL.test(url)) {
+    return url.slice(0, 2048);
+  }
+  throw Object.assign(
+    new Error('Logo must be a PNG/WebP upload or an http(s) image URL.'),
+    { statusCode: 400 }
+  );
+}
+
 function sanitizeBranding(input) {
   const src = asObject(input);
-  const branding = { ...DEFAULT_ORG_SETTINGS.branding };
-  if (src.logoUrl === null || src.logoUrl === '') {
-    branding.logoUrl = null;
-  } else if (typeof src.logoUrl === 'string') {
-    const url = src.logoUrl.trim().slice(0, 2048);
-    branding.logoUrl = url || null;
+  const branding = {};
+  if (src.logoUrl !== undefined) {
+    branding.logoUrl = sanitizeLogoUrl(src.logoUrl);
   }
-  if (src.primaryColor === null || src.primaryColor === '') {
-    branding.primaryColor = null;
-  } else if (typeof src.primaryColor === 'string' && HEX_COLOR.test(src.primaryColor.trim())) {
-    branding.primaryColor = src.primaryColor.trim();
+  if (src.primaryColor !== undefined) {
+    if (src.primaryColor === null || src.primaryColor === '') {
+      branding.primaryColor = null;
+    } else if (typeof src.primaryColor === 'string' && HEX_COLOR.test(src.primaryColor.trim())) {
+      branding.primaryColor = src.primaryColor.trim();
+    }
   }
   return branding;
+}
+
+/**
+ * Persist company logo (data URL) — scoped by companyId via organization_settings.
+ */
+export async function setOrganizationLogo(companyId, dataUrl) {
+  const logoUrl = sanitizeLogoUrl(dataUrl);
+  return upsertOrganizationSettings(companyId, {
+    branding: { logoUrl },
+  });
 }
 
 function sanitizeModules(input) {

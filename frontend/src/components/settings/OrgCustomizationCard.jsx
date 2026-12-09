@@ -24,6 +24,7 @@ export default function OrgCustomizationCard() {
     customFieldsText: '',
   });
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -91,6 +92,61 @@ export default function OrgCustomizationCard() {
     }
   };
 
+  const onLogoFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const type = String(file.type || '').toLowerCase();
+    if (type !== 'image/png' && type !== 'image/webp') {
+      setMessage('Only PNG or WebP logos are allowed.');
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      setMessage('Logo must be under 500KB.');
+      return;
+    }
+    setUploadingLogo(true);
+    setMessage('');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.readAsDataURL(file);
+      });
+      const res = await organizationSettingsApi.uploadLogo({ dataUrl });
+      org?.setSettingsLocal?.(res.data.data);
+      org?.refresh?.();
+      setForm((f) => ({
+        ...f,
+        logoUrl: res.data?.data?.branding?.logoUrl || dataUrl,
+      }));
+      setMessage('Company logo uploaded — visible to everyone in this workspace.');
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Logo upload failed');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const clearLogo = async () => {
+    setUploadingLogo(true);
+    setMessage('');
+    try {
+      const saved = await organizationSettingsApi.update({
+        branding: { logoUrl: null },
+      });
+      org?.setSettingsLocal?.(saved.data.data);
+      await org?.refresh?.();
+      setForm((f) => ({ ...f, logoUrl: '' }));
+      setMessage('Company logo removed');
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Could not remove logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
   const reset = async () => {
     if (!window.confirm('Reset this organization to standard Pexbit CRM defaults?')) return;
     setSaving(true);
@@ -122,15 +178,45 @@ export default function OrgCustomizationCard() {
       {message && <p className="text-sm text-muted">{message}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="text-muted">Logo URL</span>
-          <input
-            className="input mt-1 w-full"
-            value={form.logoUrl}
-            onChange={(e) => setForm((f) => ({ ...f, logoUrl: e.target.value }))}
-            placeholder={brand.logo.light}
-          />
-        </label>
+        <div className="block text-sm">
+          <span className="text-muted">Company logo (PNG or WebP only)</span>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {form.logoUrl ? (
+              <img
+                src={form.logoUrl}
+                alt="Company logo preview"
+                className="h-10 w-auto max-w-[160px] object-contain rounded-md bg-white px-2 py-1 border border-default"
+              />
+            ) : (
+              <span className="text-xs text-muted">No custom logo — employees see Pexbit mark</span>
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <label className="btn-secondary text-xs px-3 py-2 cursor-pointer">
+              {uploadingLogo ? 'Uploading…' : 'Upload PNG / WebP'}
+              <input
+                type="file"
+                accept="image/png,image/webp,.png,.webp"
+                className="hidden"
+                disabled={uploadingLogo || saving}
+                onChange={onLogoFile}
+              />
+            </label>
+            {form.logoUrl ? (
+              <button
+                type="button"
+                className="btn-secondary text-xs px-3 py-2"
+                disabled={uploadingLogo || saving}
+                onClick={clearLogo}
+              >
+                Remove logo
+              </button>
+            ) : null}
+          </div>
+          <p className="text-[11px] text-muted mt-1.5">
+            Stored only for this company (`companyId`). All employees in this workspace see it in the top bar.
+          </p>
+        </div>
         <label className="block text-sm">
           <span className="text-muted">Primary color</span>
           <div className="mt-1 flex gap-2 items-center">

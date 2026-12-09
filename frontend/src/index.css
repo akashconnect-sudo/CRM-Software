@@ -1846,6 +1846,27 @@ header,
   background: linear-gradient(145deg, var(--primary-light), var(--primary));
   flex-shrink: 0;
 }
+.app-topbar__company-logo {
+  height: 2.15rem;
+  width: auto;
+  max-width: 7.5rem;
+  object-fit: contain;
+  object-position: right center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 0.2rem 0.35rem;
+  background: transparent;
+}
+.dark .app-topbar__company-logo {
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.light .app-topbar__company-logo {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
 
 .app-sidebar__brand {
   padding: 1rem 1rem 0.9rem;
