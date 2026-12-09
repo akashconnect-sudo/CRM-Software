@@ -7,7 +7,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "backend/**\nnode_modules/.prisma/**\nnode_modules/@prisma/client/**"
+      "includeFiles": "backend/**\nnode_modules/.prisma/**\nnode_modules/@prisma/client/**\nnode_modules/ioredis/**"
     }
   },
   "rewrites": [
