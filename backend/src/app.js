@@ -63,22 +63,32 @@ app.get('/api', (_req, res) => {
 });
 
 app.get('/api/health', async (_req, res) => {
-  if (!process.env.DATABASE_URL) {
+  const raw = process.env.DATABASE_URL || '';
+  let dbHost = '';
+  try {
+    dbHost = new URL(raw.replace(/^postgres:/, 'postgresql:')).hostname;
+  } catch {
+    dbHost = '';
+  }
+  if (!raw || /^(HOST)?$/i.test(dbHost) || dbHost.toUpperCase() === 'HOST') {
     return res.status(503).json({
       ok: false,
       service: 'pexbit-crm-api',
       database: 'missing',
-      hint: 'Set DATABASE_URL in backend/.env (see .env.example), then restart the API.',
+      dbHost: dbHost || null,
+      hint:
+        'Set DATABASE_URL (or POSTGRES_PRISMA_URL) in Vercel env to your Supabase pooler URL, then Redeploy.',
     });
   }
   try {
     await withDbRetry(() => prisma.$queryRaw`SELECT 1`);
-    res.json({ ok: true, service: 'pexbit-crm-api', database: 'connected' });
+    res.json({ ok: true, service: 'pexbit-crm-api', database: 'connected', dbHost });
   } catch (err) {
     res.status(503).json({
       ok: false,
       service: 'pexbit-crm-api',
       database: 'error',
+      dbHost,
       message: err.message,
     });
   }
