@@ -1856,6 +1856,25 @@ header,
   gap: 0.5rem;
   flex-shrink: 0;
 }
+
+/* Dark mode only: white plate so black "bit" stays readable */
+.dark .app-sidebar__brand .brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(22, 11, 36, 0.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.light .app-sidebar__brand .brand-logo-wrap {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
 .crm-nav-ico {
   width: 1.15rem;
   height: 1.15rem;
