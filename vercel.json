@@ -7,11 +7,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": [
-        "backend/**",
-        "node_modules/.prisma/**",
-        "node_modules/@prisma/client/**"
-      ]
+      "includeFiles": "backend/**\nnode_modules/.prisma/**\nnode_modules/@prisma/client/**"
     }
   },
   "rewrites": [
