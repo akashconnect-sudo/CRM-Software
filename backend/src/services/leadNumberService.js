@@ -1,11 +1,19 @@
 import prisma from '../config/db.js';
 
 export async function getMaxLeadNumber(companyId) {
-  const agg = await prisma.lead.aggregate({
-    where: { companyId },
-    _max: { leadNumber: true },
-  });
-  return agg._max.leadNumber ?? 0;
+  // Include soft-deleted (Bin) rows so SNO never collides while an item is retained.
+  // Passing deletedAt explicitly bypasses the Prisma soft-delete read filter.
+  const [live, binned] = await Promise.all([
+    prisma.lead.aggregate({
+      where: { companyId, deletedAt: null },
+      _max: { leadNumber: true },
+    }),
+    prisma.lead.aggregate({
+      where: { companyId, deletedAt: { not: null } },
+      _max: { leadNumber: true },
+    }),
+  ]);
+  return Math.max(live._max.leadNumber ?? 0, binned._max.leadNumber ?? 0);
 }
 
 export async function getNextLeadNumber(companyId) {

@@ -16,6 +16,9 @@ import Leads from './pages/Leads';
 import LeadDetail from './pages/LeadDetail';
 import Employees from './pages/Employees';
 import EmployeePerformance from './pages/EmployeePerformance';
+import Bin from './pages/Bin';
+import AddImportData from './pages/AddImportData';
+import HelpSupport from './pages/HelpSupport';
 import CallHistory from './pages/CallHistory';
 import FollowUps from './pages/FollowUps';
 import Reports from './pages/Reports';
@@ -64,46 +67,189 @@ function AppRoutes() {
 
   return (
     <>
-    <ConnectChatHost />
-    <Routes>
-      <Route path="/" element={<HomeRoute />} />
-      <Route path="/features" element={<FeaturesPage />} />
-      <Route path="/modules" element={<ModulesPage />} />
-      <Route path="/pricing" element={<PricingPage />} />
-      <Route path="/faq" element={<FaqPage />} />
-      <Route path="/login" element={user ? <Navigate to="/dashboard" /> : <Login />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route
-        element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="allocations" element={<ProtectedRoute adminOnly requiredFeature="allocations"><Allocations /></ProtectedRoute>} />
-        <Route path="leads" element={<ProtectedRoute requiredFeature="leads"><Leads /></ProtectedRoute>} />
-        <Route path="leads/:id" element={<ProtectedRoute requiredFeature="leads"><LeadDetail /></ProtectedRoute>} />
-        <Route path="interactions" element={<ProtectedRoute requiredFeature="interactions"><Interactions /></ProtectedRoute>} />
-        <Route path="inbox/gmail" element={<ProtectedRoute requiredFeature="gmailInbox"><GmailInbox /></ProtectedRoute>} />
-        <Route path="employees" element={<ProtectedRoute adminOnly requiredFeature="employees"><Employees /></ProtectedRoute>} />
-        <Route path="employees/:id/performance" element={<ProtectedRoute adminOnly requiredFeature="employees"><EmployeePerformance /></ProtectedRoute>} />
-        <Route path="calls" element={<ProtectedRoute requiredFeature="callBridge"><CallHistory /></ProtectedRoute>} />
-        <Route path="follow-ups" element={<ProtectedRoute requiredFeature="follow-ups"><FollowUps /></ProtectedRoute>} />
-        <Route path="calendar" element={<ProtectedRoute requiredFeature="calendar"><FollowUpCalendar /></ProtectedRoute>} />
-        <Route path="recurring-follow-ups" element={<ProtectedRoute requiredFeature="recurringFollowUps"><RecurringFollowUps /></ProtectedRoute>} />
-        <Route path="reports" element={<ProtectedRoute adminOnly requiredFeature="reports"><Reports /></ProtectedRoute>} />
-        <Route path="rechurn" element={<ProtectedRoute requiredFeature="rechurn"><RechurnCustomers /></ProtectedRoute>} />
-        <Route path="analytics" element={<ProtectedRoute adminOnly requiredFeature="analytics"><Analytics /></ProtectedRoute>} />
-        <Route path="templates/whatsapp" element={<ProtectedRoute requiredFeature="whatsappTemplates"><MessageTemplates channel="whatsapp" /></ProtectedRoute>} />
-        <Route path="templates/email" element={<ProtectedRoute requiredFeature="emailTemplates"><MessageTemplates channel="email" /></ProtectedRoute>} />
-        <Route path="locked" element={<PlanLocked />} />
-        <Route path="settings" element={<ProtectedRoute adminOnly requiredFeature="settings"><Settings /></ProtectedRoute>} />
-      </Route>
-      <Route path="billing/success" element={<BillingSuccess />} />
-      <Route path="billing/cancel" element={<BillingCancel />} />
-      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
-    </Routes>
+      <ConnectChatHost />
+      <Routes>
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/modules" element={<ModulesPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/login" element={user ? <Navigate to="/dashboard" /> : <Login />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route
+          element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route
+            path="allocations"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="allocations">
+                <Allocations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="leads"
+            element={
+              <ProtectedRoute requiredFeature="leads">
+                <Leads />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="leads/:id"
+            element={
+              <ProtectedRoute requiredFeature="leads">
+                <LeadDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="interactions"
+            element={
+              <ProtectedRoute requiredFeature="interactions">
+                <Interactions />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="inbox/gmail"
+            element={
+              <ProtectedRoute requiredFeature="gmailInbox">
+                <GmailInbox />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="employees"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="employees">
+                <Employees />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="employees/:id/performance"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="employees">
+                <EmployeePerformance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="bin"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="leads">
+                <Bin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="add-import"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="leads">
+                <AddImportData />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="help"
+            element={
+              <ProtectedRoute>
+                <HelpSupport />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="calls"
+            element={
+              <ProtectedRoute requiredFeature="callBridge">
+                <CallHistory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="follow-ups"
+            element={
+              <ProtectedRoute requiredFeature="follow-ups">
+                <FollowUps />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="calendar"
+            element={
+              <ProtectedRoute requiredFeature="calendar">
+                <FollowUpCalendar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="recurring-follow-ups"
+            element={
+              <ProtectedRoute requiredFeature="recurringFollowUps">
+                <RecurringFollowUps />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="reports">
+                <Reports />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="rechurn"
+            element={
+              <ProtectedRoute requiredFeature="rechurn">
+                <RechurnCustomers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="analytics"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="analytics">
+                <Analytics />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="templates/whatsapp"
+            element={
+              <ProtectedRoute requiredFeature="whatsappTemplates">
+                <MessageTemplates channel="whatsapp" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="templates/email"
+            element={
+              <ProtectedRoute requiredFeature="emailTemplates">
+                <MessageTemplates channel="email" />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="locked" element={<PlanLocked />} />
+          <Route
+            path="settings"
+            element={
+              <ProtectedRoute adminOnly requiredFeature="settings">
+                <Settings />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
+        <Route path="billing/success" element={<BillingSuccess />} />
+        <Route path="billing/cancel" element={<BillingCancel />} />
+        <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
+      </Routes>
     </>
   );
 }

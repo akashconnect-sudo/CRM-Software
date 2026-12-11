@@ -46,9 +46,13 @@ export default function Reports() {
     if (empId !== null) {
       setFilters((f) => ({ ...f, employeeId: empId || '' }));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync URL → tab/filters
   }, [searchParams]);
 
-  useEffect(() => { load(); }, [tab, filters.employeeId]);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tab/filter-driven reload
+  }, [tab, filters.employeeId]);
 
   const setReportTab = (t) => {
     setTab(t);
@@ -87,31 +91,56 @@ export default function Reports() {
       </div>
 
       <div className="card mb-4 flex flex-wrap gap-3">
-        <input type="date" className="input max-w-[160px]" value={filters.fromDate}
-          onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} />
-        <input type="date" className="input max-w-[160px]" value={filters.toDate}
-          onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} />
-        <select className="input max-w-[140px]" value={filters.source}
-          onChange={(e) => setFilters({ ...filters, source: e.target.value })}>
+        <input
+          type="date"
+          className="input max-w-[160px]"
+          value={filters.fromDate}
+          onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })}
+        />
+        <input
+          type="date"
+          className="input max-w-[160px]"
+          value={filters.toDate}
+          onChange={(e) => setFilters({ ...filters, toDate: e.target.value })}
+        />
+        <select
+          className="input max-w-[140px]"
+          value={filters.source}
+          onChange={(e) => setFilters({ ...filters, source: e.target.value })}
+        >
           <option value="">All Sources</option>
           {['GOOGLE_ADS', 'META_ADS', 'MANUAL'].map((s) => (
-            <option key={s} value={s}>{SOURCE_LABELS[s]}</option>
+            <option key={s} value={s}>
+              {SOURCE_LABELS[s]}
+            </option>
           ))}
         </select>
         {isAdmin && (
-          <select className="input max-w-[180px]" value={filters.employeeId}
-            onChange={(e) => setFilters({ ...filters, employeeId: e.target.value })}>
+          <select
+            className="input max-w-[180px]"
+            value={filters.employeeId}
+            onChange={(e) => setFilters({ ...filters, employeeId: e.target.value })}
+          >
             <option value="">All Employees</option>
-            {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {employees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
           </select>
         )}
-        <button className="btn-primary" onClick={load}>Apply</button>
+        <button className="btn-primary" onClick={load}>
+          Apply
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
         {['employees', 'calls', 'campaigns', 'conversions'].map((t) => (
-          <button key={t} onClick={() => setReportTab(t)}
-            className={`capitalize ${tab === t ? 'tab-pill-active' : 'tab-pill'}`}>
+          <button
+            key={t}
+            onClick={() => setReportTab(t)}
+            className={`capitalize ${tab === t ? 'tab-pill-active' : 'tab-pill'}`}
+          >
             {t}
           </button>
         ))}
@@ -133,7 +162,9 @@ export default function Reports() {
         </div>
       )}
 
-      {loading ? <LoadingSpinner /> : (
+      {loading ? (
+        <LoadingSpinner />
+      ) : (
         <div className="card overflow-x-auto">
           {tab === 'employees' && Array.isArray(data) && (
             <>
@@ -156,9 +187,14 @@ export default function Reports() {
                       <td className="py-2 font-medium">{e.name}</td>
                       <td className="py-2">{e.assignedLeads?.length ?? 0}</td>
                       <td className="py-2">{e.callLogs?.length ?? 0}</td>
-                      <td className="py-2">{e.callLogs?.filter((c) => c.recordingUrl).length ?? 0}</td>
                       <td className="py-2">
-                        <Link to={`/leads?assignedToId=${e.id}`} className="text-primary-500 text-sm hover:underline">
+                        {e.callLogs?.filter((c) => c.recordingUrl).length ?? 0}
+                      </td>
+                      <td className="py-2">
+                        <Link
+                          to={`/leads?assignedToId=${e.id}`}
+                          className="text-primary-500 text-sm hover:underline"
+                        >
                           View leads
                         </Link>
                       </td>
@@ -170,11 +206,19 @@ export default function Reports() {
                 <div className="mt-6 border-t border-default pt-4">
                   <h3 className="font-semibold text-main mb-3">{data[0].name} — Lead breakdown</h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                    <div className="rounded-lg p-3" style={{ backgroundColor: 'var(--surface-hover)' }}>
+                    <div
+                      className="rounded-lg p-3"
+                      style={{ backgroundColor: 'var(--surface-hover)' }}
+                    >
                       <p className="text-xs text-muted">Total leads</p>
-                      <p className="text-xl font-bold text-main">{data[0].assignedLeads?.length ?? 0}</p>
+                      <p className="text-xl font-bold text-main">
+                        {data[0].assignedLeads?.length ?? 0}
+                      </p>
                     </div>
-                    <div className="rounded-lg p-3" style={{ backgroundColor: 'var(--surface-hover)' }}>
+                    <div
+                      className="rounded-lg p-3"
+                      style={{ backgroundColor: 'var(--surface-hover)' }}
+                    >
                       <p className="text-xs text-muted">Calls</p>
                       <p className="text-xl font-bold text-main">{data[0].callLogs?.length ?? 0}</p>
                     </div>
@@ -193,7 +237,10 @@ export default function Reports() {
                         {data[0].assignedLeads.map((l) => (
                           <tr key={l.id} className="border-b border-default">
                             <td className="py-2">
-                              <Link to={`/leads/${l.id}`} className="text-primary-500 hover:underline">
+                              <Link
+                                to={`/leads/${l.id}`}
+                                className="text-primary-500 hover:underline"
+                              >
                                 {l.customerName || 'Lead'}
                               </Link>
                             </td>
@@ -232,7 +279,10 @@ export default function Reports() {
             </table>
           )}
           {tab === 'campaigns' && Array.isArray(data) && data.length === 0 && (
-            <p className="text-muted text-sm py-6">No ad campaign leads in this date range. Manual / Excel imports appear under Leads → filter Manual.</p>
+            <p className="text-muted text-sm py-6">
+              No ad campaign leads in this date range. Manual / Excel imports appear under Leads →
+              filter Manual.
+            </p>
           )}
           {tab === 'campaigns' && Array.isArray(data) && data.length > 0 && (
             <table className="w-full text-sm">
@@ -256,7 +306,10 @@ export default function Reports() {
           )}
           {tab === 'conversions' && data && (
             <div>
-              <p className="mb-4 text-lg">Conversion Rate: <strong>{data.conversionRate}%</strong> ({data.converted}/{data.total})</p>
+              <p className="mb-4 text-lg">
+                Conversion Rate: <strong>{data.conversionRate}%</strong> ({data.converted}/
+                {data.total})
+              </p>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-muted border-b">

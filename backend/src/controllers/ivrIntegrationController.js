@@ -72,10 +72,12 @@ export const externalWebhook = asyncHandler(async (req, res) => {
 
   const { callLog, created } = await upsertNormalizedCall(companyId, normalized);
 
-  await prisma.iVRIntegration.update({
-    where: { companyId },
-    data: { lastSyncedAt: new Date(), status: 'CONNECTED', lastError: null },
-  }).catch(() => {});
+  await prisma.iVRIntegration
+    .update({
+      where: { companyId },
+      data: { lastSyncedAt: new Date(), status: 'CONNECTED', lastError: null },
+    })
+    .catch(() => {});
 
   res.status(created ? 201 : 200).json({
     success: true,

@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { employeesApi } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { employeesApi, teamsApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Modal from '../components/Modal';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ImportEmployeesModal from '../components/ImportEmployeesModal';
+import ConfirmDialog from '../components/ConfirmDialog';
+import Avatar from '../components/Avatar';
 import { getApiErrorMessage } from '../utils/apiError';
+import { openLeadLabel } from '../utils/pluralize';
 import { ROLES, PERFORMANCE_ROLES } from '../utils/constants';
 import {
   getPlanLimits,
@@ -16,53 +19,117 @@ import {
   remainingManagerSlots,
 } from '../utils/planLimits';
 
+const DESIGNATIONS = [
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'MANAGER', label: 'Manager' },
+  { value: 'TEAM_LEADER', label: 'Team Leader' },
+  { value: 'SALES_EXECUTIVE', label: 'Sales Executive' },
+  { value: 'TELECALLER', label: 'Telecaller' },
+  { value: 'SUPPORT_EXECUTIVE', label: 'Support Executive' },
+];
+
+const PRESENCE = [
+  { value: 'AVAILABLE', label: 'Available' },
+  { value: 'ON_CALL', label: 'On call' },
+  { value: 'AWAY', label: 'Away' },
+];
+
 const emptyForm = {
-  name: '', email: '', phone: '', password: '', role: 'SALES_EMPLOYEE',
-  department: 'Sales', ivrAgentId: '', ivrExtension: '', status: 'ACTIVE',
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  role: 'SALES_EMPLOYEE',
+  department: 'Sales',
+  ivrAgentId: '',
+  ivrExtension: '',
+  status: 'ACTIVE',
+  gender: '',
+  designation: 'SALES_EXECUTIVE',
+  teamId: '',
 };
 
+function designationLabel(v) {
+  return DESIGNATIONS.find((d) => d.value === v)?.label || (v ? String(v).replace(/_/g, ' ') : '—');
+}
+
+function presenceClass(v) {
+  if (v === 'ON_CALL') return 'team-presence team-presence--call';
+  if (v === 'AWAY') return 'team-presence team-presence--away';
+  return 'team-presence team-presence--available';
+}
+
 export default function Employees() {
-  const { user } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const [employees, setEmployees] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [seats, setSeats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [teamModalOpen, setTeamModalOpen] = useState(false);
+  const [teamName, setTeamName] = useState('');
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [presenceBusy, setPresenceBusy] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await employeesApi.list();
-      setEmployees(res.data.data || []);
-      setSeats(res.data.seats || null);
+      const [empRes, teamRes] = await Promise.all([employeesApi.list(), teamsApi.list()]);
+      setEmployees(empRes.data.data || []);
+      setSeats(empRes.data.seats || null);
+      setTeams(teamRes.data.data?.teams || []);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to load employees'));
+      toast.error(getApiErrorMessage(err, 'Could not load team'));
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Intentionally once on mount — load closes over stable toast/api helpers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const openCreate = () => {
+  useEffect(() => {
+    if (searchParams.get('action') === 'add') {
+      openCreate(searchParams.get('teamId') || '');
+    }
+  }, [searchParams]);
+
+  const openCreate = (preTeamId = '') => {
     setEditId(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, teamId: preTeamId || '' });
+    setFormError('');
     setModalOpen(true);
   };
 
   const openEdit = (emp) => {
     setEditId(emp.id);
     setForm({
-      name: emp.name, email: emp.email, phone: emp.phone || '', password: '',
-      role: emp.role, department: emp.department || '', ivrAgentId: emp.ivrAgentId || '',
-      ivrExtension: emp.ivrExtension || '', status: emp.status,
+      name: emp.name,
+      email: emp.email,
+      phone: emp.phone || '',
+      password: '',
+      role: emp.role,
+      department: emp.department || '',
+      ivrAgentId: emp.ivrAgentId || '',
+      ivrExtension: emp.ivrExtension || '',
+      status: emp.status,
+      gender: emp.gender || '',
+      designation: emp.designation || 'SALES_EXECUTIVE',
+      teamId: emp.teamMemberships?.[0]?.teamId || '',
     });
+    setFormError('');
     setModalOpen(true);
   };
 
@@ -74,11 +141,13 @@ export default function Employees() {
       const data = { ...form };
       if (!data.password) delete data.password;
       if (editId) {
-        await employeesApi.update(editId, data);
-        toast.success('Employee updated');
+        const rest = { ...data };
+        delete rest.teamId;
+        await employeesApi.update(editId, rest);
+        toast.success('Team member updated');
       } else {
         await employeesApi.create(data);
-        toast.success('Employee created');
+        toast.success('Team member added');
       }
       setModalOpen(false);
       await load();
@@ -91,14 +160,55 @@ export default function Employees() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Delete this employee?')) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await employeesApi.remove(id);
-      toast.success('Employee deleted');
+      await employeesApi.remove(deleteTarget.id);
+      toast.success('Team member removed');
+      setDeleteTarget(null);
       load();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Delete failed'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const createTeam = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await teamsApi.create({ name: teamName });
+      toast.success('Team created');
+      setTeamModalOpen(false);
+      setTeamName('');
+      await load();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Could not create team'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setPresence = async (emp, presenceStatus) => {
+    const isSelf = emp.id === user?.id;
+    setPresenceBusy(true);
+    try {
+      if (isSelf) {
+        await employeesApi.updateMyPresence(presenceStatus);
+      } else if (isSuperAdmin) {
+        await employeesApi.update(emp.id, { presenceStatus });
+      } else {
+        toast.error('You can only change your own status');
+        return;
+      }
+      toast.success('Status updated');
+      await load();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Could not update status'));
+    } finally {
+      setPresenceBusy(false);
     }
   };
 
@@ -110,157 +220,307 @@ export default function Employees() {
   const managersMax = planLimits.maxManagers;
   const managersRemaining = remainingManagerSlots(user?.plan, managersUsed);
   const atLimit = seatsMax != null && seatsUsed >= seatsMax;
-  const limitMessage = planUserLimitLabel(user?.plan);
-  const managerLimitMessage = planManagerLimitLabel(user?.plan);
+
+  const openLeadByUser = useMemo(() => {
+    const map = new Map();
+    for (const t of teams) {
+      for (const m of t.members || []) map.set(m.id, m.openLeadCount ?? 0);
+    }
+    return map;
+  }, [teams]);
 
   return (
     <div className="page-enter">
-      <div className="flex justify-between items-center mb-6 gap-3">
-        <h1 className="text-2xl font-bold">Employees</h1>
-        <div className="flex gap-2">
-          <button className="btn-secondary" onClick={() => setImportOpen(true)}>Import Employees</button>
+      <div className="flex flex-wrap justify-between items-center mb-6 gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-main">Team</h1>
+          <p className="text-sm text-muted mt-1">
+            People, designations, and who is free to take a lead.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setTeamModalOpen(true)}>
+            Create team
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => setImportOpen(true)}>
+            Import
+          </button>
           <button
-            className="btn-primary"
-            onClick={openCreate}
+            type="button"
+            className="btn-primary font-bold"
+            onClick={() => openCreate()}
             disabled={atLimit}
-            title={atLimit ? limitMessage || 'User limit reached' : ''}
+            title={atLimit ? planUserLimitLabel(user?.plan) || 'User limit reached' : ''}
           >
-            + Add Employee
+            Add member
           </button>
         </div>
       </div>
 
       {seatsMax != null && (
-        <div
-          className={`mb-4 rounded-xl border px-4 py-3 text-sm ${
-            seatsUsed > seatsMax
-              ? 'border-red-500/40 bg-red-500/10 text-red-200'
-              : atLimit
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                : 'border-default bg-[var(--surface-hover)] text-muted'
-          }`}
-        >
-          <span className="font-semibold text-main tabular-nums">{seatsUsed}</span>
-          <span> / {seatsMax} users</span>
-          <span className="text-muted"> (Super Admin included)</span>
-          {seatsUsed > seatsMax && (
-            <p className="mt-1 text-red-300/90">
-              Over plan limit by {seatsUsed - seatsMax}. Remove extra users — new imports are blocked until you are at or below {seatsMax}.
-            </p>
-          )}
-          {!atLimit && slotsLeft > 0 && seatsUsed <= seatsMax && (
-            <span className="block mt-1 text-muted">You can add {slotsLeft} more from Excel or manual add.</span>
-          )}
-          {atLimit && seatsUsed <= seatsMax && limitMessage && (
-            <p className="mt-1 text-amber-300/90">{limitMessage}</p>
-          )}
-          {(atLimit || seatsUsed > seatsMax) && (
+        <div className="mb-4 rounded-xl border border-default px-4 py-3 text-sm text-muted">
+          <span className="font-bold text-main tabular-nums">{seatsUsed}</span>
+          <span> / {seatsMax} seats</span>
+          {atLimit && (
             <button
               type="button"
-              className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+              className="ml-3 text-sm font-bold text-primary-500"
               onClick={() => navigate('/settings?focus=subscription')}
             >
-              Upgrade plan now
-              <span aria-hidden>→</span>
+              Top up seats
             </button>
           )}
         </div>
       )}
 
-      {managersMax != null && (
-        <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${managersUsed > managersMax ? 'border-red-500/40 bg-red-500/10 text-red-200' : managersRemaining <= 0 ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-default bg-[var(--surface-hover)] text-muted'}`}>
-          <span className="font-semibold text-main tabular-nums">{managersUsed}</span>
-          <span> / {managersMax} managers</span>
-          {managersUsed > managersMax && (
-            <p className="mt-1 text-red-300/90">Over manager limit by {managersUsed - managersMax}. Remove managers or upgrade plan.</p>
-          )}
-          {managersRemaining > 0 && managersUsed <= managersMax && (
-            <span className="block mt-1 text-muted">You can add {managersRemaining} more manager(s).</span>
-          )}
-          {managersRemaining <= 0 && managerLimitMessage && (
-            <p className="mt-1 text-amber-300/90">{managerLimitMessage}</p>
-          )}
-          {managersRemaining <= 0 && (
-            <button
-              type="button"
-              className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
-              onClick={() => navigate('/settings?focus=subscription')}
-            >
-              Upgrade for more managers
-              <span aria-hidden>→</span>
-            </button>
-          )}
+      {loading ? (
+        <LoadingSpinner />
+      ) : (
+        <div className="space-y-4">
+          {teams.map((team) => (
+            <section key={team.id} className="card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="font-extrabold text-main">{team.name}</h2>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => openCreate(team.id)}
+                  disabled={atLimit}
+                >
+                  Add member
+                </button>
+              </div>
+              {!team.members?.length ? (
+                <p className="text-sm text-muted">No members yet.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--border)]">
+                  {team.members.map((m) => (
+                    <li key={m.id} className="py-3 flex flex-wrap items-center gap-3">
+                      <Avatar id={m.id} name={m.name} gender={m.gender} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-main truncate">{m.name}</p>
+                        <p className="text-xs text-muted">{designationLabel(m.designation)}</p>
+                      </div>
+                      <p className="text-xs text-muted tabular-nums">
+                        {openLeadLabel(m.openLeadCount ?? 0)}
+                      </p>
+                      <select
+                        className={presenceClass(m.presenceStatus)}
+                        value={m.presenceStatus || 'AVAILABLE'}
+                        disabled={presenceBusy || (m.id !== user?.id && !isSuperAdmin)}
+                        onChange={(e) => setPresence(m, e.target.value)}
+                        aria-label={`${m.name} status`}
+                      >
+                        {PRESENCE.map((p) => (
+                          <option key={p.value} value={p.value}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="text-primary-600 text-sm font-semibold"
+                        onClick={() => openEdit(m)}
+                      >
+                        Edit
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+
+          <section className="card p-4">
+            <h2 className="font-extrabold text-main mb-3">Everyone</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-muted border-b border-default">
+                    <th className="pb-3 pr-4 font-bold">Name</th>
+                    <th className="pb-3 pr-4 font-bold">Designation</th>
+                    <th className="pb-3 pr-4 font-bold">Status</th>
+                    <th className="pb-3 pr-4 font-bold">Open</th>
+                    <th className="pb-3 font-bold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((e) => (
+                    <tr key={e.id} className="border-b border-default">
+                      <td className="py-3 pr-4">
+                        <span className="inline-flex items-center gap-2 font-semibold">
+                          <Avatar id={e.id} name={e.name} gender={e.gender} size="sm" />
+                          {e.name}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4">{designationLabel(e.designation)}</td>
+                      <td className="py-3 pr-4">
+                        <select
+                          className={presenceClass(e.presenceStatus)}
+                          value={e.presenceStatus || 'AVAILABLE'}
+                          disabled={presenceBusy || (e.id !== user?.id && !isSuperAdmin)}
+                          onChange={(ev) => setPresence(e, ev.target.value)}
+                        >
+                          {PRESENCE.map((p) => (
+                            <option key={p.value} value={p.value}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 pr-4 tabular-nums">
+                        {openLeadByUser.get(e.id) ?? e._count?.assignedLeads ?? 0}
+                      </td>
+                      <td className="py-3 space-x-2">
+                        {PERFORMANCE_ROLES.includes(e.role) && (
+                          <Link
+                            to={`/employees/${e.id}/performance`}
+                            className="text-primary-600 text-sm hover:underline"
+                          >
+                            Performance
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          className="text-primary-600 text-sm"
+                          onClick={() => openEdit(e)}
+                        >
+                          Edit
+                        </button>
+                        {e.role !== 'SUPER_ADMIN' && (
+                          <button
+                            type="button"
+                            className="text-red-500 text-sm"
+                            onClick={() => setDeleteTarget(e)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       )}
 
-      {loading ? <LoadingSpinner /> : (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted border-b">
-                <th className="pb-3 pr-4">Name</th>
-                <th className="pb-3 pr-4">Email</th>
-                <th className="pb-3 pr-4">Role</th>
-                <th className="pb-3 pr-4">IVR Agent ID</th>
-                <th className="pb-3 pr-4">Extension</th>
-                <th className="pb-3 pr-4">Leads</th>
-                <th className="pb-3 pr-4">Calls</th>
-                <th className="pb-3 pr-4">Status</th>
-                <th className="pb-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((e) => (
-                <tr key={e.id} className="border-b border-default">
-                  <td className="py-3 pr-4 font-medium">{e.name}</td>
-                  <td className="py-3 pr-4">{e.email}</td>
-                  <td className="py-3 pr-4">{e.role.replace(/_/g, ' ')}</td>
-                  <td className="py-3 pr-4 font-mono text-xs">{e.ivrAgentId || '-'}</td>
-                  <td className="py-3 pr-4">{e.ivrExtension || '-'}</td>
-                  <td className="py-3 pr-4">{e._count?.assignedLeads ?? 0}</td>
-                  <td className="py-3 pr-4">{e._count?.callLogs ?? 0}</td>
-                  <td className="py-3 pr-4">
-                    <span className={`badge ${e.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                      {e.status}
-                    </span>
-                  </td>
-                  <td className="py-3 space-x-2">
-                    {PERFORMANCE_ROLES.includes(e.role) && (
-                      <Link to={`/employees/${e.id}/performance`} className="text-primary-600 text-sm hover:underline">
-                        Performance
-                      </Link>
-                    )}
-                    <button className="text-primary-600 text-sm" onClick={() => openEdit(e)}>Edit</button>
-                    {e.role !== 'SUPER_ADMIN' && (
-                      <button className="text-red-600 text-sm" onClick={() => handleDelete(e.id)}>Delete</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <Modal open={modalOpen} onClose={() => !saving && setModalOpen(false)} title={editId ? 'Edit Employee' : 'Add Employee'} size="lg">
+      <Modal
+        open={modalOpen}
+        onClose={() => !saving && setModalOpen(false)}
+        title={editId ? 'Edit member' : 'Add member'}
+        size="lg"
+      >
         {formError && <div className="alert-error mb-4">{formError}</div>}
+        {atLimit && !editId ? (
+          <p className="text-sm text-muted mb-3">
+            {planUserLimitLabel(user?.plan) || 'Seat limit reached. Top up seats in Settings.'}
+          </p>
+        ) : null}
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
-          <input className="input col-span-2" placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <input className="input" placeholder="Email *" required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <input className="input" placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <input className="input" placeholder={editId ? 'New password (optional)' : 'Password *'} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-            {ROLES.map((r) => <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>)}
+          <input
+            className="input col-span-2"
+            placeholder="Full name *"
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            className="input"
+            placeholder="Email *"
+            required
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+          <input
+            className="input"
+            placeholder="Mobile number"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+          <input
+            className="input"
+            placeholder={editId ? 'New password (optional)' : 'Password *'}
+            type="password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            required={!editId}
+          />
+          <select
+            className="input"
+            value={form.designation}
+            onChange={(e) => setForm({ ...form, designation: e.target.value })}
+          >
+            {DESIGNATIONS.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
+              </option>
+            ))}
           </select>
-          <input className="input" placeholder="Department" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
-          <input className="input" placeholder="IVR Agent ID" value={form.ivrAgentId} onChange={(e) => setForm({ ...form, ivrAgentId: e.target.value })} />
-          <input className="input" placeholder="IVR Extension" value={form.ivrExtension} onChange={(e) => setForm({ ...form, ivrExtension: e.target.value })} />
-          <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
+          <select
+            className="input"
+            value={form.gender}
+            onChange={(e) => setForm({ ...form, gender: e.target.value })}
+          >
+            <option value="">Gender (optional)</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
           </select>
-          <button type="submit" className="btn-primary col-span-2" disabled={saving}>
-            {saving ? 'Saving...' : editId ? 'Update' : 'Create'}
+          <select
+            className="input"
+            value={form.teamId}
+            onChange={(e) => setForm({ ...form, teamId: e.target.value })}
+          >
+            <option value="">Team (optional)</option>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="input"
+            value={form.role}
+            onChange={(e) => setForm({ ...form, role: e.target.value })}
+          >
+            {ROLES.filter((r) => r !== 'SUPER_ADMIN').map((r) => (
+              <option key={r} value={r}>
+                {r.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </select>
+          {managersMax != null && form.role === 'MANAGER' && managersRemaining <= 0 && !editId ? (
+            <p className="col-span-2 text-sm text-amber-500">{planManagerLimitLabel(user?.plan)}</p>
+          ) : null}
+          <button
+            type="submit"
+            className="btn-primary col-span-2 font-bold"
+            disabled={saving || (atLimit && !editId)}
+          >
+            {saving ? 'Saving…' : editId ? 'Update' : 'Add member'}
+          </button>
+        </form>
+      </Modal>
+
+      <Modal
+        open={teamModalOpen}
+        onClose={() => !saving && setTeamModalOpen(false)}
+        title="Create team"
+        size="sm"
+      >
+        <form onSubmit={createTeam} className="space-y-3">
+          <input
+            className="input"
+            placeholder="Team name *"
+            required
+            value={teamName}
+            onChange={(e) => setTeamName(e.target.value)}
+          />
+          <button type="submit" className="btn-primary w-full font-bold" disabled={saving}>
+            {saving ? 'Creating…' : 'Create team'}
           </button>
         </form>
       </Modal>
@@ -273,6 +533,20 @@ export default function Employees() {
         seatsUsed={seatsUsed}
         seatsMax={seatsMax}
         slotsLeft={slotsLeft}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Remove team member?"
+        body={
+          deleteTarget
+            ? `${deleteTarget.name} will be removed from your team. This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Remove"
+        confirming={deleting}
+        onCancel={() => !deleting && setDeleteTarget(null)}
+        onConfirm={handleDelete}
       />
     </div>
   );

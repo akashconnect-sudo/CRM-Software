@@ -36,8 +36,12 @@ function hitLimit(key, max) {
 
 /** Per-IP rate limit — stops one client from exhausting DB connections */
 export function rateLimitByIp(req, res, next) {
+  // Throwaway test API (Playwright / Vitest) must not trip auth login storms.
+  if (process.env.NODE_ENV === 'test') return next();
+
   const ip = clientIp(req);
-  const isAuth = req.path.startsWith('/auth');
+  const path = req.path || '';
+  const isAuth = path.startsWith('/auth') || path.startsWith('/api/auth');
   const max = isAuth ? RATE_LIMIT_MAX_AUTH_PER_IP : RATE_LIMIT_MAX_PER_IP;
   const key = `${ip}:${isAuth ? 'auth' : 'api'}`;
 
@@ -54,8 +58,7 @@ export function rateLimitByIp(req, res, next) {
 /** Respond before reverse-proxy / platform request limits kill the function */
 export function requestTimeout(req, res, next) {
   const isDev = process.env.NODE_ENV !== 'production';
-  const limit =
-    isDev && req.path.startsWith('/auth') ? 90_000 : REQUEST_TIMEOUT_MS;
+  const limit = isDev && req.path.startsWith('/auth') ? 90_000 : REQUEST_TIMEOUT_MS;
 
   const timer = setTimeout(() => {
     if (!res.headersSent) {

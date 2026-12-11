@@ -14,18 +14,17 @@ function isBadDbUrl(value) {
 function pick(...keys) {
   for (const key of keys) {
     const val = process.env[key];
-    if (val && String(val).trim() && !isBadDbUrl(val)) return String(val).trim().replace(/[\r\n]+/g, '');
+    if (val && String(val).trim() && !isBadDbUrl(val))
+      return String(val)
+        .trim()
+        .replace(/[\r\n]+/g, '');
   }
   return '';
 }
 
 export function hydrateDatabaseEnv() {
   if (isBadDbUrl(process.env.DATABASE_URL)) {
-    const next = pick(
-      'POSTGRES_PRISMA_URL',
-      'POSTGRES_URL',
-      'DATABASE_URL'
-    );
+    const next = pick('POSTGRES_PRISMA_URL', 'POSTGRES_URL', 'DATABASE_URL');
     if (next) process.env.DATABASE_URL = next;
   }
 

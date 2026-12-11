@@ -17,7 +17,9 @@ export const getSettings = asyncHandler(async (req, res) => {
 });
 
 export const updateSettings = asyncHandler(async (req, res) => {
-  const { superAdmin: _sa, hasSuperAdmin: _h, ...settingsBody } = req.body;
+  const settingsBody = { ...req.body };
+  delete settingsBody.superAdmin;
+  delete settingsBody.hasSuperAdmin;
   const settings = await upsertSettings(req.companyId, settingsBody);
   const superAdmin = await getSuperAdmin(req.companyId);
   res.json({

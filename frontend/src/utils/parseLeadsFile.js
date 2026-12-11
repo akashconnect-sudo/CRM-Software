@@ -113,7 +113,10 @@ function looksLikeHeaderRow(row) {
 function deriveName(customerName, email, phone) {
   if (customerName?.trim()) return customerName.trim();
   if (email?.trim()) {
-    const local = email.split('@')[0].replace(/[._+-]+/g, ' ').trim();
+    const local = email
+      .split('@')[0]
+      .replace(/[._+-]+/g, ' ')
+      .trim();
     if (local.length >= 2) return local.replace(/\b\w/g, (c) => c.toUpperCase());
   }
   const digits = String(phone || '').replace(/\D/g, '');
@@ -215,7 +218,11 @@ export function parseLeadsFromFile(file) {
             ? rowToLead(cells, colMap, extraNoteColumns, rowNumber)
             : {
                 rowNumber,
-                customerName: deriveName(String(cells[0] ?? '').trim(), String(cells[2] ?? ''), String(cells[1] ?? '')),
+                customerName: deriveName(
+                  String(cells[0] ?? '').trim(),
+                  String(cells[2] ?? ''),
+                  String(cells[1] ?? '')
+                ),
                 phone: String(cells[1] ?? '').trim(),
                 email: String(cells[2] ?? '').trim(),
                 city: String(cells[3] ?? '').trim(),
@@ -233,7 +240,11 @@ export function parseLeadsFromFile(file) {
 
         resolve({ valid, invalid, total: valid.length + invalid.length });
       } catch {
-        reject(new Error('Could not read file. Use .xlsx or .csv (export from spreadsheet or our template).'));
+        reject(
+          new Error(
+            'Could not read file. Use .xlsx or .csv (export from spreadsheet or our template).'
+          )
+        );
       }
     };
 

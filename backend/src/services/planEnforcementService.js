@@ -4,7 +4,10 @@ import { getPlanLimits } from '../constants/planLimits.js';
 export async function getCompanyPlan(companyId) {
   const company = await prisma.company.findUnique({
     where: { id: companyId },
-    select: { plan: true, subscription: { select: { tier: true, seatCount: true, extraSeats: true } } },
+    select: {
+      plan: true,
+      subscription: { select: { tier: true, seatCount: true, extraSeats: true } },
+    },
   });
   return company?.subscription?.tier || company?.plan || 'STARTER';
 }

@@ -19,9 +19,7 @@ export default function StatCard({ title, value, subtitle, icon, color = 'primar
         {to && <p className="stat-card__hint">{hint || 'Open →'}</p>}
       </div>
       {icon && (
-        <div className={`stat-card__icon ${iconStyles[color] || iconStyles.primary}`}>
-          {icon}
-        </div>
+        <div className={`stat-card__icon ${iconStyles[color] || iconStyles.primary}`}>{icon}</div>
       )}
     </div>
   );

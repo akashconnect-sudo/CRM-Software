@@ -55,18 +55,22 @@ export default function SeatTopUpCard() {
   };
 
   return (
-    <section className="card p-5 space-y-3">
+    <section className="settings-block space-y-3">
       <div>
         <h2 className="text-lg font-semibold text-main">Seat top-up</h2>
         <p className="text-sm text-muted mt-1">
           Billable seats <strong className="text-main">{sub.seatCount || 1}</strong>
-          {sub.seatCap != null ? ` · tier cap ${sub.seatCap}` : ' · no tier cap (still billed per seat)'}
+          {sub.seatCap != null
+            ? ` · tier cap ${sub.seatCap}`
+            : ' · no tier cap (still billed per seat)'}
           {' · '}
           {formatInr(price)}/user/mo
         </p>
       </div>
       {atCap ? (
-        <p className="text-sm text-amber-400">Tier seat cap reached. Upgrade tier to buy more seats.</p>
+        <p className="text-sm text-amber-400">
+          Tier seat cap reached. Upgrade tier to buy more seats.
+        </p>
       ) : (
         <>
           <label className="block text-xs text-muted">
@@ -81,7 +85,8 @@ export default function SeatTopUpCard() {
             />
           </label>
           <p className="text-sm text-muted">
-            Est. {formatInr(estimate)} ({formatInr(price)} × {addSeats} × ~{Number(months).toFixed(1)} mo left)
+            Est. {formatInr(estimate)} ({formatInr(price)} × {addSeats} × ~
+            {Number(months).toFixed(1)} mo left)
           </p>
           <button type="button" className="btn-primary" disabled={busy} onClick={buy}>
             {busy ? 'Processing…' : 'Pay seat top-up'}

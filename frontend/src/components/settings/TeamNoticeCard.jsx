@@ -60,14 +60,12 @@ export default function TeamNoticeCard() {
   };
 
   const toggleId = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   if (!emailAlerts) {
     return (
-      <div className="profile-card mt-6">
+      <div className="profile-card">
         <h2 className="profile-card-title">Team email notices</h2>
         <p className="profile-card-sub text-muted">
           Send leads, reports, and announcements to your team&apos;s registered email — available on{' '}
@@ -81,16 +79,14 @@ export default function TeamNoticeCard() {
     <div className="profile-card mt-6">
       <h2 className="profile-card-title">Team email notices</h2>
       <p className="profile-card-sub">
-        Send a notice to everyone or selected members. They receive an in-app alert and a professional
-        email (even if CRM is closed) signed with your name as Super Admin.
+        Send a notice to everyone or selected members. They receive an in-app alert and a
+        professional email (even if CRM is closed) signed with your name as Super Admin.
       </p>
 
       {feedback && (
         <div
           className={
-            feedback.toLowerCase().includes('sent')
-              ? 'alert-success mb-4'
-              : 'alert-error mb-4'
+            feedback.toLowerCase().includes('sent') ? 'alert-success mb-4' : 'alert-error mb-4'
           }
         >
           {feedback}
@@ -120,11 +116,7 @@ export default function TeamNoticeCard() {
         </div>
         <div className="mt-3">
           <label className="label">Recipients</label>
-          <select
-            className="input"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          >
+          <select className="input" value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="all">All team members</option>
             <option value="selected">Selected members only</option>
           </select>

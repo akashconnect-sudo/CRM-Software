@@ -2,8 +2,12 @@
  * Pexbit CRM — single source of truth for product branding.
  * URLs come only from env (never hard-code production domains here).
  */
-const envAppUrl = String(import.meta.env.VITE_APP_URL || '').trim().replace(/\/$/, '');
-const envApiUrl = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+const envAppUrl = String(import.meta.env.VITE_APP_URL || '')
+  .trim()
+  .replace(/\/$/, '');
+const envApiUrl = String(import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/$/, '');
 
 export const brand = {
   name: 'Pexbit CRM',

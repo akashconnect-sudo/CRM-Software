@@ -2,7 +2,13 @@ import bcrypt from 'bcryptjs';
 import prisma from '../config/db.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { MAX_IMPORT_EMPLOYEES } from '../constants/limits.js';
-import { checkUserSeatAvailability, countCompanyUsers, getCompanyPlan, checkManagerAvailability, countCompanyManagers } from '../services/planEnforcementService.js';
+import {
+  checkUserSeatAvailability,
+  countCompanyUsers,
+  getCompanyPlan,
+  checkManagerAvailability,
+  countCompanyManagers,
+} from '../services/planEnforcementService.js';
 import { planLimitMessage } from '../constants/planLimits.js';
 import {
   cacheGetOrSet,
@@ -17,6 +23,9 @@ const userSelect = {
   email: true,
   name: true,
   phone: true,
+  gender: true,
+  designation: true,
+  presenceStatus: true,
   role: true,
   department: true,
   ivrAgentId: true,
@@ -24,8 +33,36 @@ const userSelect = {
   status: true,
   createdAt: true,
   updatedAt: true,
+  teamMemberships: {
+    select: {
+      teamId: true,
+      team: { select: { id: true, name: true } },
+    },
+  },
   _count: { select: { assignedLeads: true, callLogs: true } },
 };
+
+const DESIGNATIONS = new Set([
+  'ADMIN',
+  'MANAGER',
+  'TEAM_LEADER',
+  'SALES_EXECUTIVE',
+  'TELECALLER',
+  'SUPPORT_EXECUTIVE',
+]);
+
+const PRESENCE = new Set(['AVAILABLE', 'ON_CALL', 'AWAY']);
+
+function sanitizeDesignation(value) {
+  if (value == null || value === '') return null;
+  const v = String(value).toUpperCase();
+  return DESIGNATIONS.has(v) ? v : null;
+}
+
+function sanitizePresence(value) {
+  const v = String(value || 'AVAILABLE').toUpperCase();
+  return PRESENCE.has(v) ? v : 'AVAILABLE';
+}
 
 function sanitizeRole(role) {
   return role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : role || 'SALES_EMPLOYEE';
@@ -33,6 +70,13 @@ function sanitizeRole(role) {
 
 function sanitizeStatus(status) {
   return status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+}
+
+function sanitizeGender(gender) {
+  if (gender == null || gender === '') return null;
+  const g = String(gender).toUpperCase();
+  if (g === 'MALE' || g === 'FEMALE' || g === 'PREFER_NOT_TO_SAY') return g;
+  return null;
 }
 
 export const listEmployees = asyncHandler(async (req, res) => {
@@ -85,7 +129,21 @@ export const listEmployees = asyncHandler(async (req, res) => {
 });
 
 export const createEmployee = asyncHandler(async (req, res) => {
-  const { name, email, phone, password, role, department, ivrAgentId, ivrExtension, status } = req.body;
+  const {
+    name,
+    email,
+    phone,
+    password,
+    role,
+    department,
+    ivrAgentId,
+    ivrExtension,
+    status,
+    gender,
+    designation,
+    presenceStatus,
+    teamId,
+  } = req.body;
 
   if (role === 'SUPER_ADMIN') {
     return res.status(403).json({
@@ -130,12 +188,26 @@ export const createEmployee = asyncHandler(async (req, res) => {
       ivrAgentId,
       ivrExtension,
       status: sanitizeStatus(status),
+      gender: sanitizeGender(gender),
+      designation: sanitizeDesignation(designation),
+      presenceStatus: sanitizePresence(presenceStatus),
     },
     select: userSelect,
   });
+
+  if (teamId) {
+    const team = await prisma.team.findFirst({ where: { id: teamId, companyId: req.companyId } });
+    if (team) {
+      await prisma.teamMember
+        .create({ data: { teamId: team.id, userId: employee.id } })
+        .catch(() => {});
+    }
+  }
+
   await invalidateEmployeeCaches(req.companyId);
   await invalidateDashboardCaches(req.companyId);
-  res.status(201).json({ success: true, data: employee });
+  const fresh = await prisma.user.findFirst({ where: { id: employee.id }, select: userSelect });
+  res.status(201).json({ success: true, data: fresh || employee });
 });
 
 export const importEmployees = asyncHandler(async (req, res) => {
@@ -154,7 +226,9 @@ export const importEmployees = asyncHandler(async (req, res) => {
 
   const normalizedEmployees = employees.map((employee) => ({
     name: String(employee.name || '').trim(),
-    email: String(employee.email || '').trim().toLowerCase(),
+    email: String(employee.email || '')
+      .trim()
+      .toLowerCase(),
     phone: employee.phone ? String(employee.phone).trim() : null,
     password: String(employee.password || '').trim(),
     role: sanitizeRole(employee.role),
@@ -173,7 +247,8 @@ export const importEmployees = asyncHandler(async (req, res) => {
   if (invalidRows.length) {
     return res.status(400).json({
       success: false,
-      message: 'Each employee must include name, email, and password. Super Admin cannot be imported.',
+      message:
+        'Each employee must include name, email, and password. Super Admin cannot be imported.',
     });
   }
 
@@ -304,7 +379,9 @@ export const importEmployeesPreview = asyncHandler(async (req, res) => {
 
   const normalizedEmployees = employees.map((employee) => ({
     name: String(employee.name || '').trim(),
-    email: String(employee.email || '').trim().toLowerCase(),
+    email: String(employee.email || '')
+      .trim()
+      .toLowerCase(),
     phone: employee.phone ? String(employee.phone).trim() : null,
     role: sanitizeRole(employee.role),
   }));
@@ -326,7 +403,9 @@ export const importEmployeesPreview = asyncHandler(async (req, res) => {
   const plan = req.user.company?.plan || 'STARTER';
   const seats = await checkUserSeatAvailability(req.companyId, plan, 0);
   const managers = await countCompanyManagers(req.companyId);
-  const managersToCreate = normalizedEmployees.filter((e) => e.role === 'MANAGER' && !existingEmails.has(e.email)).length;
+  const managersToCreate = normalizedEmployees.filter(
+    (e) => e.role === 'MANAGER' && !existingEmails.has(e.email)
+  ).length;
   const mgrAvailability = await checkManagerAvailability(req.companyId, plan, managersToCreate);
 
   const preview = {
@@ -334,7 +413,12 @@ export const importEmployeesPreview = asyncHandler(async (req, res) => {
     invalidRows: invalidRows.length,
     duplicates: duplicateCount,
     seats: { current: seats.current, max: seats.max, remaining: seats.remaining },
-    managers: { current: managers, willCreate: managersToCreate, managerRemaining: mgrAvailability.remaining, managerMax: mgrAvailability.max },
+    managers: {
+      current: managers,
+      willCreate: managersToCreate,
+      managerRemaining: mgrAvailability.remaining,
+      managerMax: mgrAvailability.max,
+    },
   };
 
   res.json({ success: true, data: preview });
@@ -342,7 +426,20 @@ export const importEmployeesPreview = asyncHandler(async (req, res) => {
 
 export const updateEmployee = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, email, phone, password, role, department, ivrAgentId, ivrExtension, status } = req.body;
+  const {
+    name,
+    email,
+    phone,
+    password,
+    role,
+    department,
+    ivrAgentId,
+    ivrExtension,
+    status,
+    gender,
+    designation,
+    presenceStatus,
+  } = req.body;
 
   if (role === 'SUPER_ADMIN') {
     return res.status(403).json({
@@ -357,6 +454,15 @@ export const updateEmployee = asyncHandler(async (req, res) => {
   const data = { name, phone, role, department, ivrAgentId, ivrExtension, status };
   if (email) data.email = email.toLowerCase();
   if (password) data.passwordHash = await bcrypt.hash(password, 10);
+  if (Object.prototype.hasOwnProperty.call(req.body, 'gender')) {
+    data.gender = sanitizeGender(gender);
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body, 'designation')) {
+    data.designation = sanitizeDesignation(designation);
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body, 'presenceStatus')) {
+    data.presenceStatus = sanitizePresence(presenceStatus);
+  }
 
   const employee = await prisma.user.update({
     where: { id },
@@ -366,6 +472,17 @@ export const updateEmployee = asyncHandler(async (req, res) => {
   await invalidateEmployeeCaches(req.companyId);
   await invalidateDashboardCaches(req.companyId);
   res.json({ success: true, data: employee });
+});
+
+export const updateMyPresence = asyncHandler(async (req, res) => {
+  const presenceStatus = sanitizePresence(req.body?.presenceStatus);
+  const employee = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { presenceStatus },
+    select: userSelect,
+  });
+  await invalidateEmployeeCaches(req.companyId);
+  res.json({ success: true, data: employee, message: 'Status updated' });
 });
 
 export const deleteEmployee = asyncHandler(async (req, res) => {

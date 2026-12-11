@@ -63,8 +63,7 @@ async function main() {
   console.log(`  companyId: ${company.id}`);
   console.log(`  company:   ${companyName}`);
   console.log(`  email:     ${user.email}`);
-  console.log(`  password:  (SEED_ADMIN_PASSWORD)`);
-  console.log('Change the password after first login.');
+  console.log('  credentials: use SEED_ADMIN_* from env (change after first login)');
 }
 
 main()

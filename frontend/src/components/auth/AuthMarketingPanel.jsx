@@ -6,17 +6,17 @@ const CAPABILITIES = [
   {
     n: '01',
     title: 'Capture every lead',
-    desc: 'Import, manual entry, or webhooks — one Lead Vault.',
+    desc: 'Import, manual entry, or webhooks. One Lead Vault for the floor.',
   },
   {
     n: '02',
     title: 'Call with IVR',
-    desc: 'Click-to-call from the profile; recordings stay on the timeline.',
+    desc: 'Click-to-call from the profile. Recordings stay on the timeline.',
   },
   {
     n: '03',
     title: 'Close the loop',
-    desc: 'Follow-up Radar and reports keep the floor disciplined.',
+    desc: 'Follow-up Radar and reports keep callbacks from slipping.',
   },
 ];
 
@@ -34,14 +34,12 @@ export default function AuthMarketingPanel({ onGetStarted }) {
 
         <div className="auth-brand-main">
           <h2 className="auth-brand-title">
-            Sell with
-            <em> signal,</em>
-            <br />
-            not noise.
+            Leads, calls,
+            <em> one desk.</em>
           </h2>
           <p className="auth-brand-desc">
-            A focused workspace for leads, calls, and handoffs — designed so reps spend time talking,
-            not clicking.
+            Shared workspace for pipeline, IVR calling, and follow-ups so reps spend time talking to
+            customers, not hunting notes across apps.
           </p>
 
           <ul className="auth-brand-list">
@@ -62,7 +60,7 @@ export default function AuthMarketingPanel({ onGetStarted }) {
         <footer className="auth-brand-footer">
           <blockquote className="auth-brand-quote">
             <p>“Finally a CRM that doesn’t fight the sales floor.”</p>
-            <cite>— Operations lead, mid-market team</cite>
+            <cite>Operations lead, mid-market team</cite>
           </blockquote>
           <button type="button" onClick={onGetStarted} className="auth-brand-cta">
             <span>Start free workspace</span>

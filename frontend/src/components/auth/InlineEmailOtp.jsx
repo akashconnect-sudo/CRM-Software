@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 
 const DIGITS = 6;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SEC = 45;
 
 export default function InlineEmailOtp({
   email,
@@ -15,7 +16,9 @@ export default function InlineEmailOtp({
 }) {
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [expanded, setExpanded] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const inputs = useRef([]);
+  const inFlight = useRef(false);
 
   const validEmail = EMAIL_RE.test(String(email || '').trim());
 
@@ -25,6 +28,7 @@ export default function InlineEmailOtp({
       setDigits(['', '', '', '', '', '']);
     } else {
       setExpanded(true);
+      setCooldown(RESEND_COOLDOWN_SEC);
       setTimeout(() => inputs.current[0]?.focus(), 120);
     }
   }, [otpSent]);
@@ -34,6 +38,12 @@ export default function InlineEmailOtp({
     setExpanded(false);
     setDigits(['', '', '', '', '', '']);
   }, [verified]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const t = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   const handleChange = (index, value) => {
     if (!/^\d$/.test(value)) return;
@@ -67,8 +77,32 @@ export default function InlineEmailOtp({
   const complete = code.length === DIGITS && digits.every((d) => d !== '');
 
   const handleRequest = async () => {
-    const ok = await onRequestOtp();
-    if (ok !== false) setExpanded(true);
+    if (inFlight.current || loading) return;
+    inFlight.current = true;
+    try {
+      const ok = await onRequestOtp();
+      if (ok !== false) {
+        setExpanded(true);
+        setCooldown(RESEND_COOLDOWN_SEC);
+      }
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  const handleResend = async () => {
+    if (inFlight.current || loading || cooldown > 0) return;
+    inFlight.current = true;
+    try {
+      const ok = await onResend();
+      if (ok !== false) {
+        setDigits(['', '', '', '', '', '']);
+        setCooldown(RESEND_COOLDOWN_SEC);
+        setTimeout(() => inputs.current[0]?.focus(), 80);
+      }
+    } finally {
+      inFlight.current = false;
+    }
   };
 
   if (!validEmail) return null;
@@ -88,7 +122,7 @@ export default function InlineEmailOtp({
         <button
           type="button"
           className="auth-verify-otp-btn"
-          disabled={loading}
+          disabled={loading || inFlight.current}
           onClick={handleRequest}
         >
           <span className="auth-verify-otp-btn-shine" aria-hidden="true" />
@@ -136,10 +170,10 @@ export default function InlineEmailOtp({
             <button
               type="button"
               className="email-verify-resend"
-              disabled={loading}
-              onClick={onResend}
+              disabled={loading || cooldown > 0}
+              onClick={handleResend}
             >
-              Resend code
+              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
             </button>
           </div>
         </div>

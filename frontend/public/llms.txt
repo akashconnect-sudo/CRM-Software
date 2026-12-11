@@ -1,0 +1,42 @@
+# Pexbit CRM
+> Sales CRM for Indian teams: lead pipeline, IVR click-to-call, follow-ups, and reports in one workspace.
+
+## Site
+- Home: https://crm.pexbit.in/
+- Features: https://crm.pexbit.in/features
+- Modules: https://crm.pexbit.in/modules
+- Pricing: https://crm.pexbit.in/pricing
+- FAQ: https://crm.pexbit.in/faq
+- Login / trial signup: https://crm.pexbit.in/login
+- Sitemap: https://crm.pexbit.in/sitemap.xml
+- Support: infopexbit@gmail.com
+
+## Product summary
+Pexbit CRM is a multi-tenant web CRM. Each company gets an isolated workspace (companyId). Teams capture leads (manual, CSV/Excel, or webhooks), assign owners (including round-robin), call from the lead profile over IVR on Professional+, track follow-ups in Follow-up Radar, and review performance in Insight Studio. New workspaces get a 10-day free trial without a card. Billing is per person via Razorpay after trial.
+
+## Main modules
+- Command Center: dashboard KPIs and shortcuts
+- Lead Vault: pipeline, Pulse score, import, notes, timeline
+- Call Bridge: IVR click-to-call and recordings (Professional+)
+- Follow-up Radar: today / pending / missed work
+- Insight Studio: employee and call reports, CSV export
+- Team Grid: seats, roles, IVR agent mapping
+- Control Room: settings, automation, billing, webhooks
+
+## Plans (high level)
+- Starter: leads and follow-ups, smaller seat cap
+- Professional: leads + IVR, reports, email alerts, automation
+- Enterprise: unlimited seats, AI Advisor, priority support path
+Exact prepaid rates depend on package (Leads / IVR / Combo), tier, seats, and 3 / 6 / 12 month cycle. See Pricing.
+
+## Auth and security
+Email OTP for sign-in and registration. Workspaces are isolated by company. Super Admins manage billing, employees, and organization settings (including optional company logo).
+
+## Do not crawl
+Authenticated app routes under /dashboard, /leads, /employees, /calls, /follow-ups, /reports, /settings, /billing, and similar private paths. See robots.txt.
+
+## Optional deep links
+- IVR feature: https://crm.pexbit.in/features#ivr-calls
+- Follow-up Radar: https://crm.pexbit.in/features#follow-up-radar
+- Lead Vault module: https://crm.pexbit.in/modules#leads
+- Call Bridge module: https://crm.pexbit.in/modules#calls

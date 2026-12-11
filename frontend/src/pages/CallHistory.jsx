@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { callsApi, employeesApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import RecordingPlayer from '../components/RecordingPlayer';
 import LoadingSpinner from '../components/LoadingSpinner';
+import ListFilterPanel, { FilterField, FilterGroup } from '../components/ListFilterPanel';
 import { SOURCE_LABELS, formatDate, formatDuration } from '../utils/constants';
 
 export default function CallHistory() {
@@ -20,11 +21,16 @@ export default function CallHistory() {
     source: '',
   });
 
-  const load = () => {
+  const loadWith = (nextFilters) => {
     setLoading(true);
-    const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
-    callsApi.list(params).then((res) => setCalls(res.data.data)).finally(() => setLoading(false));
+    const params = Object.fromEntries(Object.entries(nextFilters).filter(([, v]) => v));
+    callsApi
+      .list(params)
+      .then((res) => setCalls(res.data.data))
+      .finally(() => setLoading(false));
   };
+
+  const load = () => loadWith(filters);
 
   useEffect(() => {
     setFilters((f) => ({
@@ -40,7 +46,16 @@ export default function CallHistory() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.callStatus, filters.callType, filters.employeeId, filters.source]);
+
+  const activeCount = [
+    filters.search,
+    filters.employeeId,
+    filters.callStatus,
+    filters.callType,
+    filters.source,
+  ].filter(Boolean).length;
 
   return (
     <div className="page-enter">
@@ -49,122 +64,159 @@ export default function CallHistory() {
         Recordings play inside the CRM. Call logs cannot be deleted.
       </p>
 
-      <div className="card mb-4 flex flex-col sm:flex-row sm:flex-wrap gap-3">
-        <input
-          className="input w-full sm:max-w-xs"
-          placeholder="Search phone..."
-          value={filters.search}
-          onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-        />
-        {isAdmin && (
-          <select
-            className="input max-w-[180px]"
-            value={filters.employeeId}
-            onChange={(e) => setFilters({ ...filters, employeeId: e.target.value })}
-          >
-            <option value="">All Employees</option>
-            {employees.map((e) => (
-              <option key={e.id} value={e.id}>{e.name}</option>
-            ))}
-          </select>
-        )}
-        <select
-          className="input max-w-[140px]"
-          value={filters.callStatus}
-          onChange={(e) => setFilters({ ...filters, callStatus: e.target.value })}
+      <div className="list-shell">
+        <ListFilterPanel
+          title="Filter calls"
+          defaultOpen={typeof window !== 'undefined' ? window.innerWidth >= 1100 : true}
+          activeCount={activeCount}
+          onApply={load}
+          onClear={() => {
+            const empty = { search: '', employeeId: '', callStatus: '', callType: '', source: '' };
+            setFilters(empty);
+            loadWith(empty);
+          }}
         >
-          <option value="">All Status</option>
-          {['ANSWERED', 'MISSED', 'FAILED', 'BUSY'].map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          className="input max-w-[140px]"
-          value={filters.callType}
-          onChange={(e) => setFilters({ ...filters, callType: e.target.value })}
-        >
-          <option value="">All Direction</option>
-          {['INCOMING', 'OUTGOING', 'MISSED'].map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          className="input max-w-[140px]"
-          value={filters.source}
-          onChange={(e) => setFilters({ ...filters, source: e.target.value })}
-        >
-          <option value="">All Sources</option>
-          {['GOOGLE_ADS', 'META_ADS', 'MANUAL'].map((s) => (
-            <option key={s} value={s}>{SOURCE_LABELS[s]}</option>
-          ))}
-        </select>
-        <button className="btn-secondary w-full sm:w-auto" onClick={load} type="button">
-          Filter
-        </button>
-      </div>
+          <FilterGroup title="Search">
+            <FilterField label="Phone">
+              <input
+                className="input w-full"
+                placeholder="Search phone…"
+                value={filters.search}
+                onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                onKeyDown={(e) => e.key === 'Enter' && load()}
+              />
+            </FilterField>
+          </FilterGroup>
+          <FilterGroup title="Fields">
+            {isAdmin ? (
+              <FilterField label="Employee">
+                <select
+                  className="input w-full"
+                  value={filters.employeeId}
+                  onChange={(e) => setFilters({ ...filters, employeeId: e.target.value })}
+                >
+                  <option value="">All Employees</option>
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
+              </FilterField>
+            ) : null}
+            <FilterField label="Status">
+              <select
+                className="input w-full"
+                value={filters.callStatus}
+                onChange={(e) => setFilters({ ...filters, callStatus: e.target.value })}
+              >
+                <option value="">All Status</option>
+                {['ANSWERED', 'MISSED', 'FAILED', 'BUSY'].map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+            <FilterField label="Direction">
+              <select
+                className="input w-full"
+                value={filters.callType}
+                onChange={(e) => setFilters({ ...filters, callType: e.target.value })}
+              >
+                <option value="">All Direction</option>
+                {['INCOMING', 'OUTGOING', 'MISSED'].map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+            <FilterField label="Source">
+              <select
+                className="input w-full"
+                value={filters.source}
+                onChange={(e) => setFilters({ ...filters, source: e.target.value })}
+              >
+                <option value="">All Sources</option>
+                {['GOOGLE_ADS', 'META_ADS', 'MANUAL'].map((s) => (
+                  <option key={s} value={s}>
+                    {SOURCE_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+          </FilterGroup>
+        </ListFilterPanel>
 
-      {loading ? (
-        <LoadingSpinner />
-      ) : (
-        <div className="card overflow-x-auto -mx-0">
-          <table className="w-full text-sm min-w-[720px]">
-            <thead>
-              <tr className="text-left text-muted border-b">
-                <th className="pb-3 pr-4">Date/Time</th>
-                <th className="pb-3 pr-4">Customer</th>
-                <th className="pb-3 pr-4">Lead</th>
-                <th className="pb-3 pr-4">Employee</th>
-                <th className="pb-3 pr-4">Duration</th>
-                <th className="pb-3 pr-4">Direction</th>
-                <th className="pb-3 pr-4">Status</th>
-                <th className="pb-3">Recording</th>
-              </tr>
-            </thead>
-            <tbody>
-              {calls.map((c) => (
-                <tr key={c.id} className="border-b border-default">
-                  <td className="py-3 pr-4 whitespace-nowrap">{formatDate(c.callStartTime)}</td>
-                  <td className="py-3 pr-4">
-                    <div>{c.lead?.customerName || '—'}</div>
-                    <div className="text-xs text-muted">{c.customerPhone || ''}</div>
-                  </td>
-                  <td className="py-3 pr-4">
-                    {c.lead ? (
-                      <Link to={`/leads/${c.lead.id}`} className="text-primary-600 hover:underline">
-                        SNO {c.lead.leadNumber}
-                      </Link>
-                    ) : (
-                      <span className="text-subtle">Unlinked</span>
-                    )}
-                  </td>
-                  <td className="py-3 pr-4">{c.employee?.name || 'Unlinked'}</td>
-                  <td className="py-3 pr-4">{formatDuration(c.durationSeconds)}</td>
-                  <td className="py-3 pr-4">{c.callType}</td>
-                  <td className="py-3 pr-4">
-                    <span
-                      className={`badge ${
-                        c.callStatus === 'ANSWERED'
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'bg-amber-500/20 text-amber-400'
-                      }`}
-                    >
-                      {c.callStatus}
-                    </span>
-                  </td>
-                  <td className="py-3">
-                    <RecordingPlayer
-                      callId={c.id}
-                      hasRecordingKey={Boolean(c.recordingKey)}
-                      legacyUrl={c.recordingUrl}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {calls.length === 0 && <p className="text-center py-8 text-muted">No calls found</p>}
+        <div className="list-shell__main">
+          {loading ? (
+            <LoadingSpinner />
+          ) : (
+            <div className="card overflow-x-auto -mx-0">
+              <table className="w-full text-sm min-w-[720px]">
+                <thead>
+                  <tr className="text-left text-muted border-b">
+                    <th className="pb-3 pr-4">Date/Time</th>
+                    <th className="pb-3 pr-4">Customer</th>
+                    <th className="pb-3 pr-4">Lead</th>
+                    <th className="pb-3 pr-4">Employee</th>
+                    <th className="pb-3 pr-4">Duration</th>
+                    <th className="pb-3 pr-4">Direction</th>
+                    <th className="pb-3 pr-4">Status</th>
+                    <th className="pb-3">Recording</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {calls.map((c) => (
+                    <tr key={c.id} className="border-b border-default">
+                      <td className="py-3 pr-4 whitespace-nowrap">{formatDate(c.callStartTime)}</td>
+                      <td className="py-3 pr-4">
+                        <div>{c.lead?.customerName || '—'}</div>
+                        <div className="text-xs text-muted">{c.customerPhone || ''}</div>
+                      </td>
+                      <td className="py-3 pr-4">
+                        {c.lead ? (
+                          <Link
+                            to={`/leads/${c.lead.id}`}
+                            className="text-primary-600 hover:underline"
+                          >
+                            SNO {c.lead.leadNumber}
+                          </Link>
+                        ) : (
+                          <span className="text-subtle">Unlinked</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">{c.employee?.name || 'Unlinked'}</td>
+                      <td className="py-3 pr-4">{formatDuration(c.durationSeconds)}</td>
+                      <td className="py-3 pr-4">{c.callType}</td>
+                      <td className="py-3 pr-4">
+                        <span
+                          className={`badge ${
+                            c.callStatus === 'ANSWERED'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : 'bg-amber-500/20 text-amber-400'
+                          }`}
+                        >
+                          {c.callStatus}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        <RecordingPlayer
+                          callId={c.id}
+                          hasRecordingKey={Boolean(c.recordingKey)}
+                          legacyUrl={c.recordingUrl}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {calls.length === 0 && <p className="text-center py-8 text-muted">No calls found</p>}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

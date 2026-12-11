@@ -22,8 +22,7 @@ export default function AccountProfileCard() {
   const passwordPolicy = checkPassword(form.newPassword);
   const passwordsMatch = !changingPassword || form.newPassword === form.confirmPassword;
   const canSavePassword =
-    !changingPassword ||
-    (passwordPolicy.valid && passwordsMatch && form.currentPassword.trim());
+    !changingPassword || (passwordPolicy.valid && passwordsMatch && form.currentPassword.trim());
 
   const onSave = async (e) => {
     e.preventDefault();
@@ -84,7 +83,11 @@ export default function AccountProfileCard() {
       </div>
 
       {message && (
-        <div className={message.toLowerCase().includes('updated') ? 'alert-success mb-4' : 'alert-error mb-4'}>
+        <div
+          className={
+            message.toLowerCase().includes('updated') ? 'alert-success mb-4' : 'alert-error mb-4'
+          }
+        >
           {message}
         </div>
       )}
@@ -158,7 +161,8 @@ export default function AccountProfileCard() {
             </div>
           )}
           <p className="text-xs text-muted mt-2">
-            Leave blank to keep current password. New password: 6–12 characters with uppercase, number, and symbol (#, @, …).
+            Leave blank to keep current password. New password: 6–12 characters with uppercase,
+            number, and symbol (#, @, …).
           </p>
         </div>
 

@@ -1,8 +1,4 @@
-import {
-  SEAT_CAPS,
-  seatCapForTier,
-  normalizeTier,
-} from './plans.js';
+import { SEAT_CAPS, seatCapForTier, normalizeTier } from './plans.js';
 
 /** Seat count includes Super Admin + all users in the company. */
 export const PLAN_LIMITS = {

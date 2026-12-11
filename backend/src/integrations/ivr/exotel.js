@@ -1,6 +1,8 @@
 /** Normalize Exotel call webhook → CRM shape */
 export function normalizeExotel(body = {}) {
-  const direction = String(body.Direction || body.direction || 'inbound').toLowerCase().includes('out')
+  const direction = String(body.Direction || body.direction || 'inbound')
+    .toLowerCase()
+    .includes('out')
     ? 'OUTBOUND'
     : 'INBOUND';
   const from = body.From || body.from || body.CallFrom;
@@ -17,7 +19,10 @@ export function normalizeExotel(body = {}) {
     agentUsername: body.DialWhomNumber || body.AgentId || body.agentId || null,
     agentExtension: body.DialWhomNumber || null,
     direction,
-    durationSeconds: parseInt(body.ConversationDuration || body.DialCallDuration || body.Duration || 0, 10),
+    durationSeconds: parseInt(
+      body.ConversationDuration || body.DialCallDuration || body.Duration || 0,
+      10
+    ),
     status,
     recordingUrl: body.RecordingUrl || body.recordingUrl || null,
     startedAt: body.StartTime || body.startTime || null,

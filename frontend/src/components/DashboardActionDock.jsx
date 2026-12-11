@@ -47,10 +47,7 @@ export default function DashboardActionDock({ data, isAdmin, hasLeads = true, ha
             id: 'reports',
             title: 'Reports',
             desc: 'Campaigns & conversions',
-            stat:
-              data?.conversionRate != null
-                ? `${Number(data.conversionRate).toFixed(1)}%`
-                : '—',
+            stat: data?.conversionRate != null ? `${Number(data.conversionRate).toFixed(1)}%` : '—',
             statLabel: 'conversion',
             to: '/reports',
             accent: 'violet',

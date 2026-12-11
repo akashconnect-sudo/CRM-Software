@@ -2,20 +2,29 @@ import prisma from '../config/db.js';
 import { getAssignmentMethod } from './settingsService.js';
 import { createNotification, notifyOnLeadAssignment } from './notificationService.js';
 import { logActivity } from './leadActivityService.js';
+import { getAssignmentTeamId, getTeamMemberUserIds } from './teamService.js';
+import { pickFewestOpenMember } from '../utils/assignmentMath.js';
 
-async function getActiveSalesEmployees(companyId) {
+async function getActiveSalesEmployees(companyId, { userIds } = {}) {
   return prisma.user.findMany({
     where: {
       companyId,
-      role: 'SALES_EMPLOYEE',
+      role: { in: ['SALES_EMPLOYEE', 'MANAGER'] },
       status: 'ACTIVE',
+      ...(userIds?.length ? { id: { in: userIds } } : { role: 'SALES_EMPLOYEE' }),
     },
     orderBy: { createdAt: 'asc' },
   });
 }
 
 export async function assignLeadRoundRobin(leadId, companyId) {
-  const employees = await getActiveSalesEmployees(companyId);
+  const teamId = await getAssignmentTeamId(companyId);
+  let poolIds = null;
+  if (teamId) {
+    poolIds = await getTeamMemberUserIds(companyId, teamId);
+    if (!poolIds.length) return null;
+  }
+  const employees = await getActiveSalesEmployees(companyId, { userIds: poolIds || undefined });
   if (!employees.length) return null;
 
   let state = await prisma.leadAssignmentState.findUnique({ where: { companyId } });
@@ -76,7 +85,8 @@ export async function manualAssignLead(leadId, employeeId, companyId, { assigned
       status: 'ACTIVE',
     },
   });
-  if (!employee) throw Object.assign(new Error('Employee not found or inactive'), { statusCode: 404 });
+  if (!employee)
+    throw Object.assign(new Error('Employee not found or inactive'), { statusCode: 404 });
 
   const lead = await prisma.lead.update({
     where: { id: leadId, companyId },
@@ -98,4 +108,38 @@ export async function manualAssignLead(leadId, employeeId, companyId, { assigned
   });
 
   return lead;
+}
+
+const OPEN_STATUSES = ['NEW', 'ASSIGNED', 'CONTACTED', 'INTERESTED', 'FOLLOW_UP'];
+
+/** Assign many leads to whoever currently has the fewest open customers. */
+export async function assignLeadsFewestOpen({ companyId, leadIds, memberIds, assignedBy }) {
+  const ids = [...new Set((leadIds || []).filter(Boolean))];
+  const members = [...new Set((memberIds || []).filter(Boolean))];
+  if (!ids.length || !members.length) return 0;
+
+  const counts = await prisma.lead.groupBy({
+    by: ['assignedToId'],
+    where: {
+      companyId,
+      assignedToId: { in: members },
+      deletedAt: null,
+      status: { in: OPEN_STATUSES },
+    },
+    _count: true,
+  });
+  const open = new Map(members.map((id) => [id, 0]));
+  for (const row of counts) {
+    if (row.assignedToId) open.set(row.assignedToId, row._count);
+  }
+
+  let assigned = 0;
+  for (const leadId of ids) {
+    const pick = pickFewestOpenMember(members, open);
+    if (!pick) break;
+    await manualAssignLead(leadId, pick, companyId, { assignedBy });
+    open.set(pick, (open.get(pick) ?? 0) + 1);
+    assigned += 1;
+  }
+  return assigned;
 }

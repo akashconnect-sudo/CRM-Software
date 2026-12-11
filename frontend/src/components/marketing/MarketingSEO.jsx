@@ -36,7 +36,14 @@ function upsertJsonLd(id, data) {
   document.head.appendChild(script);
 }
 
-export default function MarketingSEO({ title, description, path = '/', keywords, jsonLd, noindex = false }) {
+export default function MarketingSEO({
+  title,
+  description,
+  path = '/',
+  keywords,
+  jsonLd,
+  noindex = false,
+}) {
   const canonical = `${SITE_URL}${path === '/' ? '' : path}`;
 
   useEffect(() => {
@@ -51,9 +58,11 @@ export default function MarketingSEO({ title, description, path = '/', keywords,
     upsertMeta('property', 'og:type', 'website', true);
     upsertMeta('property', 'og:site_name', SITE_NAME, true);
     upsertMeta('property', 'og:locale', 'en_IN', true);
+    upsertMeta('property', 'og:image', `${SITE_URL}/pexbit-logo.png`, true);
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
+    upsertMeta('name', 'twitter:image', `${SITE_URL}/pexbit-logo.png`);
     upsertLink('canonical', canonical);
     upsertJsonLd('marketing-jsonld', jsonLd);
   }, [title, description, path, keywords, canonical, jsonLd, noindex]);

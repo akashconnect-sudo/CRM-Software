@@ -23,25 +23,28 @@ export default function Interactions() {
     const jobs = [];
     if (hasLeads) {
       jobs.push(
-        Promise.all([
-          followUpsApi.list({ type: 'pending' }),
-          followUpsApi.list({ type: 'today' }),
-        ]).then(([pending, today]) => {
-          const map = new Map();
-          for (const row of [...(pending.data.data || []), ...(today.data.data || [])]) map.set(row.id, row);
-          if (!cancelled) setFollowUps([...map.values()]);
-        }).catch(() => {
-          if (!cancelled) setFollowUps([]);
-        })
+        Promise.all([followUpsApi.list({ type: 'pending' }), followUpsApi.list({ type: 'today' })])
+          .then(([pending, today]) => {
+            const map = new Map();
+            for (const row of [...(pending.data.data || []), ...(today.data.data || [])])
+              map.set(row.id, row);
+            if (!cancelled) setFollowUps([...map.values()]);
+          })
+          .catch(() => {
+            if (!cancelled) setFollowUps([]);
+          })
       );
     }
     if (hasIvr) {
       jobs.push(
-        callsApi.list({ limit: 50 }).then((res) => {
-          if (!cancelled) setCalls(res.data.data || []);
-        }).catch(() => {
-          if (!cancelled) setCalls([]);
-        })
+        callsApi
+          .list({ limit: 50 })
+          .then((res) => {
+            if (!cancelled) setCalls(res.data.data || []);
+          })
+          .catch(() => {
+            if (!cancelled) setCalls([]);
+          })
       );
     }
     Promise.all(jobs)
@@ -90,12 +93,19 @@ export default function Interactions() {
           ) : (
             <ul className="divide-y divide-[var(--border)]">
               {timeline.map((row) => (
-                <li key={row.id} className="py-3 flex flex-wrap items-baseline justify-between gap-2">
+                <li
+                  key={row.id}
+                  className="py-3 flex flex-wrap items-baseline justify-between gap-2"
+                >
                   <div>
                     <p className="text-sm font-medium text-main">
-                      <Link to={row.to} className="hover:underline">{row.title}</Link>
+                      <Link to={row.to} className="hover:underline">
+                        {row.title}
+                      </Link>
                     </p>
-                    <p className="text-xs text-muted mt-0.5">{row.kind} · {row.detail}</p>
+                    <p className="text-xs text-muted mt-0.5">
+                      {row.kind} · {row.detail}
+                    </p>
                   </div>
                   <span className="text-xs text-muted">{formatDate(row.at)}</span>
                 </li>

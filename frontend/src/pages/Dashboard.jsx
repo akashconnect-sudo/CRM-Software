@@ -1,150 +1,647 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  LineChart,
-  Line,
-  Legend,
-} from 'recharts';
-import { reportsApi, followUpsApi, employeesApi, authApi } from '../api';
+import { reportsApi, followUpsApi, employeesApi, leadsApi, authApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useOrgSettings } from '../context/OrgSettingsContext';
+import { useToast } from '../context/ToastContext';
 import EnterpriseAIAdvisor from '../components/EnterpriseAIAdvisor';
-import DashboardActionDock from '../components/DashboardActionDock';
-import StatCard from '../components/StatCard';
-import EmployeePerformanceChart from '../components/EmployeePerformanceChart';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { useTheme } from '../context/ThemeContext';
-import { SOURCE_LABELS, STATUS_LABELS, STATUS_CHART_COLORS } from '../utils/constants';
-import { userCanAccessLeads, userCanAccessIVR, userCanAccessAI } from '../utils/planAccess';
 import AiAdvisorChat from '../components/AiAdvisorChat';
-import { getChartTooltipProps, getChartHoverCursor } from '../utils/chartTheme';
+import AssignWaitingDialog from '../components/AssignWaitingDialog';
+import Avatar from '../components/Avatar';
+import LoadingSpinner from '../components/LoadingSpinner';
+import LeadScoreBadge from '../components/leads/LeadScoreBadge';
+import DashWidget from '../components/dashboard/DashWidget';
+import EmptyMotionAvatar from '../components/dashboard/EmptyMotionAvatar';
+import ReplyQueueCard from '../components/dashboard/ReplyQueueCard';
+import ShiftCallStack from '../components/dashboard/ShiftCallStack';
+import SourcesOriginChart from '../components/dashboard/SourcesOriginChart';
+import {
+  useDashboardLayout,
+  CORE_WIDGETS,
+  SHIFT_PANEL_IDS,
+  STAT_IDS,
+} from '../hooks/useDashboardLayout';
+import { getApiErrorMessage } from '../utils/apiError';
+import { SOURCE_LABELS, STATUS_LABELS, formatDate } from '../utils/constants';
+import { funnelStageKeys, pickBestNextCall, computeLeadScore } from '../utils/leadScore';
+import { userCanAccessLeads, userCanAccessIVR, userCanAccessAI } from '../utils/planAccess';
 
-const SOURCE_COLORS = ['#A100FF', '#3b82f6', '#10b981', '#8b5cf6'];
-const CALL_COLORS = ['#22c55e', '#ef4444', '#64748b'];
+const DASH_CACHE_PREFIX = 'crm-dash-snap-v1:';
 
-function ChartCard({ title, subtitle, action, children, className = '' }) {
-  return (
-    <div className={`dash-panel ${className}`}>
-      <div className="dash-panel__head">
-        <div>
-          <h2 className="dash-panel__title">{title}</h2>
-          {subtitle && <p className="dash-panel__sub">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <div className="dash-panel__body">{children}</div>
-    </div>
-  );
+function mutedZero(n) {
+  return !n || Number(n) === 0;
 }
 
-function PipelineBars({ rows, total, onOpen }) {
-  if (!rows.length) {
-    return <p className="dash-empty">No pipeline data yet</p>;
+function dashCacheKey(scope) {
+  return `${DASH_CACHE_PREFIX}${scope || 'local'}`;
+}
+
+function readDashCache(scope) {
+  try {
+    const raw = sessionStorage.getItem(dashCacheKey(scope));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.data || !parsed?.savedAt) return null;
+    if (Date.now() - parsed.savedAt > 5 * 60 * 1000) return null;
+    return parsed;
+  } catch {
+    return null;
   }
-  return (
-    <ul className="dash-funnel">
-      {rows.map((row) => {
-        const pct = total > 0 ? Math.round((row.value / total) * 100) : 0;
-        return (
-          <li key={row.status}>
-            <button type="button" className="dash-funnel__row" onClick={() => onOpen(row.status)}>
-              <div className="dash-funnel__meta">
-                <span>{row.name}</span>
-                <strong>
-                  {row.value}
-                  <em>{pct}%</em>
-                </strong>
-              </div>
-              <div className="dash-funnel__track" aria-hidden="true">
-                <span style={{ width: `${Math.max(pct, 3)}%`, background: row.fill }} />
-              </div>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
+}
+
+function writeDashCache(scope, snap) {
+  try {
+    sessionStorage.setItem(
+      dashCacheKey(scope),
+      JSON.stringify({ ...snap, savedAt: Date.now() })
+    );
+  } catch {
+    /* ignore */
+  }
 }
 
 export default function Dashboard() {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, isSuperAdmin, user } = useAuth();
   const org = useOrgSettings();
+  const toast = useToast();
+  const navigate = useNavigate();
   const statusLabels = org?.statusLabels || STATUS_LABELS;
-  const widgets = new Set(org?.dashboardWidgets || ['stats', 'pipeline', 'followups', 'sources', 'calls', 'performance', 'advisor']);
+  const [setupOpen, setSetupOpen] = useState(true);
+  const [alertDismissed, setAlertDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem('crm-dash-unassigned-alert') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissUnassignedAlert = () => {
+    setAlertDismissed(true);
+    try {
+      sessionStorage.setItem('crm-dash-unassigned-alert', '1');
+    } catch {
+      /* ignore */
+    }
+  };
+  const widgets = new Set(
+    org?.dashboardWidgets || [
+      'stats',
+      'pipeline',
+      'followups',
+      'sources',
+      'calls',
+      'performance',
+      'advisor',
+    ]
+  );
   const showWidget = (id) => widgets.has(id);
+
   const hasLeads = userCanAccessLeads(user);
   const hasIvr = userCanAccessIVR(user);
   const canAI = userCanAccessAI(user);
   const showEnterpriseAdvisor =
     showWidget('advisor') && isAdmin && (canAI || (user?.plan === 'ENTERPRISE' && hasLeads));
-  const navigate = useNavigate();
-  const { isDark } = useTheme();
-  const chartTick = isDark ? '#94a3b8' : '#64748b';
-  const gridStroke = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(100,116,139,0.2)';
-  const tip = getChartTooltipProps(isDark);
-  const hoverCursor = getChartHoverCursor(isDark);
-  const [data, setData] = useState(null);
-  const [followUps, setFollowUps] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
+
+  const cacheScope =
+    user?.companyId || user?.company?.id || user?.companyName || user?.id || 'local';
+  const cachedSnap = useMemo(() => readDashCache(cacheScope), [cacheScope]);
+  const [data, setData] = useState(() => cachedSnap?.data ?? null);
+  const [todayFollowUps, setTodayFollowUps] = useState(() => cachedSnap?.todayFollowUps || []);
+  const [missedFollowUps, setMissedFollowUps] = useState(() => cachedSnap?.missedFollowUps || []);
+  const [followUpStats, setFollowUpStats] = useState(() => cachedSnap?.followUpStats ?? null);
+  const [employees, setEmployees] = useState(() => cachedSnap?.employees || []);
+  const [sampleLeads, setSampleLeads] = useState(() => cachedSnap?.sampleLeads || []);
+  const [unassignedCount, setUnassignedCount] = useState(() => cachedSnap?.unassignedCount ?? 0);
+  const [dueFollowUps, setDueFollowUps] = useState(() => cachedSnap?.dueFollowUps ?? 0);
+  const [loading, setLoading] = useState(() => !cachedSnap?.data);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-
-  const load = async ({ soft = false } = {}) => {
-    if (soft) setRefreshing(true);
-    else setLoading(true);
-    setError('');
-    try {
-      const requests = [reportsApi.dashboard()];
-      if (showEnterpriseAdvisor) {
-        requests.push(followUpsApi.list(), employeesApi.list());
-      }
-      const [dashboardRes, followUpsRes, employeesRes] = await Promise.all(requests);
-      setData(dashboardRes.data.data);
-      if (showEnterpriseAdvisor) {
-        setFollowUps(followUpsRes?.data?.data || []);
-        setEmployees(employeesRes?.data?.data || []);
-      }
-    } catch {
-      setError('Could not load dashboard');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [completingId, setCompletingId] = useState(null);
+  const reloadGen = useRef(0);
+  const hasDataRef = useRef(Boolean(cachedSnap?.data));
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showEnterpriseAdvisor]);
+    hasDataRef.current = Boolean(data);
+  }, [data]);
+  const {
+    layout,
+    visibleOrder,
+    shiftOrder,
+    statsOrder,
+    draggingId,
+    titleFor,
+    renameWidget,
+    removeWidget,
+    restoreWidget,
+    resetLayout,
+    setSourceFilter,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onShiftDrop,
+    onStatDrop,
+    onDragEnd,
+  } = useDashboardLayout();
+  const dragProps = { draggingId, onDragStart, onDragOver, onDrop, onDragEnd };
 
-  // Long-term trigger: first dashboard visit → backend enqueues one-time WELCOME email.
+  const applySnap = useCallback((snap) => {
+    setData(snap.data);
+    setTodayFollowUps(snap.todayFollowUps || []);
+    setMissedFollowUps(snap.missedFollowUps || []);
+    setFollowUpStats(snap.followUpStats ?? null);
+    setEmployees(snap.employees || []);
+    setSampleLeads(snap.sampleLeads || []);
+    setUnassignedCount(snap.unassignedCount ?? 0);
+    setDueFollowUps(snap.dueFollowUps ?? 0);
+  }, []);
+
+  const employeesRef = useRef(employees);
+  employeesRef.current = employees;
+
+  const reload = useCallback(
+    async ({ soft = false } = {}) => {
+      const gen = ++reloadGen.current;
+      const keepUi = soft || hasDataRef.current;
+      if (keepUi) setRefreshing(true);
+      else setLoading(true);
+      if (!keepUi) setError('');
+      try {
+        // Soft refresh skips the slow employees list when we already have it (keeps UI snappy).
+        const needEmployees = isAdmin && !(soft && employeesRef.current?.length);
+        const jobs = [reportsApi.dashboard()];
+        if (hasLeads) {
+          jobs.push(
+            followUpsApi.list({ type: 'today' }),
+            followUpsApi.list({ type: 'missed', limit: 20 }),
+            followUpsApi.dashboard(),
+            leadsApi.list({ limit: 100, page: 1 })
+          );
+          if (isAdmin) {
+            jobs.push(leadsApi.list({ assignedToId: 'unassigned', limit: 1, page: 1 }));
+          }
+        }
+        if (needEmployees) {
+          jobs.push(employeesApi.list({ status: 'ACTIVE' }));
+        }
+
+        const results = await Promise.all(jobs);
+        if (gen !== reloadGen.current) return;
+
+        let i = 0;
+        const dashRes = results[i++];
+        const nextData = dashRes.data.data;
+
+        let nextToday = [];
+        let nextMissed = [];
+        let nextFuStats = null;
+        let nextDue = 0;
+        let nextLeads = [];
+        let nextUnassigned = 0;
+        let nextEmployees = employeesRef.current || [];
+
+        if (hasLeads) {
+          const todayRes = results[i++];
+          const missedRes = results[i++];
+          const fuDashRes = results[i++];
+          const leadsRes = results[i++];
+          nextToday = todayRes.data.data || [];
+          nextMissed = missedRes.data.data || [];
+          const fu = fuDashRes.data.data || {};
+          nextFuStats = {
+            today: fu.today ?? 0,
+            missed: fu.missed ?? 0,
+            pending: fu.pending ?? fu.upcoming ?? fu.today ?? 0,
+          };
+          nextDue = (fu.today ?? 0) + (fu.missed ?? 0);
+          nextLeads = Array.isArray(leadsRes.data.data) ? leadsRes.data.data : [];
+          if (isAdmin) {
+            const unRes = results[i++];
+            nextUnassigned = unRes.data.pagination?.total ?? 0;
+          }
+        }
+
+        if (needEmployees) {
+          const empRes = results[i++];
+          nextEmployees = empRes.data.data || [];
+        }
+
+        const snap = {
+          data: nextData,
+          todayFollowUps: nextToday,
+          missedFollowUps: nextMissed,
+          followUpStats: nextFuStats,
+          sampleLeads: nextLeads,
+          unassignedCount: nextUnassigned,
+          dueFollowUps: nextDue,
+          employees: nextEmployees,
+        };
+        applySnap(snap);
+        writeDashCache(cacheScope, snap);
+        setError('');
+      } catch {
+        if (gen !== reloadGen.current) return;
+        if (keepUi) {
+          toast.error('Refresh failed — showing last data');
+        } else {
+          setError('Could not load dashboard');
+        }
+      } finally {
+        if (gen === reloadGen.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [hasLeads, isAdmin, applySnap, cacheScope, toast]
+  );
+
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(() => {
+    reloadRef.current({ soft: hasDataRef.current });
+  }, [hasLeads, isAdmin, cacheScope]);
+
   useEffect(() => {
     if (!user?.id) return;
     authApi.triggerWelcome().catch(() => {});
   }, [user?.id]);
 
-  const intake7d = useMemo(
-    () => (data?.leadsLast7Days || []).reduce((s, d) => s + (d.count || 0), 0),
-    [data]
+  const menuFor = useCallback(
+    (id, { openPath, filters } = {}) => ({
+      onRename: (name) => {
+        renameWidget(id, name);
+        toast.success('Widget renamed');
+      },
+      onRemove: () => {
+        removeWidget(id);
+        toast.success('Removed from Home');
+      },
+      onOpen: openPath ? () => navigate(openPath) : undefined,
+      onRefresh: () => reload({ soft: true }),
+      filterOptions: filters || null,
+      filterValue: filters ? layout.sourceFilter : null,
+      onFilterChange: filters ? setSourceFilter : null,
+    }),
+    [
+      renameWidget,
+      removeWidget,
+      navigate,
+      toast,
+      reload,
+      layout.sourceFilter,
+      setSourceFilter,
+    ]
   );
+
+  const bestNext = useMemo(() => pickBestNextCall(sampleLeads), [sampleLeads]);
+
+  const openCustomers = useMemo(() => {
+    const breakdown = data?.statusBreakdown || [];
+    const closed = new Set(['CONVERTED', 'NOT_INTERESTED', 'LOST']);
+    return breakdown.reduce(
+      (sum, row) => (closed.has(row.status) ? sum : sum + (row.count || 0)),
+      0
+    );
+  }, [data]);
+
+  const funnelRows = useMemo(() => {
+    const byStatus = new Map((data?.statusBreakdown || []).map((s) => [s.status, s.count]));
+    return funnelStageKeys().map((status) => ({
+      status,
+      name: statusLabels[status] || STATUS_LABELS[status] || status,
+      value: byStatus.get(status) || 0,
+    }));
+  }, [data, statusLabels]);
+
+  const funnelTotal = useMemo(() => funnelRows.reduce((s, r) => s + r.value, 0), [funnelRows]);
+
+  const sourceBars = useMemo(() => {
+    const fromApi = (data?.sourceBreakdown || []).map((s) => ({
+      key: s.source,
+      name: SOURCE_LABELS[s.source] || s.source,
+      value: s.count,
+    }));
+    (data?.campaignBreakdown || []).forEach((c) => {
+      if (c.campaign) {
+        fromApi.push({
+          key: String(c.campaign),
+          name: String(c.campaign),
+          value: c.count,
+        });
+      }
+    });
+    return fromApi.sort((a, b) => b.value - a.value).slice(0, 8);
+  }, [data]);
+
+  const sourceFilterOptions = useMemo(() => {
+    const opts = [{ value: 'ALL', label: 'All sources' }];
+    for (const row of sourceBars) {
+      opts.push({ value: row.key || row.name, label: row.name });
+    }
+    return opts;
+  }, [sourceBars]);
+
+  const shift = useMemo(() => {
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Kolkata',
+    });
+    const hour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        hour: 'numeric',
+        hour12: false,
+        timeZone: 'Asia/Kolkata',
+      }).format(now)
+    );
+    let phase = 'Evening wrap';
+    if (hour < 12) phase = 'Morning desk';
+    else if (hour < 17) phase = 'Afternoon push';
+    else if (hour < 21) phase = 'Evening wrap';
+    else phase = 'Late floor';
+
+    const due = dueFollowUps || data?.todayFollowUps || 0;
+    const wait = unassignedCount;
+    const open = openCustomers;
+    const firstName =
+      String(user?.name || 'there')
+        .trim()
+        .split(/\s+/)[0] || 'there';
+
+    if (!hasLeads) {
+      return {
+        time,
+        phase,
+        kicker: 'Shift focus',
+        title: `${firstName}, your call desk is live`,
+        copy: 'Connected and missed calls land here as soon as Calling is linked.',
+        cta: { label: 'Open call logs', to: '/calls', onClick: null },
+        ticks: [
+          { label: 'Connected', value: data?.answeredCalls || 0 },
+          { label: 'Missed', value: data?.missedCalls || 0 },
+          { label: 'Total', value: data?.totalCalls || 0 },
+        ],
+      };
+    }
+
+    if (!(data?.totalLeads > 0)) {
+      return {
+        time,
+        phase,
+        kicker: 'Shift focus',
+        title: `${firstName}, this rail fills when customers arrive`,
+        copy: 'Not a checklist — one live move for this hour. Bring people in and the next call writes itself here.',
+        cta: isAdmin
+          ? { label: 'Bring customers in', to: '/add-import', onClick: null }
+          : { label: 'Open customers', to: '/leads', onClick: null },
+        ticks: [
+          { label: 'Due', value: due },
+          { label: 'Waiting', value: wait },
+          { label: 'Open', value: open },
+        ],
+      };
+    }
+
+    if (isAdmin && wait > 0) {
+      return {
+        time,
+        phase,
+        kicker: 'Shift focus',
+        title: `${wait} waiting without an owner`,
+        copy: 'Assign them now — unowned leads go cold fastest in this window.',
+        cta: { label: 'Assign now', to: null, onClick: 'assign' },
+        ticks: [
+          { label: 'Due', value: due },
+          { label: 'Waiting', value: wait },
+          { label: 'Open', value: open },
+        ],
+      };
+    }
+
+    if (due > 0) {
+      return {
+        time,
+        phase,
+        kicker: 'Shift focus',
+        title: `${due} follow-up${due === 1 ? '' : 's'} still open`,
+        copy: 'Clear today and overdue first. One Done tap keeps the floor honest.',
+        cta: { label: 'Open follow-ups', to: '/follow-ups', onClick: null },
+        ticks: [
+          { label: 'Due', value: due },
+          { label: 'Waiting', value: wait },
+          { label: 'Open', value: open },
+        ],
+      };
+    }
+
+    if (bestNext) {
+      return {
+        time,
+        phase,
+        kicker: 'Shift focus',
+        title: `Best next call: ${bestNext.customerName}`,
+        copy: 'Highest buy-likelihood on your open list right now.',
+        cta: { label: 'Open customer', to: `/leads/${bestNext.id}`, onClick: null },
+        ticks: [
+          { label: 'Due', value: due },
+          { label: 'Waiting', value: wait },
+          { label: 'Open', value: open },
+        ],
+      };
+    }
+
+    return {
+      time,
+      phase,
+      kicker: 'Shift focus',
+      title: `${firstName}, the floor is clear`,
+      copy: 'No overdue follow-ups and no one waiting. Use the quiet to import or rechurn.',
+      cta: isAdmin
+        ? { label: 'Add customers', to: '/add-import', onClick: null }
+        : { label: 'Open customers', to: '/leads', onClick: null },
+      ticks: [
+        { label: 'Due', value: due },
+        { label: 'Waiting', value: wait },
+        { label: 'Open', value: open },
+      ],
+    };
+  }, [data, dueFollowUps, unassignedCount, openCustomers, user?.name, hasLeads, isAdmin, bestNext]);
+
+  const recentActivity = useMemo(() => {
+    return [...(sampleLeads || [])]
+      .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
+      .slice(0, 5);
+  }, [sampleLeads]);
+
+  const setupItems = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const teamCount = (employees || []).filter((e) => e.status === 'ACTIVE').length;
+    const hasLogo = Boolean(org?.logoUrl);
+    const items = [
+      {
+        id: 'team',
+        label: 'Invite your team',
+        done: teamCount > 1,
+        action: { to: '/employees', label: teamCount > 1 ? 'Manage team' : 'Invite now' },
+      },
+      {
+        id: 'logo',
+        label: 'Add brand logo',
+        done: hasLogo,
+        action: {
+          to: '/settings#settings-branding',
+          label: hasLogo ? 'Change logo' : 'Upload logo',
+        },
+      },
+      {
+        id: 'ivr',
+        label: 'Connect calling (IVR)',
+        done: hasIvr && Boolean(user?.ivrConnected || user?.hasIvr || org?.settings?.ivrConnected),
+        action: { to: '/settings#settings-calling', label: 'Configure' },
+      },
+      {
+        id: 'import',
+        label: 'Import customers',
+        done: (data?.totalLeads || 0) > 0,
+        action: {
+          to: '/add-import',
+          label: (data?.totalLeads || 0) > 0 ? 'Add more' : 'Import now',
+        },
+      },
+    ];
+    return items.filter((item) => !item.done);
+  }, [
+    isSuperAdmin,
+    employees,
+    org?.logoUrl,
+    org?.settings?.ivrConnected,
+    hasIvr,
+    user?.ivrConnected,
+    user?.hasIvr,
+    data?.totalLeads,
+  ]);
+
+  const exploreLinks = useMemo(
+    () =>
+      [
+        isAdmin && hasLeads
+          ? {
+              id: 'import',
+              title: 'Import your data',
+              copy: 'Bring customers in from a CSV or add them one by one.',
+              to: '/add-import',
+              cta: 'Import',
+            }
+          : null,
+        isAdmin
+          ? {
+              id: 'team',
+              title: 'Build your team',
+              copy: 'Add sales seats and keep ownership clear.',
+              to: '/employees',
+              cta: 'Open team',
+            }
+          : null,
+        {
+          id: 'help',
+          title: 'Need a hand?',
+          copy: 'Shortcuts, modules, and how each desk area works.',
+          to: '/help',
+          cta: 'Explore',
+        },
+      ].filter(Boolean),
+    [isAdmin, hasLeads]
+  );
+
+  const markDone = async (id) => {
+    setCompletingId(id);
+    try {
+      await followUpsApi.complete(id);
+      toast.success('Follow-up done');
+      setTodayFollowUps((prev) => prev.filter((f) => f.id !== id));
+      setDueFollowUps((n) => Math.max(0, n - 1));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Could not complete follow-up'));
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
+  const orderedShift = useMemo(() => {
+    const allowed = hasLeads ? SHIFT_PANEL_IDS : SHIFT_PANEL_IDS.filter((id) => id !== 'stack');
+    return (shiftOrder || SHIFT_PANEL_IDS).filter((id) => allowed.includes(id));
+  }, [shiftOrder, hasLeads]);
+
+  const stats = useMemo(() => {
+    if (!data) return [];
+    const widgetSet = new Set(
+      org?.dashboardWidgets || [
+        'stats',
+        'pipeline',
+        'followups',
+        'sources',
+        'calls',
+        'performance',
+        'advisor',
+      ]
+    );
+    const show = (id) => widgetSet.has(id);
+    return [
+      {
+        key: 'due',
+        label: 'Follow-ups due',
+        value: dueFollowUps || data.todayFollowUps || 0,
+        hint: 'Today and overdue',
+        to: '/follow-ups',
+        show: hasLeads && (show('stats') || show('followups')),
+      },
+      {
+        key: 'wait',
+        label: 'Waiting for an owner',
+        value: unassignedCount,
+        hint: 'Need an assignee',
+        to: '/allocations',
+        show: hasLeads && isAdmin && show('stats'),
+      },
+      {
+        key: 'open',
+        label: 'Open customers',
+        value: openCustomers,
+        hint: 'Still in the funnel',
+        to: '/leads',
+        show: hasLeads && show('stats'),
+      },
+      {
+        key: 'converted',
+        label: 'Converted',
+        value: data.convertedLeads ?? 0,
+        hint: data.conversionRate != null ? `${data.conversionRate}% of pipeline` : 'Closed won',
+        to: '/leads?status=CONVERTED',
+        show: hasLeads && show('stats'),
+      },
+    ].filter((s) => s.show);
+  }, [data, dueFollowUps, unassignedCount, openCustomers, hasLeads, isAdmin, org?.dashboardWidgets]);
+
+  const orderedStats = useMemo(() => {
+    const byKey = new Map(stats.map((s) => [s.key, s]));
+    const ordered = [];
+    for (const id of statsOrder || STAT_IDS) {
+      const row = byKey.get(id);
+      if (row) ordered.push(row);
+    }
+    for (const row of stats) {
+      if (!ordered.some((s) => s.key === row.key)) ordered.push(row);
+    }
+    return ordered;
+  }, [stats, statsOrder]);
 
   if (loading) return <LoadingSpinner className="min-h-[50vh]" />;
   if (error) {
     return (
-      <div className="page-enter dash">
+      <div className="page-enter dash-v2">
         <div className="alert-error">{error}</div>
-        <button type="button" className="btn-secondary mt-4" onClick={() => load()}>
+        <button type="button" className="btn-secondary mt-4" onClick={() => reload()}>
           Retry
         </button>
       </div>
@@ -152,408 +649,718 @@ export default function Dashboard() {
   }
   if (!data) return null;
 
-  const sourceData = (data.sourceBreakdown || []).map((s) => ({
-    name: SOURCE_LABELS[s.source] || s.source,
-    value: s.count,
-    source: s.source,
-  }));
-
-  const statusData = (data.statusBreakdown || [])
-    .map((s) => ({
-      name: statusLabels[s.status] || s.status,
-      value: s.count,
-      status: s.status,
-      fill: STATUS_CHART_COLORS[s.status] || '#64748b',
-    }))
-    .filter((s) => s.value > 0)
-    .sort((a, b) => b.value - a.value);
-
-  const statusTotal = statusData.reduce((s, r) => s + r.value, 0);
-  const trendData = data.leadsLast7Days || [];
-  const callData = (data.callBreakdown || []).filter((c) => c.value > 0);
   const answered = data.answeredCalls ?? 0;
   const missed = data.missedCalls ?? 0;
   const totalCalls = data.totalCalls ?? answered + missed;
-  const connectRate = totalCalls > 0 ? Math.round((answered / totalCalls) * 100) : 0;
+  const hasCustomers = (data.totalLeads || 0) > 0;
 
-  const primaryStats = hasLeads
-    ? isAdmin
-      ? [
-          { title: 'Total leads', value: data.totalLeads, color: 'gold', to: '/leads', hint: 'Open pipeline' },
-          { title: 'New', value: data.newLeads, color: 'slate', to: '/leads?status=NEW' },
-          { title: 'Converted', value: data.convertedLeads, color: 'green', to: '/leads?status=CONVERTED' },
-          { title: 'Conversion', value: `${data.conversionRate}%`, color: 'green', to: '/reports?tab=conversions' },
-        ]
-      : [
-          { title: 'My leads', value: data.myAssignedLeads ?? data.totalLeads, color: 'gold', to: '/leads' },
-          { title: 'New', value: data.newLeads, color: 'slate', to: '/leads?status=NEW' },
-          { title: 'Converted', value: data.convertedLeads, color: 'green', to: '/leads?status=CONVERTED' },
-          { title: 'Pending', value: data.myPendingLeads, color: 'amber', to: '/leads?status=ASSIGNED' },
-        ]
-    : [
-        { title: 'Total calls', value: totalCalls, color: 'gold', to: '/calls', hint: 'Call history' },
-        { title: 'Connected', value: answered, color: 'green', to: '/calls?callStatus=ANSWERED' },
-        { title: 'Missed', value: missed, color: 'red', to: '/calls?callStatus=MISSED' },
-        { title: 'Connect rate', value: `${connectRate}%`, color: 'green', to: '/calls' },
-      ];
+  const showFollowupsPanel = hasLeads && (showWidget('followups') || showWidget('stats'));
 
-  const openActions = [
-    ...(hasLeads
-      ? [
-          {
-            id: 'followups',
-            label: 'Follow-ups due',
-            value: data.todayFollowUps ?? 0,
-            hint: 'Today',
-            to: '/follow-ups?type=today',
-            tone: 'amber',
-          },
-          {
-            id: 'new',
-            label: 'New leads',
-            value: data.newLeads ?? 0,
-            hint: 'Needs owners',
-            to: '/leads?status=NEW',
-            tone: 'blue',
-          },
-        ]
-      : []),
-    ...(hasIvr && isAdmin
-      ? [
-          {
-            id: 'missed',
-            label: 'Missed calls',
-            value: missed,
-            hint: 'Call Bridge',
-            to: '/calls?callStatus=MISSED',
-            tone: 'rose',
-          },
-          ...(!hasLeads
-            ? [
-                {
-                  id: 'answered',
-                  label: 'Connected calls',
-                  value: answered,
-                  hint: 'Answered',
-                  to: '/calls?callStatus=ANSWERED',
-                  tone: 'green',
-                },
-                {
-                  id: 'settings-ivr',
-                  label: 'IVR setup',
-                  value: '→',
-                  hint: 'Connect provider',
-                  to: '/settings',
-                  tone: 'blue',
-                },
-              ]
-            : []),
-        ]
-      : []),
-    ...(!hasLeads && !hasIvr
-      ? [
-          {
-            id: 'settings',
-            label: 'Settings',
-            value: '→',
-            hint: 'Choose modules',
-            to: '/settings',
-            tone: 'blue',
-          },
-        ]
-      : []),
-  ];
-
-  const moduleLabel = hasLeads && hasIvr ? 'Leads + IVR' : hasIvr ? 'IVR calling' : 'Lead pipeline';
+  const firstName = user?.name?.split(/\s+/)[0] || 'there';
+  const todayLeads = (sampleLeads || []).slice(0, 8);
 
   return (
-    <div className="page-enter dash">
-      <header className="dash-top">
-        <div className="dash-top__copy">
-          <p className="dash-top__eyebrow">{user?.companyName || 'Workspace'}</p>
-          <h1>Dashboard</h1>
-          <p className="dash-top__sub">
-            {hasLeads && hasIvr
-              ? isAdmin
-                ? 'Leads, calls, and follow-ups for your floor — live overview.'
-                : 'Your assigned pipeline and today’s follow-ups.'
-              : hasIvr
-                ? 'IVR call desk — manage calls, recordings, and connection status.'
-                : isAdmin
-                  ? 'Lead pipeline and follow-ups for your floor.'
-                  : 'Your assigned leads and today’s follow-ups.'}
-          </p>
-          <p className="dash-top__modules">Active: {moduleLabel}</p>
+    <div
+      className={`page-enter dash-v2${refreshing ? ' is-refreshing' : ''}`}
+      aria-busy={refreshing ? 'true' : undefined}
+    >
+      <section className="dash-v2__welcome" aria-label="Welcome">
+        <div className="dash-v2__welcome-left">
+          <span className="dash-v2__welcome-mark" aria-hidden="true" />
+          <div>
+            <p className="dash-v2__hello">Welcome {firstName}</p>
+            <h1 className="dash-v2__title">Home</h1>
+          </div>
         </div>
-        <div className="dash-top__tools">
-          <span className="dash-chip dash-chip--on">Live</span>
-          <span className="dash-chip">Last 7 days</span>
+        <div className="dash-v2__tools">
           <button
             type="button"
             className="dash-refresh"
-            onClick={() => load({ soft: true })}
+            onClick={() => reload({ soft: true })}
             disabled={refreshing}
-            aria-label="Refresh dashboard"
+            aria-label="Refresh"
             title="Refresh"
           >
             {refreshing ? '…' : '↻'}
           </button>
-          <Link
-            to={hasLeads ? '/leads' : '/calls'}
-            className="btn-primary text-sm px-3 py-2 no-underline"
-          >
-            {hasLeads ? 'Open leads' : 'Open calls'}
-          </Link>
+          {hasLeads && isAdmin ? (
+            <Link to="/add-import" className="btn-primary text-sm no-underline font-bold">
+              Add customers
+            </Link>
+          ) : null}
         </div>
-      </header>
+      </section>
 
-      {openActions.length > 0 && (
-      <section className="dash-actions" aria-label="Open work">
-        <div className="dash-actions__head">
-          <h2>Open work</h2>
-          <p>What needs attention right now</p>
-        </div>
-        <div className="dash-actions__grid">
-          {openActions.map((item) => (
+      {isAdmin && hasLeads && unassignedCount > 0 && !alertDismissed ? (
+        <div className="dash-v2__alert" role="status">
+          <div className="dash-v2__alert-main">
+            <p>
+              <strong>{unassignedCount}</strong> new lead{unassignedCount === 1 ? '' : 's'} have no
+              owner yet. Fast replies win deals.
+            </p>
             <button
-              key={item.id}
               type="button"
-              className={`dash-action dash-action--${item.tone}`}
-              onClick={() => navigate(item.to)}
+              className="btn-primary text-sm font-bold"
+              onClick={() => setAssignOpen(true)}
             >
-              <span className="dash-action__value">{item.value}</span>
-              <span className="dash-action__label">{item.label}</span>
-              <span className="dash-action__hint">{item.hint}</span>
+              Assign now
             </button>
-          ))}
-        </div>
-      </section>
-      )}
-
-      {showWidget('stats') && (
-      <section className="dash-kpi" aria-label="Key metrics">
-        {primaryStats.map((card) => (
-          <StatCard key={card.title} {...card} />
-        ))}
-      </section>
-      )}
-
-      <section className="dash-grid">
-        {showWidget('calls') && isAdmin && hasIvr && (
-          <ChartCard
-            title="Call desk"
-            subtitle={hasLeads ? 'Outbound outcomes on the lead timeline' : 'IVR call outcomes for your workspace'}
-            action={
-              <button type="button" className="dash-link" onClick={() => navigate('/calls')}>
-                Call history →
-              </button>
-            }
+          </div>
+          <button
+            type="button"
+            className="dash-v2__alert-close"
+            onClick={dismissUnassignedAlert}
+            aria-label="Dismiss alert"
+            title="Dismiss"
           >
-            <div className="dash-call">
-              <div className="dash-call__stat dash-call__stat--ok">
-                <span>Connected</span>
-                <strong>{answered}</strong>
-                <small>{connectRate}%</small>
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      <div className="dash-v2__shell">
+        <div className="dash-v2__main">
+          <section className="dash-v2__shift" aria-label="Shift focus">
+            {orderedShift.map((panelId) => {
+              const dragging = draggingId === panelId;
+              const panelProps = {
+                key: panelId,
+                className: `dash-v2__shift-panel dash-v2__shift-panel--${panelId}${
+                  dragging ? ' is-dragging' : ''
+                }`,
+                onDragOver,
+                onDrop: (e) => onShiftDrop(e, panelId),
+                'data-shift-id': panelId,
+              };
+
+              if (panelId === 'clock') {
+                return (
+                  <div {...panelProps}>
+                    <button
+                      type="button"
+                      className="dash-tile-handle"
+                      title="Drag to rearrange"
+                      aria-label="Move clock"
+                      draggable
+                      onDragStart={(e) => onDragStart(e, panelId)}
+                      onDragEnd={onDragEnd}
+                    >
+                      ⠿
+                    </button>
+                    <div className="dash-v2__shift-clock">
+                      <p className="dash-v2__shift-time">{shift.time}</p>
+                      <p className="dash-v2__shift-phase">{shift.phase}</p>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (panelId === 'focus') {
+                return (
+                  <div {...panelProps}>
+                    <button
+                      type="button"
+                      className="dash-tile-handle"
+                      title="Drag to rearrange"
+                      aria-label="Move shift focus"
+                      draggable
+                      onDragStart={(e) => onDragStart(e, panelId)}
+                      onDragEnd={onDragEnd}
+                    >
+                      ⠿
+                    </button>
+                    <div className="dash-v2__shift-body">
+                      <p className="dash-v2__shift-kicker">{shift.kicker}</p>
+                      <h2 className="dash-v2__shift-title">{shift.title}</h2>
+                      <p className="dash-v2__shift-copy">{shift.copy}</p>
+                      <div className="dash-v2__shift-row">
+                        {shift.cta.onClick === 'assign' ? (
+                          <button
+                            type="button"
+                            className="btn-primary text-sm font-bold"
+                            onClick={() => setAssignOpen(true)}
+                          >
+                            {shift.cta.label}
+                          </button>
+                        ) : (
+                          <Link
+                            to={shift.cta.to}
+                            className="btn-primary text-sm no-underline font-bold"
+                          >
+                            {shift.cta.label}
+                          </Link>
+                        )}
+                      </div>
+                      <div className="dash-v2__ticks">
+                        {shift.ticks.map((tick) => (
+                          <div key={tick.label} className="dash-v2__tick">
+                            <p className="dash-v2__tick-label">{tick.label}</p>
+                            <p className="dash-v2__tick-value">{tick.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div {...panelProps}>
+                  <ShiftCallStack
+                    leads={sampleLeads}
+                    statusLabels={statusLabels}
+                    storageScope={cacheScope}
+                    onPanelDragStart={(e) => onDragStart(e, panelId)}
+                    onPanelDragEnd={onDragEnd}
+                  />
+                </div>
+              );
+            })}
+          </section>
+
+          {orderedStats.length > 0 ? (
+            <section className="dash-v2__stats" aria-label="Key numbers">
+              {orderedStats.map((s) => (
+                <div
+                  key={s.key}
+                  className={`dash-v2__stat-wrap${draggingId === s.key ? ' is-dragging' : ''}`}
+                  onDragOver={onDragOver}
+                  onDrop={(e) => onStatDrop(e, s.key)}
+                >
+                  <button
+                    type="button"
+                    className="dash-tile-handle dash-tile-handle--stat"
+                    title="Drag to rearrange"
+                    aria-label={`Move ${s.label}`}
+                    draggable
+                    onDragStart={(e) => onDragStart(e, s.key)}
+                    onDragEnd={onDragEnd}
+                  >
+                    ⠿
+                  </button>
+                  <Link
+                    to={s.to}
+                    className={`dash-v2__stat ${mutedZero(s.value) ? 'is-muted' : ''} no-underline`}
+                  >
+                    <p className="dash-v2__stat-label">{s.label}</p>
+                    <p className="dash-v2__stat-value">{s.value}</p>
+                    <p className="dash-v2__stat-hint">{s.hint}</p>
+                  </Link>
+                </div>
+              ))}
+            </section>
+          ) : null}
+
+          {hasLeads ? (
+            <section className="dash-v2__board" aria-label="Home widgets">
+              <div className="dash-v2__board-hint-row">
+                <p className="dash-v2__board-hint">
+                  Use ⠿ to rearrange shift, stats &amp; cards · ⋯ for more options
+                </p>
+                {layout.hidden.length > 0 ? (
+                  <div className="dash-v2__restore">
+                    {layout.hidden.map((hid) => {
+                      const meta = CORE_WIDGETS.find((w) => w.id === hid);
+                      return (
+                        <button
+                          key={hid}
+                          type="button"
+                          className="dash-link"
+                          onClick={() => {
+                            restoreWidget(hid);
+                            toast.success('Widget restored');
+                          }}
+                        >
+                          Restore {meta?.defaultTitle || hid}
+                        </button>
+                      );
+                    })}
+                    <button type="button" className="dash-link" onClick={resetLayout}>
+                      Reset layout
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="dash-link" onClick={resetLayout}>
+                    Reset layout
+                  </button>
+                )}
               </div>
-              <div className="dash-call__stat dash-call__stat--miss">
-                <span>Missed</span>
-                <strong>{missed}</strong>
-                <small>{totalCalls ? 100 - connectRate : 0}%</small>
-              </div>
-              <div className="dash-call__stat">
-                <span>Total calls</span>
-                <strong>{totalCalls}</strong>
-                <small>all time in view</small>
-              </div>
+              {visibleOrder.map((widgetId) => {
+                if (String(widgetId).startsWith('pin:')) {
+                  const pin = layout.pins.find((p) => p.id === widgetId);
+                  if (!pin) return null;
+                  const pinTitle = titleFor(widgetId, pin.title);
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={pinTitle}
+                      menuProps={menuFor(widgetId, { openPath: pin.path })}
+                      {...dragProps}
+                    >
+                      <div className="dash-pin-card">
+                        <p className="dash-pin-card__copy">
+                          Shortcut from the sidebar — open this service on Home.
+                        </p>
+                        <Link to={pin.path} className="btn-primary text-sm no-underline inline-flex">
+                          Open {pin.title}
+                        </Link>
+                      </div>
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'followups' && showFollowupsPanel) {
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, "Today's follow-ups")}
+                      className="dash-v2__table-card"
+                      action={
+                        <Link to="/follow-ups?type=today" className="dash-link no-underline">
+                          See all
+                        </Link>
+                      }
+                      menuProps={menuFor(widgetId, { openPath: '/follow-ups?type=today' })}
+                      {...dragProps}
+                    >
+                      {todayFollowUps.length === 0 ? (
+                        <EmptyMotionAvatar
+                          label="No follow-ups due today"
+                          hint="Scheduled follow-ups walk in here"
+                        />
+                      ) : (
+                        <>
+                          <div className="dash-v2__mini-table" role="table">
+                            <div className="dash-v2__mini-head" role="row">
+                              <span role="columnheader">Customer</span>
+                              <span role="columnheader">Due</span>
+                              <span role="columnheader">Action</span>
+                            </div>
+                            {todayFollowUps.slice(0, 6).map((f) => (
+                              <div key={f.id} className="dash-v2__mini-row" role="row">
+                                <span role="cell" className="truncate font-medium text-main">
+                                  {f.lead?.customerName || 'Customer'}
+                                </span>
+                                <span role="cell" className="text-muted text-xs whitespace-nowrap">
+                                  {formatDate(f.scheduledAt)}
+                                </span>
+                                <span role="cell" className="dash-v2__mini-actions">
+                                  <Link
+                                    to={`/leads/${f.leadId || f.lead?.id}`}
+                                    className="btn-secondary text-xs no-underline"
+                                  >
+                                    Open
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    className="btn-primary text-xs"
+                                    disabled={completingId === f.id}
+                                    onClick={() => markDone(f.id)}
+                                  >
+                                    Done
+                                  </button>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="dash-v2__record-count">
+                            Total records {todayFollowUps.length}
+                          </p>
+                        </>
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'customers' && hasLeads) {
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, 'My customers')}
+                      className="dash-v2__table-card"
+                      action={
+                        <Link to="/leads" className="dash-link no-underline">
+                          See all
+                        </Link>
+                      }
+                      menuProps={menuFor(widgetId, { openPath: '/leads' })}
+                      {...dragProps}
+                    >
+                      {todayLeads.length === 0 ? (
+                        <EmptyMotionAvatar
+                          label="No customers yet"
+                          hint="Add or import leads to fill this card"
+                        />
+                      ) : (
+                        <>
+                          <div className="dash-v2__mini-table" role="table">
+                            <div className="dash-v2__mini-head" role="row">
+                              <span role="columnheader">Name</span>
+                              <span role="columnheader">Status</span>
+                              <span role="columnheader">Score</span>
+                            </div>
+                            {todayLeads.map((lead) => {
+                              const scored = computeLeadScore(lead);
+                              return (
+                                <Link
+                                  key={lead.id}
+                                  to={`/leads/${lead.id}`}
+                                  className="dash-v2__mini-row no-underline"
+                                  role="row"
+                                >
+                                  <span role="cell" className="truncate font-medium text-main">
+                                    {lead.customerName}
+                                  </span>
+                                  <span role="cell" className="text-muted text-xs">
+                                    {statusLabels[lead.status] || lead.status}
+                                  </span>
+                                  <span role="cell" className="text-xs text-muted">
+                                    {scored.label}
+                                  </span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                          <p className="dash-v2__record-count">Total records {todayLeads.length}</p>
+                        </>
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'funnel' && hasLeads && showWidget('pipeline')) {
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, 'Sales funnel')}
+                      action={
+                        funnelTotal > 0 ? (
+                          <span className="dash-v2__badge">{funnelTotal} in funnel</span>
+                        ) : null
+                      }
+                      menuProps={menuFor(widgetId, { openPath: '/leads' })}
+                      {...dragProps}
+                    >
+                      {!hasCustomers || funnelTotal === 0 ? (
+                        <EmptyMotionAvatar
+                          label="Funnel is empty"
+                          hint="Stage counts appear with your first leads"
+                        />
+                      ) : (
+                        <ul className="dash-v2__funnel">
+                          {funnelRows.map((row) => {
+                            const pct =
+                              funnelTotal > 0 ? Math.round((row.value / funnelTotal) * 100) : 0;
+                            return (
+                              <li key={row.status}>
+                                <button
+                                  type="button"
+                                  className="dash-v2__funnel-hit"
+                                  onClick={() =>
+                                    navigate(`/leads?status=${encodeURIComponent(row.status)}`)
+                                  }
+                                >
+                                  <div className="dash-v2__funnel-meta">
+                                    <span>{row.name}</span>
+                                    <strong>
+                                      {row.value}
+                                      <em>{pct}%</em>
+                                    </strong>
+                                  </div>
+                                  <div className="dash-v2__funnel-track">
+                                    <span
+                                      style={{ width: `${Math.max(pct, row.value ? 4 : 0)}%` }}
+                                    />
+                                  </div>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'leaderboard' && showWidget('performance') && isAdmin) {
+                  const team = data.employeePerformance || [];
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, 'Team leaderboard')}
+                      menuProps={menuFor(widgetId, { openPath: '/employees' })}
+                      {...dragProps}
+                    >
+                      {team.length === 0 ? (
+                        <EmptyMotionAvatar
+                          label="No teammates yet"
+                          hint="Invite your team to see calls and conversions"
+                        />
+                      ) : (
+                        <ul className="dash-v2__list">
+                          {team.slice(0, 6).map((emp) => {
+                            const full = employees.find((e) => e.id === emp.id);
+                            return (
+                              <li key={emp.id}>
+                                <button
+                                  type="button"
+                                  className="dash-v2__list-hit"
+                                  onClick={() => navigate(`/employees/${emp.id}/performance`)}
+                                >
+                                  <Avatar
+                                    id={emp.id}
+                                    name={emp.name}
+                                    gender={full?.gender}
+                                    size="sm"
+                                  />
+                                  <div className="min-w-0 flex-1 text-left">
+                                    <p className="font-medium text-main truncate">{emp.name}</p>
+                                    <p className="text-xs text-muted">
+                                      {(full?.role || '').replace(/_/g, ' ') || 'Teammate'}
+                                    </p>
+                                  </div>
+                                  <div className="text-right text-xs text-muted shrink-0">
+                                    <div>{emp.calls ?? 0} calls</div>
+                                    <div>{emp.leads ?? 0} leads</div>
+                                  </div>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'sources' && hasLeads && showWidget('sources')) {
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, 'Where customers come from')}
+                      menuProps={menuFor(widgetId, {
+                        openPath: '/leads',
+                        filters: sourceFilterOptions,
+                      })}
+                      {...dragProps}
+                    >
+                      {sourceBars.length === 0 ? (
+                        <EmptyMotionAvatar
+                          label="No sources yet"
+                          hint="Charts appear after your first customers"
+                        />
+                      ) : (
+                        <SourcesOriginChart
+                          rows={sourceBars}
+                          filter={layout.sourceFilter || 'ALL'}
+                        />
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                if (widgetId === 'activity' && hasLeads) {
+                  return (
+                    <DashWidget
+                      key={widgetId}
+                      id={widgetId}
+                      title={titleFor(widgetId, 'Recent activity')}
+                      menuProps={menuFor(widgetId, { openPath: '/leads' })}
+                      {...dragProps}
+                    >
+                      {recentActivity.length === 0 ? (
+                        <EmptyMotionAvatar
+                          label="Quiet for now"
+                          hint="Activity appears as you work leads"
+                        />
+                      ) : (
+                        <ul className="dash-v2__list">
+                          {recentActivity.map((lead) => {
+                            const scored = computeLeadScore(lead);
+                            return (
+                              <li key={lead.id}>
+                                <div className="min-w-0 flex-1">
+                                  <Link
+                                    to={`/leads/${lead.id}`}
+                                    className="font-medium text-main truncate hover:underline"
+                                  >
+                                    {lead.customerName}
+                                  </Link>
+                                  <p className="text-xs text-muted">
+                                    {statusLabels[lead.status] || lead.status}
+                                    {' · '}
+                                    {formatDate(lead.updatedAt || lead.createdAt)}
+                                  </p>
+                                </div>
+                                <span className="text-xs text-muted shrink-0">{scored.label}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </DashWidget>
+                  );
+                }
+
+                return null;
+              })}
+            </section>
+          ) : null}
+
+          {showEnterpriseAdvisor && hasCustomers ? (
+            <EnterpriseAIAdvisor
+              data={data}
+              followUps={todayFollowUps}
+              followUpStats={followUpStats}
+              missedFollowUps={missedFollowUps}
+              employees={employees}
+              statusLabels={statusLabels}
+              replyLeads={sampleLeads}
+              unassignedCount={unassignedCount}
+            />
+          ) : null}
+          {isAdmin && canAI && hasCustomers ? <AiAdvisorChat /> : null}
+        </div>
+
+        <aside className="dash-v2__aside" aria-label="Workspace shortcuts">
+          {setupItems.length > 0 ? (
+            <div className="dash-v2__card dash-v2__setup">
+              <button
+                type="button"
+                className="dash-v2__setup-toggle"
+                aria-expanded={setupOpen}
+                onClick={() => setSetupOpen((v) => !v)}
+              >
+                <span>Set up your workspace</span>
+                <span aria-hidden="true">{setupOpen ? '▾' : '▸'}</span>
+              </button>
+              {setupOpen ? (
+                <ul className="dash-v2__setup-list">
+                  {setupItems.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.label}</span>
+                      <Link to={item.action.to} className="dash-link no-underline">
+                        {item.action.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            {callData.length > 0 && (
-              <div className="dashboard-chart-h dashboard-chart-h--pie mt-4">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={callData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%">
-                      {callData.map((_, i) => (
-                        <Cell key={i} fill={CALL_COLORS[i % CALL_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={tip.contentStyle} labelStyle={tip.labelStyle} itemStyle={tip.itemStyle} wrapperStyle={tip.wrapperStyle} cursor={hoverCursor} />
-                  </PieChart>
-                </ResponsiveContainer>
+          ) : null}
+
+          <ReplyQueueCard leads={sampleLeads} unassignedCount={unassignedCount} />
+
+          <div className="dash-v2__card">
+            <div className="dash-v2__card-head">
+              <h2>Best next call</h2>
+            </div>
+            {!bestNext ? (
+              <EmptyMotionAvatar
+                label="No next call yet"
+                hint="Ranked customers appear when you add leads"
+              />
+            ) : (
+              <div className="dash-v2__best">
+                <LeadScoreBadge lead={bestNext} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-main truncate">{bestNext.customerName}</p>
+                  <p className="text-xs text-muted mt-0.5">
+                    {statusLabels[bestNext.status] || bestNext.status}
+                  </p>
+                </div>
+                <Link
+                  to={`/leads/${bestNext.id}`}
+                  className="btn-primary text-xs no-underline shrink-0"
+                >
+                  Open
+                </Link>
               </div>
             )}
-          </ChartCard>
-        )}
-
-        {showWidget('pipeline') && hasLeads && (
-        <ChartCard
-          title="Pipeline"
-          subtitle={`${statusTotal} leads in stages`}
-          className={isAdmin && hasIvr ? '' : 'dash-panel--span'}
-          action={
-            <button type="button" className="dash-link" onClick={() => navigate('/leads')}>
-              Lead list →
-            </button>
-          }
-        >
-          <PipelineBars
-            rows={statusData}
-            total={statusTotal || data.totalLeads || 1}
-            onOpen={(status) => navigate(`/leads?status=${status}`)}
-          />
-        </ChartCard>
-        )}
-
-        {showWidget('stats') && hasLeads && (
-        <ChartCard title="Intake" subtitle={`${intake7d} new leads in 7 days`} className="dash-panel--span">
-          {trendData.length > 0 ? (
-            <div className="dashboard-chart-h">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: chartTick }} interval="preserveStartEnd" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTick }} width={32} />
-                  <Tooltip contentStyle={tip.contentStyle} labelStyle={tip.labelStyle} itemStyle={tip.itemStyle} wrapperStyle={tip.wrapperStyle} cursor={hoverCursor} />
-                  <Line
-                    type="monotone"
-                    dataKey="count"
-                    name="Leads"
-                    stroke="#A100FF"
-                    strokeWidth={2.5}
-                    dot={{ r: 3, fill: '#A100FF' }}
-                    activeDot={{ r: 5 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <p className="dash-empty">No intake in the last 7 days</p>
-          )}
-        </ChartCard>
-        )}
-
-        {showWidget('sources') && hasLeads && sourceData.length > 0 && (
-          <ChartCard title="Lead sources" subtitle="Tap a slice to filter">
-            <div className="dashboard-chart-h dashboard-chart-h--pie">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={sourceData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="42%"
-                    outerRadius="70%"
-                    paddingAngle={2}
-                    onClick={(_, index) => {
-                      const slice = sourceData[index];
-                      if (slice?.source) navigate(`/leads?source=${slice.source}`);
-                    }}
-                  >
-                    {sourceData.map((_, i) => (
-                      <Cell key={i} fill={SOURCE_COLORS[i % SOURCE_COLORS.length]} className="cursor-pointer" />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tip.contentStyle} labelStyle={tip.labelStyle} itemStyle={tip.itemStyle} wrapperStyle={tip.wrapperStyle} cursor={hoverCursor} />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </ChartCard>
-        )}
-
-        {hasLeads && statusData.length > 0 && (
-          <ChartCard title="Status mix" subtitle="Tap a bar to open that stage">
-            <div className="dashboard-chart-h dashboard-chart-h--scroll">
-              <ResponsiveContainer width="100%" height="100%" minWidth={Math.max(280, statusData.length * 56)}>
-                <BarChart data={statusData} margin={{ top: 8, right: 8, left: -12, bottom: 48 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 9, fill: chartTick }}
-                    interval={0}
-                    angle={-35}
-                    textAnchor="end"
-                    height={56}
-                  />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTick }} width={28} />
-                  <Tooltip contentStyle={tip.contentStyle} labelStyle={tip.labelStyle} itemStyle={tip.itemStyle} wrapperStyle={tip.wrapperStyle} cursor={hoverCursor} />
-                  <Bar
-                    dataKey="value"
-                    name="Leads"
-                    radius={[6, 6, 0, 0]}
-                    cursor="pointer"
-                    onClick={(barData) => {
-                      const row = barData?.payload;
-                      if (row?.status) navigate(`/leads?status=${row.status}`);
-                    }}
-                  >
-                    {statusData.map((entry) => (
-                      <Cell key={entry.status} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </ChartCard>
-        )}
-
-        {showWidget('performance') && hasLeads && isAdmin && data.employeePerformance?.length > 0 && (
-          <div className="dash-panel--span">
-            <EmployeePerformanceChart
-              data={data.employeePerformance}
-              chartTick={chartTick}
-              tooltipStyle={tip}
-              isDark={isDark}
-            />
           </div>
-        )}
 
-        {hasLeads && isAdmin && (
-          <div className="dash-panel--span dash-split">
-            <Link to="/reports?tab=campaigns" className="dash-panel dash-panel--link no-underline">
-              <h2 className="dash-panel__title">Ad campaigns</h2>
-              <p className="dash-panel__sub mb-3">Google Ads & Meta intake</p>
-              {data.campaignBreakdown?.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="table-head">
-                        <th className="text-left py-2">Campaign</th>
-                        <th className="text-right py-2">Leads</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.campaignBreakdown.map((c) => (
-                        <tr key={c.campaign} className="table-row table-row-hover">
-                          <td className="text-main py-2 pr-2 truncate max-w-[140px]">{c.campaign}</td>
-                          <td className="font-semibold text-main text-right py-2">{c.count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+          {showWidget('calls') || hasIvr ? (
+            <div className="dash-v2__card">
+              <div className="dash-v2__card-head">
+                <h2>Call pulse</h2>
+                <Link to="/calls" className="dash-link no-underline">
+                  Logs
+                </Link>
+              </div>
+              <div className="dash-v2__call-grid">
+                <div>
+                  <p className="dash-v2__stat-label">In</p>
+                  <p className={`dash-v2__stat-value ${mutedZero(answered) ? 'is-muted' : ''}`}>
+                    {answered}
+                  </p>
                 </div>
-              ) : (
-                <p className="dash-empty">No campaign leads yet</p>
-              )}
-            </Link>
+                <div>
+                  <p className="dash-v2__stat-label">Missed</p>
+                  <p className={`dash-v2__stat-value ${mutedZero(missed) ? 'is-muted' : ''}`}>
+                    {missed}
+                  </p>
+                </div>
+                <div>
+                  <p className="dash-v2__stat-label">Total</p>
+                  <p className={`dash-v2__stat-value ${mutedZero(totalCalls) ? 'is-muted' : ''}`}>
+                    {totalCalls}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
-            <Link to="/leads?source=MANUAL" className="dash-panel dash-panel--link no-underline">
-              <h2 className="dash-panel__title">Manual / import</h2>
-              <p className="dash-panel__sub mb-3">Not from ads</p>
-              <p className="dash-big-num">{data.nonCampaignLeadsCount ?? 0}</p>
-              <p className="text-xs text-muted text-center mt-2">View these leads →</p>
-            </Link>
+          <div className="dash-v2__card">
+            <div className="dash-v2__card-head">
+              <h2>Recent</h2>
+            </div>
+            {recentActivity.length === 0 ? (
+              <EmptyMotionAvatar label="No recent moves" hint="Opens and updates land here" />
+            ) : (
+              <ul className="dash-v2__list">
+                {recentActivity.slice(0, 4).map((lead) => (
+                  <li key={lead.id}>
+                    <Link
+                      to={`/leads/${lead.id}`}
+                      className="font-medium text-main truncate hover:underline min-w-0"
+                    >
+                      {lead.customerName}
+                    </Link>
+                    <span className="text-xs text-muted shrink-0">
+                      {statusLabels[lead.status] || lead.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        )}
-      </section>
 
-      {showEnterpriseAdvisor && (
-        <EnterpriseAIAdvisor data={data} followUps={followUps} employees={employees} />
-      )}
+          {exploreLinks.length > 0 ? (
+            <div className="dash-v2__explore">
+              <p className="dash-v2__aside-label">Explore</p>
+              {exploreLinks.map((item) => (
+                <Link key={item.id} to={item.to} className="dash-v2__explore-card no-underline">
+                  <strong>{item.title}</strong>
+                  <span>{item.copy}</span>
+                  <em>{item.cta} →</em>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </aside>
+      </div>
 
-      {isAdmin && canAI && <AiAdvisorChat />}
-
-      <DashboardActionDock data={data} isAdmin={isAdmin} hasLeads={hasLeads} hasIvr={hasIvr} />
+      <AssignWaitingDialog
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        onAssigned={() => reload({ soft: true })}
+      />
     </div>
   );
 }

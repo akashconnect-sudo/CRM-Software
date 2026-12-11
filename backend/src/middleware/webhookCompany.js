@@ -2,8 +2,7 @@ import prisma from '../config/db.js';
 import { getCompanyById } from '../services/companyService.js';
 import { hasWorkspaceAccess } from '../utils/subscriptionAccess.js';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Webhooks: header x-company-id (preferred), then ?companyId=, then legacy ?gstin= */
 export const resolveWebhookCompany = async (req, res, next) => {

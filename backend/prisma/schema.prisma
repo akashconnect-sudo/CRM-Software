@@ -20,6 +20,34 @@ enum EmployeeStatus {
   INACTIVE
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  PREFER_NOT_TO_SAY
+}
+
+enum Designation {
+  ADMIN
+  MANAGER
+  TEAM_LEADER
+  SALES_EXECUTIVE
+  TELECALLER
+  SUPPORT_EXECUTIVE
+}
+
+enum PresenceStatus {
+  AVAILABLE
+  ON_CALL
+  AWAY
+}
+
+enum BinItemType {
+  LEAD
+  FOLLOW_UP
+  NOTE
+  CALL_LOG
+}
+
 enum CompanyStatus {
   ACTIVE
   SUSPENDED
@@ -154,6 +182,8 @@ model Company {
   ivrIntegration          IVRIntegration?
   aiJobs                  AiJob[]
   callRecordingAccesses   CallRecordingAccess[]
+  binItems                BinItem[]
+  teams                   Team[]
 
   @@map("companies")
 }
@@ -169,13 +199,16 @@ model User {
   phone         String?
   role          UserRole       @default(SALES_EMPLOYEE)
   department    String?
-  ivrAgentId    String?        @map("ivr_agent_id")
-  ivrExtension  String?        @map("ivr_extension")
-  status        EmployeeStatus @default(ACTIVE)
+  gender          Gender?
+  designation     Designation?
+  presenceStatus  PresenceStatus @default(AVAILABLE) @map("presence_status")
+  ivrAgentId      String?        @map("ivr_agent_id")
+  ivrExtension    String?        @map("ivr_extension")
+  status          EmployeeStatus @default(ACTIVE)
   // Set once welcome email is successfully delivered (idempotency).
   welcomeEmailSentAt DateTime? @map("welcome_email_sent_at")
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
   company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   assignedLeads Lead[]         @relation("AssignedEmployee")
@@ -186,11 +219,41 @@ model User {
   aiJobs                  AiJob[]
   callRecordingAccesses   CallRecordingAccess[]
   emailJobs               EmailJob[]
+  binDeletes              BinItem[]            @relation("BinDeletedBy")
+  teamMemberships         TeamMember[]
 
   @@unique([companyId, email])
   @@unique([companyId, oauthProvider, oauthSubject])
   @@index([companyId])
   @@map("users")
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  companyId String   @map("company_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  members TeamMember[]
+
+  @@index([companyId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String   @map("team_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
 }
 
 model Lead {
@@ -214,6 +277,9 @@ model Lead {
   pulseReasoning   String?    @map("pulse_reasoning")
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
+  deletedAt        DateTime?  @map("deleted_at")
+  deletedById      String?    @map("deleted_by_id")
+  deleteBatchId    String?    @map("delete_batch_id")
 
   company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   assignedTo   User?          @relation("AssignedEmployee", fields: [assignedToId], references: [id])
@@ -231,6 +297,8 @@ model Lead {
   @@index([companyId, status])
   @@index([companyId, source])
   @@index([companyId, assignedToId])
+  @@index([companyId, deletedAt])
+  @@index([companyId, deleteBatchId])
   @@map("leads")
 }
 
@@ -277,6 +345,9 @@ model CallLog {
   notes             String?
   isLinked          Boolean         @default(true) @map("is_linked")
   createdAt         DateTime        @default(now()) @map("created_at")
+  deletedAt         DateTime?       @map("deleted_at")
+  deletedById       String?         @map("deleted_by_id")
+  deleteBatchId     String?         @map("delete_batch_id")
 
   company             Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
   lead                Lead?                 @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -288,6 +359,8 @@ model CallLog {
   @@index([companyId, employeeId])
   @@index([companyId, leadId])
   @@index([companyId, externalCallId])
+  @@index([companyId, deletedAt])
+  @@index([companyId, deleteBatchId])
   @@map("call_logs")
 }
 
@@ -389,12 +462,17 @@ model FollowUp {
   isCompleted Boolean   @default(false) @map("is_completed")
   completedAt DateTime? @map("completed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+  deleteBatchId String? @map("delete_batch_id")
 
   lead     Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   employee User @relation(fields: [employeeId], references: [id])
 
   @@index([scheduledAt])
   @@index([employeeId])
+  @@index([deletedAt])
+  @@index([deleteBatchId])
   @@map("follow_ups")
 }
 
@@ -404,11 +482,39 @@ model Note {
   authorId  String   @map("author_id")
   content   String
   createdAt DateTime @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+  deletedById String? @map("deleted_by_id")
+  deleteBatchId String? @map("delete_batch_id")
 
   lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id])
 
+  @@index([deletedAt])
+  @@index([deleteBatchId])
   @@map("notes")
+}
+
+/// Audit / index rows for Bin UI (soft-deleted CRM records).
+model BinItem {
+  id          String     @id @default(uuid())
+  companyId   String     @map("company_id")
+  itemType    BinItemType @map("item_type")
+  itemId      String     @map("item_id")
+  batchId     String     @map("batch_id")
+  label       String
+  meta        Json?
+  deletedAt   DateTime   @map("deleted_at")
+  deletedById String?    @map("deleted_by_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  deletedBy User?   @relation("BinDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([companyId, deletedAt])
+  @@index([companyId, itemType])
+  @@index([companyId, batchId])
+  @@index([companyId, itemId])
+  @@map("bin_items")
 }
 
 model Notification {

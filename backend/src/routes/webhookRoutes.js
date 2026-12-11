@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { googleLeads, metaLeads, ivrCallCompleted } from '../controllers/webhookController.js';
-import { verifyGoogleWebhook, verifyMetaWebhook, verifyIvrWebhook } from '../middleware/webhookAuth.js';
+import {
+  verifyGoogleWebhook,
+  verifyMetaWebhook,
+  verifyIvrWebhook,
+} from '../middleware/webhookAuth.js';
 import { resolveWebhookCompany } from '../middleware/webhookCompany.js';
 
 const router = Router();

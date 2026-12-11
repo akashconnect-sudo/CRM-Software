@@ -125,7 +125,12 @@ export default function AmazonConnectChat() {
     window.visualViewport?.addEventListener('resize', onChange);
     window.visualViewport?.addEventListener('scroll', onChange);
     const observer = new MutationObserver(onChange);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     onChange();
 
     return () => {

@@ -39,7 +39,13 @@ export const PLANS = [
     priceLabel: 'From ₹499',
     period: '/user/month',
     description: 'Small teams — seat cap 5',
-    features: ['Up to 5 users', '500 leads', 'Email support', 'Basic reports', 'In-app alerts only'],
+    features: [
+      'Up to 5 users',
+      '500 leads',
+      'Email support',
+      'Basic reports',
+      'In-app alerts only',
+    ],
     popular: false,
   },
   {
@@ -131,7 +137,8 @@ export function seatCapForTier(tier) {
 export function pricePerUserPerMonth(packageKeyOrModules, billingCycleMonths) {
   const months = normalizeCycle(billingCycleMonths);
   const key =
-    typeof packageKeyOrModules === 'string' && ['LEADS', 'IVR', 'COMBO'].includes(packageKeyOrModules)
+    typeof packageKeyOrModules === 'string' &&
+    ['LEADS', 'IVR', 'COMBO'].includes(packageKeyOrModules)
       ? packageKeyOrModules
       : packageKeyFromModules(packageKeyOrModules);
 
@@ -243,7 +250,13 @@ export function computeSeatTopUpCost({
   };
 }
 
-export function estimateTeamCost({ packageKey, modules, billingCycleMonths, desiredSeats = 1, tier }) {
+export function estimateTeamCost({
+  packageKey,
+  modules,
+  billingCycleMonths,
+  desiredSeats = 1,
+  tier,
+}) {
   return computePrepaidTotal({
     packageKey,
     modules,

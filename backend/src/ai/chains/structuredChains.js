@@ -67,7 +67,10 @@ export async function runPulseReasoningChain({ leadContext }) {
       scoreHint: leadContext?.pulseLabel,
     });
   }
-  return String(text).replace(/^["']|["']$/g, '').trim().slice(0, 400);
+  return String(text)
+    .replace(/^["']|["']$/g, '')
+    .trim()
+    .slice(0, 400);
 }
 
 export async function runFollowUpDraftChain({ leadContext }) {

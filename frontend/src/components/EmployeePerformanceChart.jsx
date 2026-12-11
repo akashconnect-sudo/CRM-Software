@@ -33,35 +33,42 @@ export default function EmployeePerformanceChart({ data, chartTick, tooltipStyle
           className="dashboard-chart-h"
           style={{ minWidth: Math.max(280, data.length * 72), height: '240px' }}
         >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ bottom: 20 }}>
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: chartTick }} interval={0} angle={-20} textAnchor="end" height={50} />
-            <YAxis tick={{ fill: chartTick, fontSize: 11 }} />
-            <Tooltip
-              contentStyle={tip.contentStyle}
-              labelStyle={tip.labelStyle}
-              itemStyle={tip.itemStyle}
-              wrapperStyle={tip.wrapperStyle}
-              cursor={hoverCursor}
-            />
-            <Bar
-              dataKey="leads"
-              name="Leads"
-              radius={[4, 4, 0, 0]}
-              cursor="pointer"
-              onClick={onBarClick}
-            >
-              {data.map((row) => (
-                <Cell
-                  key={row.id}
-                  fill={activeId === row.id ? '#2563eb' : '#3b82f6'}
-                  onMouseEnter={() => setActiveId(row.id)}
-                  onMouseLeave={() => setActiveId(null)}
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ bottom: 20 }}>
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 10, fill: chartTick }}
+                interval={0}
+                angle={-20}
+                textAnchor="end"
+                height={50}
+              />
+              <YAxis tick={{ fill: chartTick, fontSize: 11 }} />
+              <Tooltip
+                contentStyle={tip.contentStyle}
+                labelStyle={tip.labelStyle}
+                itemStyle={tip.itemStyle}
+                wrapperStyle={tip.wrapperStyle}
+                cursor={hoverCursor}
+              />
+              <Bar
+                dataKey="leads"
+                name="Leads"
+                radius={[4, 4, 0, 0]}
+                cursor="pointer"
+                onClick={onBarClick}
+              >
+                {data.map((row) => (
+                  <Cell
+                    key={row.id}
+                    fill={activeId === row.id ? '#2563eb' : '#3b82f6'}
+                    onMouseEnter={() => setActiveId(row.id)}
+                    onMouseLeave={() => setActiveId(null)}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
     </div>

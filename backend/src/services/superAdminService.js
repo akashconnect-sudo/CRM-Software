@@ -38,7 +38,9 @@ export async function assignSuperAdmin(companyId, { userId, email, name, phone, 
   }
 
   if (!email || !name || !password) {
-    throw Object.assign(new Error('Email, name, and password required for new Super Admin'), { statusCode: 400 });
+    throw Object.assign(new Error('Email, name, and password required for new Super Admin'), {
+      statusCode: 400,
+    });
   }
 
   const bcrypt = (await import('bcryptjs')).default;
@@ -48,7 +50,9 @@ export async function assignSuperAdmin(companyId, { userId, email, name, phone, 
     where: { companyId_email: { companyId, email: email.toLowerCase() } },
   });
   if (dup) {
-    throw Object.assign(new Error('Email already registered. Promote existing user instead.'), { statusCode: 409 });
+    throw Object.assign(new Error('Email already registered. Promote existing user instead.'), {
+      statusCode: 409,
+    });
   }
 
   if (existing) {

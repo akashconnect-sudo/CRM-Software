@@ -61,11 +61,11 @@ export default function CompanyProfileCard() {
       <div className="profile-card-head">
         <div>
           <h2 className="profile-card-title">Company & GST</h2>
-          <p className="profile-card-sub">Legal identity, GST verification, and business contacts</p>
+          <p className="profile-card-sub">
+            Legal identity, GST verification, and business contacts
+          </p>
         </div>
-        {company.gstVerified && (
-          <span className="profile-verified-badge">GST verified</span>
-        )}
+        {company.gstVerified && <span className="profile-verified-badge">GST verified</span>}
       </div>
 
       <div className="profile-readonly-grid">
@@ -92,7 +92,9 @@ export default function CompanyProfileCard() {
       </div>
 
       {message && (
-        <div className={message.includes('saved') ? 'alert-success mb-4' : 'alert-error mb-4'}>{message}</div>
+        <div className={message.includes('saved') ? 'alert-success mb-4' : 'alert-error mb-4'}>
+          {message}
+        </div>
       )}
 
       <form onSubmit={onSave} className="profile-form">

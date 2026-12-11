@@ -1,9 +1,5 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
-import {
-  enqueueAiJob,
-  getAiJob,
-  listAiJobs,
-} from '../ai/jobService.js';
+import { enqueueAiJob, getAiJob, listAiJobs } from '../ai/jobService.js';
 import { canAccessAI } from '../utils/moduleAccess.js';
 import { isAiInferenceReady } from '../ai/inferenceClient.js';
 

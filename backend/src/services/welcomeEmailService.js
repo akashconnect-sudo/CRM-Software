@@ -45,21 +45,21 @@ async function deliverWelcome(user, job) {
   try {
     await sendCrmMail({
       to: user.email,
-      subject: `Welcome to ${brand.name} — ${companyName}`,
+      subject: `Welcome to PEXBIT CRM — ${companyName}`,
       text: [
         `Hi ${user.name || 'there'},`,
         '',
-        `Welcome to ${brand.name}. Your workspace "${companyName}" is ready.`,
+        `Welcome to PEXBIT CRM. Your workspace "${companyName}" is ready.`,
         `Role: ${roleLabel(user.role)}`,
         '',
         `Open your dashboard: ${dashboardUrl}`,
         '',
-        `— ${brand.name}`,
+        '— PEXBIT CRM',
       ].join('\n'),
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#0f172a;border-radius:16px;color:#f8fafc">
-          <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:${brand.primary}">${brand.name}</p>
-          <h1 style="margin:16px 0;font-size:26px;color:#f8fafc">Welcome aboard</h1>
+          <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:${brand.primary}">PEXBIT CRM</p>
+          <h1 style="margin:16px 0;font-size:26px;color:#f8fafc">Welcome to PEXBIT CRM</h1>
           <p style="color:#cbd5e1;line-height:1.6">Hi <strong>${user.name || 'there'}</strong> — <strong style="color:#fde68a">${companyName}</strong> is ready. You are signed in as ${roleLabel(user.role)}.</p>
           <p style="margin:24px 0"><a href="${dashboardUrl}" style="display:inline-block;padding:12px 24px;background:${brand.primary};color:#ffffff;font-weight:700;text-decoration:none;border-radius:8px">Open dashboard</a></p>
         </div>
@@ -142,7 +142,10 @@ export async function triggerWelcomeEmail(userId) {
 
   if (job.attempts >= MAX_ATTEMPTS && job.status === 'FAILED') {
     // Allow one more try after IAM / SMTP fixes by resetting attempt budget.
-    if (String(job.lastError || '').includes('not authorized') || String(job.lastError || '').includes('AccessDenied')) {
+    if (
+      String(job.lastError || '').includes('not authorized') ||
+      String(job.lastError || '').includes('AccessDenied')
+    ) {
       await prisma.emailJob.update({
         where: { id: job.id },
         data: { attempts: 0, status: 'FAILED', lastError: 'RESET_AFTER_IAM_DENIED' },

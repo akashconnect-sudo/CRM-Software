@@ -9,13 +9,10 @@ import {
   normalizeSeatCount,
 } from '../constants/plans.js';
 
-export async function upsertTrialSubscription(companyId, {
-  modules = ['LEADS'],
-  tier = 'STARTER',
-  billingCycleMonths = 3,
-  seatCount = 1,
-  extraSeats,
-} = {}) {
+export async function upsertTrialSubscription(
+  companyId,
+  { modules = ['LEADS'], tier = 'STARTER', billingCycleMonths = 3, seatCount = 1, extraSeats } = {}
+) {
   const pricing = computePrepaidTotal({
     modules,
     tier,
@@ -53,18 +50,17 @@ export async function upsertTrialSubscription(companyId, {
   });
 }
 
-export async function activatePaidSubscription(companyId, {
-  modules,
-  tier,
-  billingCycleMonths,
-  seatCount,
-  extraSeats,
-  desiredSeats,
-  paymentId,
-} = {}) {
+export async function activatePaidSubscription(
+  companyId,
+  { modules, tier, billingCycleMonths, seatCount, extraSeats, desiredSeats, paymentId } = {}
+) {
   const existing = await prisma.workspaceSubscription.findUnique({ where: { companyId } });
   const seats = normalizeSeatCount(
-    seatCount ?? desiredSeats ?? (extraSeats != null ? Math.max(1, extraSeats) : null) ?? existing?.seatCount ?? 1,
+    seatCount ??
+      desiredSeats ??
+      (extraSeats != null ? Math.max(1, extraSeats) : null) ??
+      existing?.seatCount ??
+      1,
     { tier: tier || existing?.tier }
   );
   const pricing = computePrepaidTotal({ modules, tier, billingCycleMonths, seatCount: seats });
@@ -183,7 +179,9 @@ export function parseSignupEntitlement(body = {}) {
 
   const tier = normalizeTier(body.tier || body.plan || 'STARTER');
   const seatCount = normalizeSeatCount(
-    body.seatCount ?? body.desiredSeats ?? (body.extraSeats != null ? Math.max(1, body.extraSeats) : 1),
+    body.seatCount ??
+      body.desiredSeats ??
+      (body.extraSeats != null ? Math.max(1, body.extraSeats) : 1),
     { tier }
   );
 

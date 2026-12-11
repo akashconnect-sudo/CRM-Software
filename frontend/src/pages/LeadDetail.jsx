@@ -10,6 +10,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import LeadPulseBadge from '../components/leads/LeadPulseBadge';
 import { LEAD_STATUSES, SOURCE_LABELS, formatDate, formatDuration } from '../utils/constants';
 import { userCanAccessAI } from '../utils/planAccess';
+import { pushDeskRecent, useDeskShelf } from '../hooks/useDeskShelf';
 
 export default function LeadDetail() {
   const { id } = useParams();
@@ -17,6 +18,8 @@ export default function LeadDetail() {
   const { isAdmin, user } = useAuth();
   const toast = useToast();
   const canAI = userCanAccessAI(user);
+  const deskScope = user?.companyId || user?.company?.id || user?.companyName || user?.id || 'local';
+  const desk = useDeskShelf(deskScope);
   const [lead, setLead] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [note, setNote] = useState('');
@@ -31,12 +34,27 @@ export default function LeadDetail() {
 
   useEffect(() => {
     load();
-    if (isAdmin) employeesApi.list().then((res) => setEmployees(res.data.data)).catch(() => {});
+    if (isAdmin)
+      employeesApi
+        .list()
+        .then((res) => setEmployees(res.data.data))
+        .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when lead or role changes
   }, [id, isAdmin]);
 
   useEffect(() => {
     if (lead?.assignedToId) setAssignId(lead.assignedToId);
   }, [lead?.assignedToId]);
+
+  useEffect(() => {
+    if (!lead?.id) return;
+    pushDeskRecent(deskScope, {
+      id: lead.id,
+      customerName: lead.customerName,
+      status: lead.status,
+      phone: lead.phone,
+    });
+  }, [lead?.id, lead?.customerName, lead?.status, lead?.phone, deskScope]);
 
   const handleNote = async () => {
     if (!note.trim()) return;
@@ -129,16 +147,39 @@ export default function LeadDetail() {
 
   return (
     <div className="page-enter">
-      <Link to="/leads" className="text-primary-500 text-sm hover:underline mb-4 inline-block transition-colors">&larr; Back to Leads</Link>
+      <Link
+        to="/leads"
+        className="text-primary-500 text-sm hover:underline mb-4 inline-block transition-colors"
+      >
+        &larr; Back to Leads
+      </Link>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-main tracking-tight">{lead.customerName}</h1>
-          <p className="text-muted">SNO {lead.leadNumber} &middot; {SOURCE_LABELS[lead.source]}</p>
+          <p className="text-muted">
+            SNO {lead.leadNumber} &middot; {SOURCE_LABELS[lead.source]}
+          </p>
           <div className="mt-2">
             <LeadPulseBadge lead={lead} />
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className={`btn-secondary text-sm${desk.isPinned(lead.id) ? ' is-pinned' : ''}`}
+            title={desk.isPinned(lead.id) ? 'Remove favorite' : 'Add to favorites'}
+            onClick={() => {
+              const on = desk.togglePin({
+                id: lead.id,
+                customerName: lead.customerName,
+                status: lead.status,
+                phone: lead.phone,
+              });
+              toast.success(on ? 'Pinned to Favorites' : 'Removed from Favorites');
+            }}
+          >
+            {desk.isPinned(lead.id) ? '★ Favorited' : '☆ Favorite'}
+          </button>
           {isAdmin && (
             <button
               type="button"
@@ -157,13 +198,34 @@ export default function LeadDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="card grid grid-cols-2 gap-4 text-sm">
-            <div><span className="text-muted">Phone</span><p className="font-medium text-main">{lead.phone}</p></div>
-            <div><span className="text-muted">Email</span><p className="font-medium">{lead.email || '-'}</p></div>
-            <div><span className="text-muted">City</span><p className="font-medium">{lead.city || '-'}</p></div>
-            <div><span className="text-muted">Assigned To</span><p className="font-medium">{lead.assignedTo?.name || 'Unassigned'}</p></div>
-            <div><span className="text-muted">Campaign</span><p className="font-medium">{lead.campaignName || '-'}</p></div>
-            <div><span className="text-muted">Follow-up</span><p className="font-medium">{formatDate(lead.followUpDate)}</p></div>
-            <div className="col-span-2"><span className="text-muted">Requirement</span><p className="font-medium mt-1">{lead.requirement || '-'}</p></div>
+            <div>
+              <span className="text-muted">Phone</span>
+              <p className="font-medium text-main">{lead.phone}</p>
+            </div>
+            <div>
+              <span className="text-muted">Email</span>
+              <p className="font-medium">{lead.email || '-'}</p>
+            </div>
+            <div>
+              <span className="text-muted">City</span>
+              <p className="font-medium">{lead.city || '-'}</p>
+            </div>
+            <div>
+              <span className="text-muted">Assigned To</span>
+              <p className="font-medium">{lead.assignedTo?.name || 'Unassigned'}</p>
+            </div>
+            <div>
+              <span className="text-muted">Campaign</span>
+              <p className="font-medium">{lead.campaignName || '-'}</p>
+            </div>
+            <div>
+              <span className="text-muted">Follow-up</span>
+              <p className="font-medium">{formatDate(lead.followUpDate)}</p>
+            </div>
+            <div className="col-span-2">
+              <span className="text-muted">Requirement</span>
+              <p className="font-medium mt-1">{lead.requirement || '-'}</p>
+            </div>
           </div>
 
           <div className="card">
@@ -173,24 +235,35 @@ export default function LeadDetail() {
             ) : (
               <div className="space-y-4">
                 {lead.callLogs.map((c) => (
-                  <div key={c.id} className="border rounded-lg p-4 flex flex-wrap justify-between gap-3">
+                  <div
+                    key={c.id}
+                    className="border rounded-lg p-4 flex flex-wrap justify-between gap-3"
+                  >
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">
                         {c.callType} &middot; {c.callStatus}
                         {c.sentimentLabel && (
-                          <span className={`ml-2 text-xs font-semibold sentiment-pill sentiment-pill--${String(c.sentimentLabel).toLowerCase()}`}>
+                          <span
+                            className={`ml-2 text-xs font-semibold sentiment-pill sentiment-pill--${String(c.sentimentLabel).toLowerCase()}`}
+                          >
                             {c.sentimentLabel}
-                            {c.sentimentScore != null ? ` · ${Math.round(Number(c.sentimentScore) * 100)}%` : ''}
+                            {c.sentimentScore != null
+                              ? ` · ${Math.round(Number(c.sentimentScore) * 100)}%`
+                              : ''}
                           </span>
                         )}
                         {c.provider && (
                           <span className="ml-2 text-xs font-normal text-muted">{c.provider}</span>
                         )}
                       </p>
-                      <p className="text-sm text-muted">{formatDate(c.callStartTime)} &middot; {formatDuration(c.durationSeconds)}</p>
+                      <p className="text-sm text-muted">
+                        {formatDate(c.callStartTime)} &middot; {formatDuration(c.durationSeconds)}
+                      </p>
                       <p className="text-sm">Agent: {c.employee?.name || 'Unknown'}</p>
                       {c.summary && (
-                        <p className="text-sm mt-2 text-main"><span className="text-muted">AI summary:</span> {c.summary}</p>
+                        <p className="text-sm mt-2 text-main">
+                          <span className="text-muted">AI summary:</span> {c.summary}
+                        </p>
                       )}
                       {c.transcript && (
                         <details className="mt-2 text-sm">
@@ -230,42 +303,80 @@ export default function LeadDetail() {
           {isAdmin && (
             <div className="card space-y-3">
               <h3 className="font-semibold text-main">Assign Lead</h3>
-              <select className="input" value={assignId} onChange={(e) => setAssignId(e.target.value)}>
+              <select
+                className="input"
+                value={assignId}
+                onChange={(e) => setAssignId(e.target.value)}
+              >
                 <option value="">Select employee</option>
-                {employees.filter((e) => e.status === 'ACTIVE').map((e) => (
-                  <option key={e.id} value={e.id}>{e.name}</option>
-                ))}
+                {employees
+                  .filter((e) => e.status === 'ACTIVE')
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
               </select>
-              <button className="btn-primary w-full" onClick={handleAssign} disabled={!assignId}>Assign</button>
+              <button className="btn-primary w-full" onClick={handleAssign} disabled={!assignId}>
+                Assign
+              </button>
             </div>
           )}
 
           <div className="card space-y-3">
             <h3 className="font-semibold text-main">Update Status</h3>
-            <select className="input" value={lead.status} onChange={(e) => handleStatus(e.target.value)}>
-              {LEAD_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+            <select
+              className="input"
+              value={lead.status}
+              onChange={(e) => handleStatus(e.target.value)}
+            >
+              {LEAD_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="card space-y-3">
             <h3 className="font-semibold text-main">Add Note</h3>
-            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-            <button className="btn-primary w-full" onClick={handleNote}>Save Note</button>
+            <textarea
+              className="input"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <button className="btn-primary w-full" onClick={handleNote}>
+              Save Note
+            </button>
             {lead.notes?.map((n) => (
               <div key={n.id} className="text-sm border-t pt-2">
                 <p>{n.content}</p>
-                <p className="text-xs text-subtle">{n.author?.name} &middot; {formatDate(n.createdAt)}</p>
+                <p className="text-xs text-subtle">
+                  {n.author?.name} &middot; {formatDate(n.createdAt)}
+                </p>
               </div>
             ))}
           </div>
 
           <div className="card space-y-3">
             <h3 className="font-semibold text-main">Schedule Follow-up</h3>
-            <input type="datetime-local" className="input" value={followUp.scheduledAt}
-              onChange={(e) => setFollowUp({ ...followUp, scheduledAt: e.target.value })} />
-            <textarea className="input" rows={2} placeholder="Remarks" value={followUp.remarks}
-              onChange={(e) => setFollowUp({ ...followUp, remarks: e.target.value })} />
-            <button className="btn-primary w-full" onClick={handleFollowUp}>Schedule</button>
+            <input
+              type="datetime-local"
+              className="input"
+              value={followUp.scheduledAt}
+              onChange={(e) => setFollowUp({ ...followUp, scheduledAt: e.target.value })}
+            />
+            <textarea
+              className="input"
+              rows={2}
+              placeholder="Remarks"
+              value={followUp.remarks}
+              onChange={(e) => setFollowUp({ ...followUp, remarks: e.target.value })}
+            />
+            <button className="btn-primary w-full" onClick={handleFollowUp}>
+              Schedule
+            </button>
             {canAI && (
               <>
                 <button

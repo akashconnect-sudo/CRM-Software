@@ -25,7 +25,11 @@ export default function RecurringFollowUps() {
       kicker="Desk"
       title="Recurring Follow-Ups"
       subtitle="Upcoming scheduled touchpoints — complete them from Follow-up Radar or the lead profile."
-      actions={<Link to="/follow-ups?type=pending" className="btn-secondary">Open radar</Link>}
+      actions={
+        <Link to="/follow-ups?type=pending" className="btn-secondary">
+          Open radar
+        </Link>
+      }
     >
       {error ? <div className="alert-error mb-4">{error}</div> : null}
       {loading ? (
@@ -47,7 +51,10 @@ export default function RecurringFollowUps() {
                 {items.map((row) => (
                   <tr key={row.id} className="border-t border-default">
                     <td className="py-2.5 pr-3">
-                      <Link className="text-main font-medium hover:underline" to={row.leadId ? `/leads/${row.leadId}` : '/follow-ups'}>
+                      <Link
+                        className="text-main font-medium hover:underline"
+                        to={row.leadId ? `/leads/${row.leadId}` : '/follow-ups'}
+                      >
                         {row.lead?.customerName || row.lead?.phone || 'Customer'}
                       </Link>
                     </td>

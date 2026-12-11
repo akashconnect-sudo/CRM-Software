@@ -119,7 +119,9 @@ export default function SubscriptionCard() {
       <div className="profile-readonly-grid mb-4">
         <div className="profile-field-block profile-field-block--wide">
           <span className="profile-label">Company ID (webhooks)</span>
-          <span className="profile-value profile-value-mono text-xs break-all">{user?.companyId}</span>
+          <span className="profile-value profile-value-mono text-xs break-all">
+            {user?.companyId}
+          </span>
         </div>
         <div className="profile-field-block">
           <span className="profile-label">Plan</span>
@@ -139,9 +141,7 @@ export default function SubscriptionCard() {
           <span className="profile-label">Seats</span>
           <span className="profile-value">
             {sub?.seatCount || sub?.effectiveSeats || '—'} billable
-            {sub?.pricePerUserPerMonth
-              ? ` · ${formatInr(sub.pricePerUserPerMonth)}/user/mo`
-              : ''}
+            {sub?.pricePerUserPerMonth ? ` · ${formatInr(sub.pricePerUserPerMonth)}/user/mo` : ''}
             {sub?.seatCap != null ? ` · cap ${sub.seatCap}` : ' · no cap'}
           </span>
         </div>
@@ -149,7 +149,8 @@ export default function SubscriptionCard() {
           <div className="profile-field-block">
             <span className="profile-label">IVR</span>
             <span className="profile-value">
-              {sub.ivrIntegration.mode} · {sub.ivrIntegration.provider || '—'} · {sub.ivrIntegration.status}
+              {sub.ivrIntegration.mode} · {sub.ivrIntegration.provider || '—'} ·{' '}
+              {sub.ivrIntegration.status}
             </span>
           </div>
         )}

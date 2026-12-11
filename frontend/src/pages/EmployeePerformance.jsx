@@ -53,7 +53,8 @@ export default function EmployeePerformance() {
   useEffect(() => {
     if (!isAdmin && user?.id && user.id !== id) return;
     load();
-  }, [id, date, month]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on route/filter only
+  }, [id, date, month, isAdmin, user?.id]);
 
   const applyFilters = () => {
     setSearchParams({ date, month });
@@ -75,7 +76,10 @@ export default function EmployeePerformance() {
   if (loadError) {
     return (
       <div className="page-enter max-w-5xl">
-        <Link to="/employees" className="text-primary-500 text-sm hover:underline mb-4 inline-block">
+        <Link
+          to="/employees"
+          className="text-primary-500 text-sm hover:underline mb-4 inline-block"
+        >
           ← Back to Employees
         </Link>
         <div className="alert-error">{loadError}</div>
@@ -111,11 +115,21 @@ export default function EmployeePerformance() {
       <div className="card mb-6 flex flex-wrap gap-3 items-end">
         <div>
           <label className="block text-xs text-muted mb-1">Day</label>
-          <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input
+            type="date"
+            className="input"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </div>
         <div>
           <label className="block text-xs text-muted mb-1">Month summary</label>
-          <input type="month" className="input" value={month} onChange={(e) => setMonth(e.target.value)} />
+          <input
+            type="month"
+            className="input"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+          />
         </div>
         <button type="button" className="btn-primary" onClick={applyFilters}>
           Apply
@@ -123,7 +137,8 @@ export default function EmployeePerformance() {
       </div>
 
       <h2 className="text-lg font-semibold text-main mb-3">
-        Daily performance — {new Date(date + 'T12:00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+        Daily performance —{' '}
+        {new Date(date + 'T12:00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })}
       </h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <StatBox label="Leads (day)" value={daily.leads.total} />
@@ -143,7 +158,10 @@ export default function EmployeePerformance() {
           ) : (
             <ul className="space-y-2 max-h-64 overflow-y-auto">
               {daily.leadList.map((l) => (
-                <li key={l.id} className="flex justify-between items-center gap-2 text-sm border-b border-default pb-2">
+                <li
+                  key={l.id}
+                  className="flex justify-between items-center gap-2 text-sm border-b border-default pb-2"
+                >
                   <Link to={`/leads/${l.id}`} className="text-primary-500 hover:underline truncate">
                     {l.customerName}
                   </Link>
@@ -164,7 +182,8 @@ export default function EmployeePerformance() {
                   <p className="font-medium text-main">{c.lead?.customerName || c.customerPhone}</p>
                   <p className="text-muted text-xs">
                     {c.callType} · {c.callStatus}
-                    {c.durationSeconds ? ` · ${c.durationSeconds}s` : ''} · {formatDate(c.callStartTime)}
+                    {c.durationSeconds ? ` · ${c.durationSeconds}s` : ''} ·{' '}
+                    {formatDate(c.callStartTime)}
                   </p>
                 </li>
               ))}
@@ -177,8 +196,16 @@ export default function EmployeePerformance() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
         <StatBox label="Total leads" value={monthly.leads.total} />
         <StatBox label="Converted" value={monthly.leads.completed} color="text-emerald-500" />
-        <StatBox label="Incomplete / active" value={monthly.leads.incomplete} color="text-amber-500" />
-        <StatBox label="Conversion %" value={`${monthly.conversionRate}%`} color="text-primary-500" />
+        <StatBox
+          label="Incomplete / active"
+          value={monthly.leads.incomplete}
+          color="text-amber-500"
+        />
+        <StatBox
+          label="Conversion %"
+          value={`${monthly.conversionRate}%`}
+          color="text-primary-500"
+        />
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         <StatBox label="Total calls" value={monthly.calls.total} />

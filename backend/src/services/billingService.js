@@ -304,10 +304,7 @@ export function verifyRazorpayPayment({ orderId, paymentId, signature }) {
     throw Object.assign(new Error('Missing payment verification fields'), { statusCode: 400 });
   }
   const payload = `${orderId}|${paymentId}`;
-  const expected = crypto
-    .createHmac('sha256', env.razorpayKeySecret)
-    .update(payload)
-    .digest('hex');
+  const expected = crypto.createHmac('sha256', env.razorpayKeySecret).update(payload).digest('hex');
   if (expected !== signature) {
     throw Object.assign(new Error('Invalid payment signature'), { statusCode: 400 });
   }

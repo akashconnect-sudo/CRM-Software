@@ -15,11 +15,9 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
 function issueToken(user) {
-  return jwt.sign(
-    { userId: user.id, role: user.role, companyId: user.companyId },
-    env.jwtSecret,
-    { expiresIn: env.jwtExpiresIn }
-  );
+  return jwt.sign({ userId: user.id, role: user.role, companyId: user.companyId }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+  });
 }
 
 export const plans = asyncHandler(async (_req, res) => {
@@ -137,7 +135,15 @@ export const confirmPayment = asyncHandler(async (req, res) => {
   } = req.body;
 
   let companyId;
-  let entitlement = { plan, modules, tier, billingCycleMonths, seatCount, desiredSeats, extraSeats };
+  let entitlement = {
+    plan,
+    modules,
+    tier,
+    billingCycleMonths,
+    seatCount,
+    desiredSeats,
+    extraSeats,
+  };
 
   if (paymentToken) {
     const decoded = verifyPaymentToken(paymentToken);

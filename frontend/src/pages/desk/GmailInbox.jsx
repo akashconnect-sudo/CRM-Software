@@ -28,11 +28,18 @@ export default function GmailInbox() {
       kicker="Inbox"
       title="Gmail Inbox"
       subtitle="Google Ads lead intake — same records as Customers, filtered to Google."
-      actions={isAdmin ? <Link to="/settings" className="btn-secondary">Webhook setup</Link> : null}
+      actions={
+        isAdmin ? (
+          <Link to="/settings" className="btn-secondary">
+            Webhook setup
+          </Link>
+        ) : null
+      }
     >
       {error ? <div className="alert-error mb-4">{error}</div> : null}
       <div className="alert-info mb-4">
-        New Google form / Ads leads land here via the workspace webhook. Connect the URL from Settings.
+        New Google form / Ads leads land here via the workspace webhook. Connect the URL from
+        Settings.
       </div>
       {loading ? (
         <LoadingSpinner />
@@ -54,12 +61,17 @@ export default function GmailInbox() {
                 {leads.map((lead) => (
                   <tr key={lead.id} className="border-t border-default">
                     <td className="py-2.5 pr-3">
-                      <Link className="text-main font-medium hover:underline" to={`/leads/${lead.id}`}>
+                      <Link
+                        className="text-main font-medium hover:underline"
+                        to={`/leads/${lead.id}`}
+                      >
                         {lead.customerName || '—'}
                       </Link>
                     </td>
                     <td className="py-2.5 pr-3 text-muted">{lead.phone || '—'}</td>
-                    <td className="py-2.5 pr-3"><StatusBadge status={lead.status} /></td>
+                    <td className="py-2.5 pr-3">
+                      <StatusBadge status={lead.status} />
+                    </td>
                     <td className="py-2.5 text-muted">{formatDate(lead.createdAt)}</td>
                   </tr>
                 ))}

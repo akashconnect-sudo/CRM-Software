@@ -7,7 +7,12 @@ import PlanLocked from '../pages/PlanLocked';
 export default function ProtectedRoute({ children, adminOnly, requiredFeature }) {
   const { user, loading, isAdmin } = useAuth();
 
-  if (loading) return <div className="min-h-screen bg-app"><LoadingSpinner className="min-h-screen" /></div>;
+  if (loading)
+    return (
+      <div className="min-h-screen bg-app">
+        <LoadingSpinner className="min-h-screen" />
+      </div>
+    );
   if (!user) return <Navigate to="/login" replace />;
   if (adminOnly && !isAdmin) return <Navigate to="/dashboard" replace />;
   if (requiredFeature && !canAccessFeatureForUser(user, requiredFeature)) {

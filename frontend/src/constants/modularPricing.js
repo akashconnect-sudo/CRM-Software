@@ -32,7 +32,7 @@ export const PACKAGE_META = {
   COMBO: {
     id: 'COMBO',
     name: 'Leads + IVR',
-    description: 'Full desk — pipeline and native IVR together',
+    description: 'Full desk: pipeline and native IVR together',
     modules: ['LEADS', 'IVR'],
   },
 };

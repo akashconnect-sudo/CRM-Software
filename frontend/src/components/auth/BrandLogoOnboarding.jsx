@@ -107,15 +107,17 @@ export default function BrandLogoOnboarding({ open, onDone }) {
           later in Settings (Super Admin only).
         </p>
 
-        <div className="brand-logo-setup__preview" aria-live="polite">
-          {preview ? (
-            <img src={preview} alt="Your brand logo preview" />
-          ) : (
-            <div className="brand-logo-setup__placeholder">
+        <div className="brand-logo-setup__stage" aria-live="polite">
+          <div className="brand-logo-setup__plate">
+            {preview ? (
+              <img src={preview} alt="Your brand logo preview" />
+            ) : (
               <img src={brand.logo.light} alt="" className="brand-logo-setup__pexbit" />
-              <span>No custom logo yet</span>
-            </div>
-          )}
+            )}
+          </div>
+          <p className="brand-logo-setup__plate-caption">
+            {preview ? 'Preview on a white plate' : 'No custom logo yet'}
+          </p>
         </div>
 
         <input
@@ -146,12 +148,7 @@ export default function BrandLogoOnboarding({ open, onDone }) {
           </button>
         </div>
 
-        <button
-          type="button"
-          className="brand-logo-setup__skip"
-          disabled={busy}
-          onClick={finish}
-        >
+        <button type="button" className="brand-logo-setup__skip" disabled={busy} onClick={finish}>
           Skip for now
         </button>
 

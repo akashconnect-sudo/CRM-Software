@@ -1,10 +1,5 @@
 import prisma from '../config/db.js';
-import {
-  cacheGetOrSet,
-  cacheKey,
-  cacheInvalidateOrg,
-  TTL,
-} from '../utils/cache.js';
+import { cacheGetOrSet, cacheKey, cacheInvalidateOrg, TTL } from '../utils/cache.js';
 import { brand } from '../config/brand.js';
 
 /** Canonical defaults — every org starts as standard Pexbit CRM. */
@@ -20,15 +15,7 @@ export const DEFAULT_ORG_SETTINGS = {
   /** Label overrides only — keys stay LeadStatus enums (NEW, CONTACTED, …). */
   pipelineStages: {},
   dashboard: {
-    widgets: [
-      'stats',
-      'pipeline',
-      'followups',
-      'sources',
-      'calls',
-      'performance',
-      'advisor',
-    ],
+    widgets: ['stats', 'pipeline', 'followups', 'sources', 'calls', 'performance', 'advisor'],
     layout: 'default',
   },
 };
@@ -61,8 +48,7 @@ function mergeDeep(base, override) {
   return out;
 }
 
-const LOGO_DATA_URL =
-  /^data:image\/(png|webp);base64,[A-Za-z0-9+/=\s]+$/i;
+const LOGO_DATA_URL = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=\s]+$/i;
 const LOGO_HTTP_URL = /^https?:\/\/.+/i;
 /** ~650KB raw ≈ safe for serverless JSON + company-scoped storage */
 const LOGO_MAX_CHARS = 900_000;
@@ -74,20 +60,18 @@ function sanitizeLogoUrl(raw) {
   if (!url) return null;
   if (LOGO_DATA_URL.test(url)) {
     if (url.length > LOGO_MAX_CHARS) {
-      throw Object.assign(
-        new Error('Logo file is too large. Use a PNG or WebP under ~500KB.'),
-        { statusCode: 400 }
-      );
+      throw Object.assign(new Error('Logo file is too large. Use a PNG or WebP under ~500KB.'), {
+        statusCode: 400,
+      });
     }
     return url.replace(/\s+/g, '');
   }
   if (LOGO_HTTP_URL.test(url)) {
     return url.slice(0, 2048);
   }
-  throw Object.assign(
-    new Error('Logo must be a PNG/WebP upload or an http(s) image URL.'),
-    { statusCode: 400 }
-  );
+  throw Object.assign(new Error('Logo must be a PNG/WebP upload or an http(s) image URL.'), {
+    statusCode: 400,
+  });
 }
 
 function sanitizeBranding(input) {
@@ -143,7 +127,10 @@ function sanitizeCustomFields(input) {
       const field = {
         id: String(row.id || key).slice(0, 64),
         key,
-        label: String(row.label || key).trim().slice(0, 80) || key,
+        label:
+          String(row.label || key)
+            .trim()
+            .slice(0, 80) || key,
         type,
         required: Boolean(row.required),
       };
@@ -173,9 +160,7 @@ function sanitizeDashboard(input) {
   const src = asObject(input);
   let widgets = DEFAULT_ORG_SETTINGS.dashboard.widgets;
   if (Array.isArray(src.widgets)) {
-    const next = src.widgets
-      .map((w) => String(w))
-      .filter((w) => ALLOWED_WIDGETS.has(w));
+    const next = src.widgets.map((w) => String(w)).filter((w) => ALLOWED_WIDGETS.has(w));
     if (next.length) widgets = [...new Set(next)];
   }
   const layout =

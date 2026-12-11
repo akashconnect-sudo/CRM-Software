@@ -15,11 +15,7 @@ export default function PasswordStrengthMeter({ password }) {
   return (
     <div className={`pwd-strength ${valid ? 'pwd-strength--valid' : ''}`} aria-live="polite">
       <div className="pwd-strength-track">
-        <div
-          className="pwd-strength-fill"
-          style={{ width: `${pct}%` }}
-          data-score={score}
-        />
+        <div className="pwd-strength-fill" style={{ width: `${pct}%` }} data-score={score} />
         <div className="pwd-strength-glow" style={{ width: `${pct}%` }} />
       </div>
       <ul className="pwd-strength-rules">

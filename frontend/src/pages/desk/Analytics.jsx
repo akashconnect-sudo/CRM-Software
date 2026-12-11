@@ -22,7 +22,10 @@ export default function Analytics() {
   const cards = [
     { label: 'Total customers', value: data?.totalLeads ?? 0 },
     { label: 'Converted', value: data?.convertedLeads ?? data?.conversions ?? '—' },
-    { label: 'Conversion', value: data?.conversionRate != null ? `${Number(data.conversionRate).toFixed(1)}%` : '—' },
+    {
+      label: 'Conversion',
+      value: data?.conversionRate != null ? `${Number(data.conversionRate).toFixed(1)}%` : '—',
+    },
     { label: 'Calls', value: data?.totalCalls ?? 0 },
     { label: 'Follow-ups today', value: data?.todayFollowUps ?? 0 },
     { label: 'Missed follow-ups', value: data?.missedFollowUps ?? 0 },
@@ -33,7 +36,11 @@ export default function Analytics() {
       kicker="Insight"
       title="Analytics"
       subtitle="Workspace snapshot — export detail from Request Reports."
-      actions={<Link to="/reports" className="btn-secondary">Request reports</Link>}
+      actions={
+        <Link to="/reports" className="btn-secondary">
+          Request reports
+        </Link>
+      }
     >
       {error ? <div className="alert-error mb-4">{error}</div> : null}
       {loading ? (

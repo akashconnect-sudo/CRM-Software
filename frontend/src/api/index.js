@@ -50,6 +50,16 @@ export const employeesApi = {
   previewImport: (data) => client.post('/employees/import/preview', data),
   update: (id, data) => client.put(`/employees/${id}`, data),
   remove: (id) => client.delete(`/employees/${id}`),
+  updateMyPresence: (presenceStatus) => client.patch('/employees/me/presence', { presenceStatus }),
+};
+
+export const teamsApi = {
+  list: () => client.get('/teams'),
+  create: (data) => client.post('/teams', data),
+  addMember: (teamId, userId) => client.post(`/teams/${teamId}/members`, { userId }),
+  removeMember: (teamId, userId) => client.delete(`/teams/${teamId}/members/${userId}`),
+  setAssignmentTeam: (data) => client.put('/teams/assignment-team', data),
+  assignWaiting: (data) => client.post('/teams/assign-waiting', data),
 };
 
 export const leadsApi = {
@@ -59,10 +69,8 @@ export const leadsApi = {
   bulkImport: (data) => client.post('/leads/bulk-import', data),
   update: (id, data) => client.put(`/leads/${id}`, data),
   remove: (id) => client.delete(`/leads/${id}`),
-  assign: (id, employeeId) =>
-    client.post(`/leads/${id}/assign`, { employeeId }),
-  addNote: (id, content) =>
-    client.post(`/leads/${id}/notes`, { content }),
+  assign: (id, employeeId) => client.post(`/leads/${id}/assign`, { employeeId }),
+  addNote: (id, content) => client.post(`/leads/${id}/notes`, { content }),
   addFollowUp: (id, data) => client.post(`/leads/${id}/follow-up`, data),
   bulkDelete: (ids) => client.post('/leads/bulk-delete', { ids }),
   activities: (id) => client.get(`/leads/${id}/activities`),
@@ -80,8 +88,7 @@ export const reportsApi = {
   employees: (params) => client.get('/reports/employees', { params }),
   calls: (params) => client.get('/reports/calls', { params }),
   conversions: (params) => client.get('/reports/conversions', { params }),
-  exportEmployees: () =>
-    client.get('/reports/employees/export', { responseType: 'blob' }),
+  exportEmployees: () => client.get('/reports/employees/export', { responseType: 'blob' }),
   employeePerformance: (employeeId, params) =>
     client.get(`/reports/employees/${employeeId}/performance`, { params }),
   leadSources: () => client.get('/reports/lead-sources'),
@@ -123,6 +130,13 @@ export const aiApi = {
   pulse: (leadId) => client.post(`/ai/pulse/${leadId}`),
   getJob: (jobId) => client.get(`/ai/jobs/${jobId}`),
   listJobs: (params) => client.get('/ai/jobs', { params }),
+};
+
+export const binApi = {
+  list: (params) => client.get('/bin', { params }),
+  restore: (batchId) => client.post(`/bin/${batchId}/restore`),
+  remove: (batchId) => client.delete(`/bin/${batchId}`),
+  empty: () => client.post('/bin/empty'),
 };
 
 /** Poll an AI job until DONE/FAILED or timeout (ms). */

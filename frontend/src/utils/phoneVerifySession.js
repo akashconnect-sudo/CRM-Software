@@ -2,10 +2,7 @@ const KEY = 'crm-phone-verify';
 const MAX_AGE_MS = 15 * 60 * 1000;
 
 export function savePhoneVerify(token, phone) {
-  sessionStorage.setItem(
-    KEY,
-    JSON.stringify({ token, phone, at: Date.now() })
-  );
+  sessionStorage.setItem(KEY, JSON.stringify({ token, phone, at: Date.now() }));
 }
 
 export function getPhoneVerify() {

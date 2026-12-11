@@ -30,9 +30,8 @@ export function hasWorkspaceAccess(company) {
 }
 
 export function trialDaysRemaining(company) {
-  const ends = company?.subscription?.status === 'TRIAL'
-    ? company.subscription.renewsAt
-    : trialEnd(company);
+  const ends =
+    company?.subscription?.status === 'TRIAL' ? company.subscription.renewsAt : trialEnd(company);
   if (!ends || (company.paidAt && company.subscription?.status !== 'TRIAL')) return null;
   const ms = new Date(ends).getTime() - Date.now();
   if (ms <= 0) return 0;
@@ -40,9 +39,13 @@ export function trialDaysRemaining(company) {
 }
 
 export async function ensureTrialColumn() {
-  await prisma.$executeRawUnsafe(`
+  await prisma
+    .$executeRawUnsafe(
+      `
     ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "trial_ends_at" TIMESTAMP(3);
-  `).catch(() => {});
+  `
+    )
+    .catch(() => {});
 }
 
 export function trialEndDate() {

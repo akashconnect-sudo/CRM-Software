@@ -12,7 +12,15 @@ export const IMPORT_TEMPLATE_COLUMNS = [
 
 /** Simple template rows */
 const SIMPLE_ROWS = [
-  ['Rahul Sharma', '9876543210', 'rahul@example.com', 'Delhi', 'MBBS abroad', 'Summer Campaign', 'Hot lead'],
+  [
+    'Rahul Sharma',
+    '9876543210',
+    'rahul@example.com',
+    'Delhi',
+    'MBBS coaching',
+    'Summer Campaign',
+    'Hot lead',
+  ],
   ['Priya Singh', '9123456780', '', 'Mumbai', 'Loan inquiry', 'Referral', ''],
 ];
 
@@ -29,7 +37,16 @@ const EXPORT_FORMAT_HEADERS = [
 ];
 
 const EXPORT_FORMAT_SAMPLE = [
-  ['Anil Kumar', '+919876543210', 'anil@example.com', 'UP', 'MBBS Campaign', 'fb', '15-20_lakhs', 'russia'],
+  [
+    'Anil Kumar',
+    '+919876543210',
+    'anil@example.com',
+    'UP',
+    'MBBS Campaign',
+    'fb',
+    '15-20_lakhs',
+    'russia',
+  ],
 ];
 
 export function downloadLeadImportTemplate(format = 'xlsx') {

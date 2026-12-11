@@ -2,6 +2,9 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { env } from '../config/env.js';
 
 let lambdaClient;
+/** Skip Lambda for this process after hard auth/config failures (avoids multi-second OTP delays). */
+let lambdaCircuitOpen = false;
+let lambdaCircuitReason = '';
 
 function getLambda() {
   if (!lambdaClient) {
@@ -12,14 +15,47 @@ function getLambda() {
   return lambdaClient;
 }
 
+function isHardLambdaFailure(message) {
+  const m = String(message || '').toLowerCase();
+  return (
+    m.includes('security token') ||
+    (m.includes('invalid') && m.includes('token')) ||
+    m.includes('expiredtoken') ||
+    m.includes('could not load credentials') ||
+    m.includes('missing credentials') ||
+    m.includes('accessdeniedexception') ||
+    m.includes('unrecognizedclientexception') ||
+    m.includes('not authorized') ||
+    m.includes('resourcenotfoundexception')
+  );
+}
+
+export function isMailLambdaCircuitOpen() {
+  return lambdaCircuitOpen;
+}
+
+export function resetMailLambdaCircuit() {
+  lambdaCircuitOpen = false;
+  lambdaCircuitReason = '';
+}
+
 /**
  * Invoke welcome-email Lambda for any transactional mail (OTP / WELCOME).
  * EC2 outbound SMTP to Gmail is often blocked — Lambda path is the reliable one.
+ * Hard credential failures open a process circuit so OTP falls through to SMTP fast.
  */
 export async function invokeMailLambda(payload) {
   const functionName = env.welcomeEmailLambdaName;
   if (!functionName) {
     return { sent: false, error: 'WELCOME_EMAIL_LAMBDA_NAME_NOT_CONFIGURED' };
+  }
+
+  if (lambdaCircuitOpen) {
+    return {
+      sent: false,
+      error: `LAMBDA_CIRCUIT_OPEN:${lambdaCircuitReason || 'previous failure'}`,
+      circuitOpen: true,
+    };
   }
 
   try {
@@ -33,7 +69,13 @@ export async function invokeMailLambda(payload) {
 
     if (out.FunctionError) {
       const raw = out.Payload ? Buffer.from(out.Payload).toString('utf8') : out.FunctionError;
-      return { sent: false, error: `LAMBDA_ERROR:${String(raw).slice(0, 200)}` };
+      const errText = `LAMBDA_ERROR:${String(raw).slice(0, 200)}`;
+      if (isHardLambdaFailure(errText)) {
+        lambdaCircuitOpen = true;
+        lambdaCircuitReason = errText.slice(0, 120);
+        console.warn('[Lambda mail] circuit open:', lambdaCircuitReason);
+      }
+      return { sent: false, error: errText };
     }
 
     let body = {};
@@ -74,6 +116,11 @@ export async function invokeMailLambda(payload) {
     };
   } catch (err) {
     console.error('[Lambda mail invoke failed]', err.message);
-    return { sent: false, error: err.message || 'LAMBDA_INVOKE_FAILED' };
+    if (isHardLambdaFailure(err.message)) {
+      lambdaCircuitOpen = true;
+      lambdaCircuitReason = String(err.message || 'LAMBDA_INVOKE_FAILED').slice(0, 120);
+      console.warn('[Lambda mail] circuit open:', lambdaCircuitReason);
+    }
+    return { sent: false, error: err.message || 'LAMBDA_INVOKE_FAILED', circuitOpen: lambdaCircuitOpen };
   }
 }

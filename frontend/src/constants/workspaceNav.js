@@ -1,41 +1,114 @@
 import { NavIcons } from '../components/nav/NavIcons';
 
 /**
- * Desk navigation (Runo-like). `feature` is checked via canAccessFeatureForUser.
+ * Desk navigation — sectioned sidebar (Phase 2).
+ * `feature` is checked via canAccessFeatureForUser.
  * Locked items stay visible with a lock — click goes to Settings billing.
  */
 export const WORKSPACE_NAV = [
   {
-    id: 'main',
+    id: 'work',
+    label: 'Work',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: NavIcons.dashboard, feature: 'dashboard' },
-      { to: '/allocations', label: 'Allocations', icon: NavIcons.allocations, feature: 'allocations', adminOnly: true },
-      { to: '/leads', label: 'Customers', icon: NavIcons.customers, feature: 'leads' },
-      { to: '/interactions', label: 'Interactions', icon: NavIcons.interactions, feature: 'interactions' },
-      { to: '/inbox/gmail', label: 'Gmail Inbox', icon: NavIcons.gmail, feature: 'gmailInbox' },
       { to: '/follow-ups', label: 'Follow-Ups', icon: NavIcons.followups, feature: 'follow-ups' },
+      {
+        to: '/recurring-follow-ups',
+        label: 'Recurring Follow-Ups',
+        icon: NavIcons.recurring,
+        feature: 'recurringFollowUps',
+      },
       { to: '/calendar', label: 'Calendar', icon: NavIcons.calendar, feature: 'calendar' },
       { to: '/calls', label: 'Call Logs', icon: NavIcons.calls, feature: 'callBridge' },
-      { to: '/recurring-follow-ups', label: 'Recurring Follow-Ups', icon: NavIcons.recurring, feature: 'recurringFollowUps' },
-      { to: '/reports', label: 'Request Reports', icon: NavIcons.reports, feature: 'reports', adminOnly: true },
-      { to: '/rechurn', label: 'Rechurn Customers', icon: NavIcons.rechurn, feature: 'rechurn' },
-      { to: '/analytics', label: 'Analytics', icon: NavIcons.analytics, feature: 'analytics', adminOnly: true },
+      {
+        to: '/interactions',
+        label: 'Interactions',
+        icon: NavIcons.interactions,
+        feature: 'interactions',
+      },
     ],
   },
   {
-    id: 'templates',
-    label: 'Templates',
+    id: 'customers',
+    label: 'Customers & data',
     items: [
-      { to: '/templates/whatsapp', label: 'Whatsapp', icon: NavIcons.whatsapp, feature: 'whatsappTemplates' },
+      { to: '/leads', label: 'Customers', icon: NavIcons.customers, feature: 'leads' },
+      {
+        to: '/add-import',
+        label: 'Add / Import Data',
+        icon: NavIcons.importData,
+        feature: 'leads',
+        adminOnly: true,
+      },
+      {
+        to: '/allocations',
+        label: 'Allocations',
+        icon: NavIcons.allocations,
+        feature: 'allocations',
+        adminOnly: true,
+      },
+      { to: '/rechurn', label: 'Rechurn Customers', icon: NavIcons.rechurn, feature: 'rechurn' },
+    ],
+  },
+  {
+    id: 'messages',
+    label: 'Messages',
+    items: [
+      { to: '/inbox/gmail', label: 'Gmail Inbox', icon: NavIcons.gmail, feature: 'gmailInbox' },
+      {
+        to: '/templates/whatsapp',
+        label: 'Whatsapp',
+        icon: NavIcons.whatsapp,
+        feature: 'whatsappTemplates',
+      },
       { to: '/templates/email', label: 'Email', icon: NavIcons.email, feature: 'emailTemplates' },
     ],
   },
   {
-    id: 'admin',
+    id: 'insights',
+    label: 'Insights',
     items: [
-      { to: '/employees', label: 'Team', icon: NavIcons.team, feature: 'employees', adminOnly: true },
-      { to: '/settings', label: 'Settings', icon: NavIcons.settings, feature: 'settings', adminOnly: true },
+      {
+        to: '/analytics',
+        label: 'Analytics',
+        icon: NavIcons.analytics,
+        feature: 'analytics',
+        adminOnly: true,
+      },
+      {
+        to: '/reports',
+        label: 'Request Reports',
+        icon: NavIcons.reports,
+        feature: 'reports',
+        adminOnly: true,
+      },
     ],
+  },
+  {
+    id: 'admin',
+    label: 'Admin',
+    items: [
+      {
+        to: '/employees',
+        label: 'Team',
+        icon: NavIcons.team,
+        feature: 'employees',
+        adminOnly: true,
+      },
+      { to: '/bin', label: 'Bin', icon: NavIcons.bin, feature: 'leads', adminOnly: true },
+      {
+        to: '/settings',
+        label: 'Settings',
+        icon: NavIcons.settings,
+        feature: 'settings',
+        adminOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'support',
+    label: 'Support',
+    items: [{ to: '/help', label: 'Help & Support', icon: NavIcons.help, feature: 'dashboard' }],
   },
 ];
 
@@ -58,5 +131,8 @@ export const FEATURE_UNLOCK_HINT = {
   emailTemplates: { title: 'Email templates', need: 'Professional or Enterprise' },
   emailAlerts: { title: 'Email', need: 'Professional or Enterprise' },
   employees: { title: 'Team', need: 'Included on every plan' },
+  bin: { title: 'Bin', need: 'Leads module' },
+  addImport: { title: 'Add / Import Data', need: 'Leads module' },
+  help: { title: 'Help & Support', need: 'Included on every plan' },
   settings: { title: 'Settings', need: 'Included on every plan' },
 };

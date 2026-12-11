@@ -72,9 +72,7 @@ async function loadDashboardData(req) {
         isCompleted: false,
       },
     }),
-    scopeId
-      ? Promise.resolve(0)
-      : prisma.callLog.count({ where: { companyId: req.companyId } }),
+    scopeId ? Promise.resolve(0) : prisma.callLog.count({ where: { companyId: req.companyId } }),
     scopeId
       ? Promise.resolve(0)
       : prisma.callLog.count({ where: { companyId: req.companyId, callStatus: 'ANSWERED' } }),
@@ -202,7 +200,12 @@ export const employeeReport = asyncHandler(async (req, res) => {
       },
       callLogs: {
         where: req.query.fromDate
-          ? { callStartTime: { gte: new Date(req.query.fromDate), lte: req.query.toDate ? new Date(req.query.toDate) : undefined } }
+          ? {
+              callStartTime: {
+                gte: new Date(req.query.fromDate),
+                lte: req.query.toDate ? new Date(req.query.toDate) : undefined,
+              },
+            }
           : {},
         select: { id: true, callStatus: true, durationSeconds: true, recordingUrl: true },
       },
@@ -303,11 +306,16 @@ function parseDayRange(dateStr) {
 
 function parseMonthRange(monthStr) {
   const [y, m] = (monthStr || '').split('-').map(Number);
-  const start = monthStr && y && m
-    ? new Date(y, m - 1, 1)
-    : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const start =
+    monthStr && y && m
+      ? new Date(y, m - 1, 1)
+      : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-  return { start, end, label: `${start.toLocaleString('en', { month: 'long' })} ${start.getFullYear()}` };
+  return {
+    start,
+    end,
+    label: `${start.toLocaleString('en', { month: 'long' })} ${start.getFullYear()}`,
+  };
 }
 
 function summarizeLeads(leads) {
@@ -351,10 +359,7 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
   const leadDayWhere = {
     companyId: req.companyId,
     assignedToId: id,
-    OR: [
-      { createdAt: { gte: day, lt: dayEnd } },
-      { updatedAt: { gte: day, lt: dayEnd } },
-    ],
+    OR: [{ createdAt: { gte: day, lt: dayEnd } }, { updatedAt: { gte: day, lt: dayEnd } }],
   };
 
   const leadMonthWhere = {
@@ -369,7 +374,14 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
   const [dailyLeads, dailyCalls, monthlyLeads, monthlyCalls, followUpsMonth] = await Promise.all([
     prisma.lead.findMany({
       where: leadDayWhere,
-      select: { id: true, customerName: true, phone: true, status: true, createdAt: true, updatedAt: true },
+      select: {
+        id: true,
+        customerName: true,
+        phone: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { updatedAt: 'desc' },
     }),
     prisma.callLog.findMany({
@@ -390,7 +402,11 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
       select: { id: true, status: true, createdAt: true },
     }),
     prisma.callLog.findMany({
-      where: { companyId: req.companyId, employeeId: id, callStartTime: { gte: monthStart, lt: monthEnd } },
+      where: {
+        companyId: req.companyId,
+        employeeId: id,
+        callStartTime: { gte: monthStart, lt: monthEnd },
+      },
       select: { callStatus: true, callType: true },
     }),
     prisma.followUp.findMany({
@@ -413,7 +429,11 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
 
   const leadsByStatus = await prisma.lead.groupBy({
     by: ['status'],
-    where: { companyId: req.companyId, assignedToId: id, createdAt: { gte: monthStart, lt: monthEnd } },
+    where: {
+      companyId: req.companyId,
+      assignedToId: id,
+      createdAt: { gte: monthStart, lt: monthEnd },
+    },
     _count: true,
   });
 
@@ -433,7 +453,11 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
         monthKey: `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, '0')}`,
         leads: monthlyLeadStats,
         calls: monthlyCallStats,
-        followUps: { total: followUpsMonth.length, completed: followUpsDone, pending: followUpsPending },
+        followUps: {
+          total: followUpsMonth.length,
+          completed: followUpsDone,
+          pending: followUpsPending,
+        },
         conversionRate:
           monthlyLeadStats.total > 0
             ? Math.round((monthlyLeadStats.completed / monthlyLeadStats.total) * 10000) / 100

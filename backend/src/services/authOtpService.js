@@ -6,8 +6,9 @@ import { env } from '../config/env.js';
 import { maskEmail, maskPhone, normalizeIndianMobile } from '../utils/maskContact.js';
 import { deliverAuthPhoneOtp } from './otpDeliveryService.js';
 import { sendCrmMail } from './mailTransport.js';
-import { invokeMailLambda } from './lambdaMail.js';
+import { invokeMailLambda, isMailLambdaCircuitOpen } from './lambdaMail.js';
 import { brand } from '../config/brand.js';
+import { getMailTransporter } from './mailTransport.js';
 
 const OTP_LENGTH = 6;
 const OTP_CHARS = '0123456789';
@@ -29,9 +30,13 @@ async function ensureAuthOtpTable() {
       CONSTRAINT "auth_otp_challenges_pkey" PRIMARY KEY ("id")
     );
   `);
-  await prisma.$executeRawUnsafe(`
+  await prisma
+    .$executeRawUnsafe(
+      `
     ALTER TABLE "auth_otp_challenges" ADD COLUMN IF NOT EXISTS "phone" TEXT;
-  `).catch(() => {});
+  `
+    )
+    .catch(() => {});
   tableReady = true;
 }
 
@@ -56,7 +61,9 @@ function otpExpiryDate() {
 }
 
 function normalizeEmail(email) {
-  return String(email || '').trim().toLowerCase();
+  return String(email || '')
+    .trim()
+    .toLowerCase();
 }
 
 export function assertEmailVerifyToken(token, email) {
@@ -123,9 +130,14 @@ export async function sendAuthEmailOtp(email, purpose = 'auth') {
     `;
 
   let delivered = false;
-  let deliveryError = '';
+  const deliveryErrors = [];
+  const smtpReady = Boolean(getMailTransporter());
 
-  if (env.welcomeEmailLambdaName) {
+  // Prefer working SMTP when Lambda circuit is open (bad AWS creds) so customers are not delayed.
+  const tryLambdaFirst =
+    Boolean(env.welcomeEmailLambdaName) && !(isMailLambdaCircuitOpen() && smtpReady);
+
+  if (tryLambdaFirst) {
     const viaLambda = await invokeMailLambda({
       type: 'OTP',
       to: normalized,
@@ -136,40 +148,90 @@ export async function sendAuthEmailOtp(email, purpose = 'auth') {
     if (viaLambda.sent) {
       delivered = true;
     } else {
-      deliveryError = viaLambda.error || 'LAMBDA_SEND_FAILED';
-      console.warn('[Auth email OTP] Lambda failed, trying SMTP fallback:', deliveryError);
+      deliveryErrors.push(viaLambda.error || 'LAMBDA_SEND_FAILED');
+      if (!viaLambda.circuitOpen) {
+        console.warn('[Auth email OTP] Lambda failed, trying SMTP fallback:', viaLambda.error);
+      }
     }
+  } else if (env.welcomeEmailLambdaName && isMailLambdaCircuitOpen()) {
+    deliveryErrors.push('LAMBDA_CIRCUIT_OPEN');
+  }
+
+  async function trySmtpOnce() {
+    await sendCrmMail({ to: normalized, subject, text, html });
   }
 
   if (!delivered) {
     try {
-      await sendCrmMail({ to: normalized, subject, text, html });
+      await trySmtpOnce();
       delivered = true;
     } catch (err) {
-      if (err.code === 'SMTP_NOT_CONFIGURED' && deliveryError) {
-        throw Object.assign(
-          new Error(`Could not send verification email via Lambda: ${deliveryError}`),
-          { statusCode: 503, code: 'SMTP_FAILED' }
-        );
+      deliveryErrors.push(err.code || err.message || 'SMTP_FAILED');
+      // One reconnect retry — transient TLS / socket drops are common on cold hosts.
+      if (err.code !== 'SMTP_NOT_CONFIGURED') {
+        try {
+          await new Promise((r) => setTimeout(r, 400));
+          await trySmtpOnce();
+          delivered = true;
+        } catch (retryErr) {
+          deliveryErrors.push(retryErr.code || retryErr.message || 'SMTP_RETRY_FAILED');
+        }
       }
-      if (err.code === 'SMTP_NOT_CONFIGURED') throw err;
-
-      const isAuth =
-        String(err.message || '').includes('535') ||
-        String(err.message || '').toLowerCase().includes('authentication') ||
-        err.responseCode === 535;
-
-      throw Object.assign(
-        new Error(
-          deliveryError
-            ? `Could not send verification email (${deliveryError}). SMTP fallback also failed.`
-            : isAuth
-              ? `Could not send email. Set SMTP_PASS to the Gmail App Password for ${brand.supportEmail}.`
-              : 'Could not send verification email. Check SMTP / Lambda mail settings.'
-        ),
-        { statusCode: 503, code: 'SMTP_FAILED' }
-      );
     }
+  }
+
+  if (!delivered && env.smtpHttpUrl) {
+    try {
+      const res = await fetch(env.smtpHttpUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'OTP',
+          to: normalized,
+          subject,
+          text,
+          html,
+          otp,
+          expiresInMinutes: minutes,
+          key: env.smtpApiKey,
+        }),
+      });
+      if (res.ok) {
+        delivered = true;
+      } else {
+        deliveryErrors.push(`SMTP_HTTP_${res.status}`);
+      }
+    } catch (err) {
+      deliveryErrors.push(err.message || 'SMTP_HTTP_FAILED');
+    }
+  }
+
+  if (!delivered) {
+    // Local/test only: keep challenge valid and return code so CI / offline desks still work.
+    // Never enabled in production (env.authOtpDevExpose already gates NODE_ENV).
+    if (env.authOtpDevExpose) {
+      console.warn('[Auth email OTP] Mail not sent — AUTH_OTP_DEV_EXPOSE returning code for local use');
+      return {
+        challengeId,
+        maskedEmail: maskEmail(normalized),
+        expiresInMinutes: env.authOtpExpiryMinutes,
+        devOtp: otp,
+        delivery: 'dev-expose',
+      };
+    }
+
+    const detail = deliveryErrors.filter(Boolean).slice(0, 2).join(' · ');
+    const missingSmtp = deliveryErrors.some((e) => String(e).includes('SMTP_NOT_CONFIGURED'));
+    throw Object.assign(
+      new Error(
+        missingSmtp && !env.welcomeEmailLambdaName
+          ? `Email is not configured. Set SMTP_USER / SMTP_PASS (Gmail App Password) or WELCOME_EMAIL_LAMBDA_NAME so customers receive codes.`
+          : detail
+            ? `Could not send verification email (${detail}). Check mail settings and try again.`
+            : 'Could not send verification email. Check SMTP / Lambda mail settings.'
+      ),
+      { statusCode: 503, code: 'SMTP_FAILED' }
+    );
   }
 
   return {
@@ -207,7 +269,9 @@ export async function verifyAuthEmailOtp({ email, otp, challengeId }) {
 
   const challenge = await findChallenge(normalized, challengeId);
   if (!challenge) {
-    throw Object.assign(new Error('No active verification. Request a new code.'), { statusCode: 400 });
+    throw Object.assign(new Error('No active verification. Request a new code.'), {
+      statusCode: 400,
+    });
   }
 
   const expiresAt = new Date(challenge.expires_at);

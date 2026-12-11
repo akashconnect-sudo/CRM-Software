@@ -5,13 +5,21 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Local only — on Vercel, process.env is already injected (do not override).
 if (process.env.VERCEL !== '1') {
-  dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+  const backendRoot = path.resolve(__dirname, '../..');
+  // Tests load .env.test first (throwaway DB / mock mail). Dev still uses .env.
+  if (process.env.NODE_ENV === 'test' || process.env.LOAD_ENV_TEST === '1') {
+    dotenv.config({ path: path.join(backendRoot, '.env.test'), override: true });
+  } else {
+    dotenv.config({ path: path.join(backendRoot, '.env'), override: true });
+  }
 }
 
 /** Strip whitespace/newlines from env vars (common when pasted via CLI) */
 function cleanEnv(value, fallback = '') {
   if (value == null || value === '') return fallback;
-  const trimmed = String(value).trim().replace(/[\r\n]+/g, '');
+  const trimmed = String(value)
+    .trim()
+    .replace(/[\r\n]+/g, '');
   return trimmed || fallback;
 }
 
@@ -52,18 +60,17 @@ function buildCorsOrigins() {
   // Always allow local Vite
   origins.add('http://localhost:5173');
   origins.add('http://127.0.0.1:5173');
-  // Vercel injects these on each deployment
+  // Hosted deploy injects these (preview / production URLs) — do not hard-code old hosts
   addAll(process.env.VERCEL_URL || '');
   addAll(process.env.VERCEL_BRANCH_URL || '');
   addAll(process.env.VERCEL_PROJECT_PRODUCTION_URL || '');
-  // Custom domain (when DNS is ready)
+  // Production custom domain
   origins.add('https://crm.pexbit.in');
-  origins.add('https://crm-software-lovat.vercel.app');
 
   return [...origins];
 }
 
-/** Allow FRONTEND_URL / CORS_ORIGIN / Vercel hosts / *.vercel.app */
+/** Allow FRONTEND_URL / CORS_ORIGIN / injected deploy hosts only (no legacy hostnames). */
 export function corsOriginCheck(origin, callback) {
   if (!origin) {
     callback(null, true);
@@ -74,16 +81,6 @@ export function corsOriginCheck(origin, callback) {
   if (allowed.includes(normalized) || allowed.includes(origin)) {
     callback(null, true);
     return;
-  }
-  try {
-    const host = new URL(normalized).hostname;
-    // Same Vercel project previews / aliases
-    if (host.endsWith('.vercel.app')) {
-      callback(null, true);
-      return;
-    }
-  } catch {
-    /* ignore */
   }
   callback(new Error('Not allowed by CORS'));
 }
@@ -111,17 +108,18 @@ export const env = {
   gstMockEmail: cleanEnv(process.env.GST_MOCK_EMAIL, ''),
   gstOtpRequired: cleanEnv(process.env.GST_OTP_REQUIRED, 'true').toLowerCase() !== 'false',
   gstOtpExpiryMinutes: parseInt(cleanEnv(process.env.GST_OTP_EXPIRY_MINUTES, '10'), 10) || 10,
-  gstOtpDevExpose: cleanEnv(process.env.GST_OTP_DEV_EXPOSE, 'true').toLowerCase() === 'true' &&
+  gstOtpDevExpose:
+    cleanEnv(process.env.GST_OTP_DEV_EXPOSE, 'true').toLowerCase() === 'true' &&
     cleanEnv(process.env.NODE_ENV, 'development') !== 'production',
-  authEmailOtpRequired: cleanEnv(process.env.AUTH_EMAIL_OTP_REQUIRED, 'true').toLowerCase() !== 'false',
+  authEmailOtpRequired:
+    cleanEnv(process.env.AUTH_EMAIL_OTP_REQUIRED, 'true').toLowerCase() !== 'false',
   authOtpExpiryMinutes: parseInt(cleanEnv(process.env.AUTH_OTP_EXPIRY_MINUTES, '10'), 10) || 10,
   authOtpDevExpose:
     cleanEnv(process.env.AUTH_OTP_DEV_EXPOSE, 'false').toLowerCase() === 'true' &&
     cleanEnv(process.env.NODE_ENV, 'development') !== 'production',
-  authPhoneOtpRequired: cleanEnv(process.env.AUTH_PHONE_OTP_REQUIRED, 'false').toLowerCase() === 'true',
+  authPhoneOtpRequired:
+    cleanEnv(process.env.AUTH_PHONE_OTP_REQUIRED, 'false').toLowerCase() === 'true',
   trialDays: parseInt(cleanEnv(process.env.TRIAL_DAYS, '10'), 10) || 10,
-  stripeSecretKey: cleanEnv(process.env.STRIPE_SECRET_KEY, ''),
-  stripeWebhookSecret: cleanEnv(process.env.STRIPE_WEBHOOK_SECRET, ''),
   razorpayKeyId: cleanEnv(process.env.RAZORPAY_KEY_ID, ''),
   razorpayKeySecret: cleanEnv(process.env.RAZORPAY_KEY_SECRET, ''),
   smsHttpUrl: cleanEnv(process.env.SMS_HTTP_URL, ''),
@@ -159,6 +157,8 @@ export const env = {
   ),
   /** 44-char widget security key. Server-only. Used to sign chat JWTs. Never send to the browser. */
   connectChatSecurityKey: cleanEnv(process.env.CONNECT_CHAT_SECURITY_KEY, ''),
+  /** Days soft-deleted CRM items stay in the Bin before purge (local script / future cron). */
+  binRetentionDays: cleanEnv(process.env.BIN_RETENTION_DAYS, '30'),
 };
 
 export function apiPublicUrl(req) {

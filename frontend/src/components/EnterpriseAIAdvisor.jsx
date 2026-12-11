@@ -1,302 +1,284 @@
-import { useMemo, useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { buildAdvisorState } from '../utils/enterpriseAdvisorEngine';
 import { useToast } from '../context/ToastContext';
+import { funnelStageKeys } from '../utils/leadScore';
+import { STATUS_LABELS } from '../utils/constants';
+import ReplyQueueCard from './dashboard/ReplyQueueCard';
+import PipelineAiStudio from './dashboard/PipelineAiStudio';
+import EmptyMotionAvatar from './dashboard/EmptyMotionAvatar';
+import { userCanAccessAI } from '../utils/planAccess';
+import { useAuth } from '../context/AuthContext';
 
-const STORAGE_KEY = 'crm-advisor-steps';
+const FUNNEL_COLORS = ['#14b8a6', '#3b82f6', '#f43f5e', '#84cc16', '#6366f1', '#a855f7'];
 
-function loadCompleted() {
-  try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function saveCompleted(map) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-}
-
-function severityClass(s) {
-  if (s === 'critical') return 'advisor-mission--critical';
-  if (s === 'warn') return 'advisor-mission--warn';
-  if (s === 'good') return 'advisor-mission--good';
-  return 'advisor-mission--info';
-}
-
-function HealthRing({ score, label }) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const offset = c - (score / 100) * c;
-  const color = score >= 75 ? '#22c55e' : score >= 50 ? '#f59e0b' : '#ef4444';
-
-  return (
-    <div className="advisor-ring" aria-label={`Health score ${score}, ${label}`}>
-      <svg viewBox="0 0 120 120" className="advisor-ring-svg">
-        <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-          transform="rotate(-90 60 60)"
-          className="advisor-ring-progress"
-        />
-      </svg>
-      <div className="advisor-ring-center">
-        <span className="advisor-ring-score">{score}</span>
-        <span className="advisor-ring-label">{label}</span>
-      </div>
-    </div>
-  );
-}
-
-function Sparkline({ trend }) {
-  if (!trend?.length) return null;
-  const max = Math.max(...trend.map((d) => d.count), 1);
-  const w = 120;
-  const h = 36;
-  const points = trend
-    .map((d, i) => {
-      const x = (i / (trend.length - 1 || 1)) * w;
-      const y = h - (d.count / max) * (h - 4);
-      return `${x},${y}`;
-    })
-    .join(' ');
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="advisor-spark" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export default function EnterpriseAIAdvisor({ data = {}, followUps = [], employees = [] }) {
+/**
+ * Company-scoped pipeline desk — live counts from /reports/dashboard + follow-up stats.
+ * Visual: stage funnel (Zoho-inspired, not a clone) with bottom→top reveal.
+ */
+export default function EnterpriseAIAdvisor({
+  data = {},
+  followUps = [],
+  followUpStats = null,
+  missedFollowUps = [],
+  employees = [],
+  statusLabels = STATUS_LABELS,
+  replyLeads = [],
+  unassignedCount = 0,
+}) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
+  const canAI = userCanAccessAI(user);
+  const [activeMissionId, setActiveMissionId] = useState(null);
+
   const state = useMemo(
-    () => buildAdvisorState({ data, followUps, employees }),
-    [data, followUps, employees]
+    () =>
+      buildAdvisorState({
+        data,
+        followUps,
+        followUpStats,
+        missedFollowUps,
+        employees,
+      }),
+    [data, followUps, followUpStats, missedFollowUps, employees]
   );
 
-  const [activeMissionId, setActiveMissionId] = useState(() => state.missions[0]?.id);
-  const [completedSteps, setCompletedSteps] = useState(loadCompleted);
-  const [simOpen, setSimOpen] = useState(false);
-
-  useEffect(() => {
-    if (!state.missions.some((m) => m.id === activeMissionId)) {
-      setActiveMissionId(state.missions[0]?.id);
-    }
-  }, [state.missions, activeMissionId]);
+  const funnel = useMemo(() => {
+    const byStatus = new Map(
+      (data?.statusBreakdown || []).map((s) => [s.status, Number(s.count) || 0])
+    );
+    const rows = funnelStageKeys().map((status, i) => ({
+      status,
+      name: statusLabels[status] || STATUS_LABELS[status] || status.replace(/_/g, ' '),
+      value: byStatus.get(status) || 0,
+      color: FUNNEL_COLORS[i % FUNNEL_COLORS.length],
+    }));
+    const total = rows.reduce((s, r) => s + r.value, 0);
+    return { rows, total };
+  }, [data?.statusBreakdown, statusLabels]);
 
   const activeMission =
-    state.missions.find((m) => m.id === activeMissionId) || state.missions[0];
-
-  const toggleStep = useCallback((missionId, stepId) => {
-    setCompletedSteps((prev) => {
-      const key = `${missionId}:${stepId}`;
-      const next = { ...prev, [key]: !prev[key] };
-      saveCompleted(next);
-      return next;
-    });
-  }, []);
-
-  const runStep = useCallback(
-    async (step) => {
-      if (step.action === 'navigate' && step.to) {
-        navigate(step.to);
-        return;
-      }
-      if (step.action === 'copy' && step.text) {
-        try {
-          await navigator.clipboard.writeText(step.text);
-          toast.success('Copied to clipboard');
-        } catch {
-          toast.error('Could not copy');
-        }
-        return;
-      }
-      if (step.action === 'hint') {
-        toast.success(step.text);
-      }
-    },
-    [navigate, toast]
-  );
+    state.missions.find((m) => m.id === activeMissionId) || state.missions[0] || null;
 
   const exportDiagnostic = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(state.diagnosticExport, null, 2));
-      toast.success('Diagnostic JSON copied');
+      await navigator.clipboard.writeText(
+        JSON.stringify(
+          {
+            ...state.diagnosticExport,
+            companyScoped: true,
+            statusBreakdown: data?.statusBreakdown || [],
+            totalLeads: data?.totalLeads ?? 0,
+          },
+          null,
+          2
+        )
+      );
+      toast.success('Diagnostic copied');
     } catch {
-      toast.error('Export failed');
+      toast.error('Could not copy diagnostic');
     }
   };
 
-  const runAllNavigateSteps = () => {
-    const nav = activeMission?.steps?.find((s) => s.action === 'navigate');
-    if (nav?.to) navigate(nav.to);
-    else toast.error('No navigation step for this mission');
-  };
+  const maxFunnel = Math.max(...funnel.rows.map((r) => r.value), 1);
+
+  const localTips = state.missions.map((m) => ({
+    id: m.id,
+    title: m.title,
+    summary: m.summary,
+    to: m.steps?.find((s) => s.action === 'navigate' && s.to)?.to || '/leads',
+  }));
 
   return (
-    <section className="advisor" aria-label="Enterprise command advisor">
-      <header className="advisor-head">
-        <div>
-          <p className="advisor-kicker">Enterprise · Command layer</p>
-          <h2 className="advisor-title">Pipeline command center</h2>
-          <p className="advisor-sub">
-            Live signals from your workspace — every tile and mission runs a real action in the CRM.
-          </p>
-        </div>
-        <button type="button" className="advisor-export-btn" onClick={exportDiagnostic}>
-          Export diagnostic
-        </button>
-      </header>
-
-      <div className="advisor-pulse-row">
-        <div className="advisor-health">
-          <HealthRing score={state.healthScore} label={state.healthLabel} />
-          <p className="advisor-health-help">
-            <strong>Health {state.healthScore}/100</strong> — pipeline fitness score
-            (follow-ups, conversion, and call outcomes). Not lead count.
-            {state.healthLabel === 'Watch' && ' Needs attention this week.'}
-            {state.healthLabel === 'Critical' && ' Fix overdue work first.'}
-            {state.healthLabel === 'Stable' && ' Floor is in good shape.'}
-          </p>
-        </div>
-        <div className="advisor-pulse-meta">
-          <div className="advisor-pulse-top">
-            <span className="advisor-pulse-title">7-day intake pulse</span>
-            <span className="advisor-pulse-total">{state.trendTotal} leads</span>
+    <div className="pipe-lane page-enter" aria-label="Pipeline and sales copilot">
+      <section className="pipe-desk" aria-label="Pipeline desk">
+        <header className="pipe-desk__head">
+          <div>
+            <p className="pipe-desk__kicker">Live workspace · company data</p>
+            <h2 className="pipe-desk__title">Pipeline by stage</h2>
+            <p className="pipe-desk__sub">
+              Counts from your company CRM only — health, intake, and stages update with each
+              refresh.
+            </p>
           </div>
-          <Sparkline trend={state.trend} />
-          {state.projectedLift > 0 && (
+          <button type="button" className="pipe-desk__export" onClick={exportDiagnostic}>
+            Export snapshot
+          </button>
+        </header>
+
+        <div className="pipe-desk__metrics">
+          {state.signals.map((sig, i) => (
             <button
+              key={sig.id}
               type="button"
-              className="advisor-sim-btn"
-              onClick={() => setSimOpen((o) => !o)}
+              className={`pipe-desk__metric pipe-desk__metric--${sig.tone} pipe-desk__rise`}
+              style={{ animationDelay: `${i * 55}ms` }}
+              disabled={!sig.action}
+              onClick={() => sig.action && navigate(sig.action)}
             >
-              {simOpen ? 'Hide' : 'Show'} recovery simulator
+              <span className="pipe-desk__metric-label">{sig.label}</span>
+              <span className="pipe-desk__metric-value">
+                {sig.value}
+                {sig.unit ? <small>{sig.unit}</small> : null}
+              </span>
             </button>
-          )}
-          {simOpen && state.projectedLift > 0 && (
-            <div className="advisor-sim-panel">
-              <p>
-                If you clear <strong>{state.missedFollowUps.length}</strong> overdue follow-ups and
-                re-engage top NEW leads, model estimates up to{' '}
-                <strong>+{state.projectedLift}%</strong> conversion lift over the next cycle.
-              </p>
-              <button
-                type="button"
-                className="advisor-sim-go"
-                onClick={() => navigate('/follow-ups?type=missed')}
-              >
-                Start recovery queue →
-              </button>
-            </div>
-          )}
+          ))}
         </div>
-      </div>
 
-      <div className="advisor-signals" role="list">
-        {state.signals.map((sig) => (
-          <button
-            key={sig.id}
-            type="button"
-            role="listitem"
-            className={`advisor-signal advisor-signal--${sig.tone} ${sig.action ? 'advisor-signal--click' : ''}`}
-            disabled={!sig.action}
-            onClick={() => sig.action && navigate(sig.action)}
-          >
-            <span className="advisor-signal-label">{sig.label}</span>
-            <span className="advisor-signal-value">
-              {sig.value}
-              {sig.unit && <small>{sig.unit}</small>}
-            </span>
-          </button>
-        ))}
-      </div>
+        <div className="pipe-desk__body">
+          <div className="pipe-desk__funnel-card pipe-desk__rise" style={{ animationDelay: '120ms' }}>
+            <div className="pipe-desk__funnel-head">
+              <h3>My pipeline by stage</h3>
+              <span className="pipe-desk__funnel-total">{funnel.total} open in funnel</span>
+            </div>
 
-      <div className="advisor-missions-head">
-        <h3 className="advisor-missions-title">Active missions</h3>
-        <p className="advisor-missions-sub">Select a mission — steps below execute inside your CRM</p>
-      </div>
-
-      <div className="advisor-mission-tabs" role="tablist">
-        {state.missions.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="tab"
-            aria-selected={activeMission?.id === m.id}
-            className={`advisor-mission-tab ${severityClass(m.severity)} ${
-              activeMission?.id === m.id ? 'advisor-mission-tab--on' : ''
-            }`}
-            onClick={() => setActiveMissionId(m.id)}
-          >
-            <span className="advisor-mission-tab-title">{m.title}</span>
-          </button>
-        ))}
-      </div>
-
-      {activeMission && (
-        <div className={`advisor-console ${severityClass(activeMission.severity)}`}>
-          <div className="advisor-console-main">
-            <p className="advisor-console-summary">{activeMission.summary}</p>
-            <p className="advisor-console-impact">{activeMission.impact}</p>
-
-            <ol className="advisor-steps">
-              {activeMission.steps.map((step) => {
-                const done = completedSteps[`${activeMission.id}:${step.id}`];
-                return (
-                  <li key={step.id} className={done ? 'advisor-step--done' : ''}>
-                    <label className="advisor-step-check">
-                      <input
-                        type="checkbox"
-                        checked={!!done}
-                        onChange={() => toggleStep(activeMission.id, step.id)}
-                      />
-                      <span>{step.label}</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="advisor-step-run"
-                      onClick={() => runStep(step)}
+            {funnel.total === 0 ? (
+              <div className="pipe-desk__empty">
+                <EmptyMotionAvatar
+                  label="No stage counts yet"
+                  hint="Pipeline fills when customers land in stages"
+                />
+                <Link
+                  to="/add-import"
+                  className="btn-primary text-sm no-underline mt-3 inline-flex"
+                >
+                  Add customers
+                </Link>
+              </div>
+            ) : (
+              <ul className="pipe-desk__funnel">
+                {funnel.rows.map((row, i) => {
+                  const widthPct = Math.max(18, Math.round((row.value / maxFunnel) * 100));
+                  const fromBottom = funnel.rows.length - 1 - i;
+                  return (
+                    <li
+                      key={row.status}
+                      className="pipe-desk__funnel-row pipe-desk__rise"
+                      style={{ animationDelay: `${180 + fromBottom * 70}ms` }}
                     >
-                      {step.action === 'navigate' ? 'Go' : step.action === 'copy' ? 'Copy' : 'Tip'}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-
-            <button type="button" className="advisor-console-primary" onClick={runAllNavigateSteps}>
-              Run primary action
-            </button>
+                      <button
+                        type="button"
+                        className="pipe-desk__funnel-bar"
+                        style={{
+                          width: `${widthPct}%`,
+                          background: row.color,
+                        }}
+                        onClick={() => navigate(`/leads?status=${row.status}`)}
+                        title={`Open ${row.name}`}
+                      >
+                        <span className="pipe-desk__funnel-count">{row.value}</span>
+                      </button>
+                      <div className="pipe-desk__funnel-meta">
+                        <span className="pipe-desk__funnel-dot" style={{ background: row.color }} />
+                        <span className="pipe-desk__funnel-name">{row.name}</span>
+                        <strong>{row.value}</strong>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
-          {activeMission.preview?.length > 0 && (
-            <aside className="advisor-queue">
-              <p className="advisor-queue-title">Overdue queue (tap to open)</p>
-              <ul>
-                {activeMission.preview.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" className="advisor-queue-item" onClick={() => navigate(item.to)}>
-                      <span className="advisor-queue-name">{item.label}</span>
-                      <span className="advisor-queue-sub">{item.sub}</span>
+          <aside className="pipe-desk__side pipe-desk__rise" style={{ animationDelay: '200ms' }}>
+            <div className="pipe-desk__health">
+              <div className="pipe-desk__health-score" data-tone={state.healthLabel.toLowerCase()}>
+                <strong>{state.healthScore}</strong>
+                <span>{state.healthLabel}</span>
+              </div>
+              <p>
+                Health from this company&apos;s follow-ups, conversion (
+                {state.conversionRate.toFixed(1)}%), and call outcomes — not a shared demo score.
+              </p>
+            </div>
+
+            {state.missions.length > 0 ? (
+              <div className="pipe-desk__missions">
+                <p className="pipe-desk__side-label">Focus</p>
+                <div className="pipe-desk__tabs">
+                  {state.missions.slice(0, 3).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`pipe-desk__tab${activeMission?.id === m.id ? ' is-on' : ''}`}
+                      onClick={() => setActiveMissionId(m.id)}
+                    >
+                      {m.title}
                     </button>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          )}
+                  ))}
+                </div>
+                {activeMission ? (
+                  <div className="pipe-desk__mission">
+                    <p className="pipe-desk__mission-sum">{activeMission.summary}</p>
+                    <ul>
+                      {activeMission.steps.slice(0, 3).map((step) => (
+                        <li key={step.id}>
+                          <span>{step.label}</span>
+                          <button
+                            type="button"
+                            className="pipe-desk__go"
+                            onClick={() => {
+                              if (step.action === 'navigate' && step.to) navigate(step.to);
+                              else if (step.action === 'copy' && step.text) {
+                                navigator.clipboard.writeText(step.text).then(
+                                  () => toast.success('Copied'),
+                                  () => toast.error('Copy failed')
+                                );
+                              } else if (step.text) toast.success(step.text);
+                            }}
+                          >
+                            {step.action === 'copy' ? 'Copy' : 'Go'}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="pipe-desk__quick">
+              <p className="pipe-desk__side-label">Quick moves</p>
+              <Link to="/leads" className="pipe-desk__quick-link">
+                Customers
+              </Link>
+              <Link to="/follow-ups" className="pipe-desk__quick-link">
+                Follow-ups
+              </Link>
+              <Link to="/calls" className="pipe-desk__quick-link">
+                Call logs
+              </Link>
+              <Link to="/add-import" className="pipe-desk__quick-link">
+                Import data
+              </Link>
+            </div>
+          </aside>
         </div>
-      )}
-    </section>
+      </section>
+
+      <aside className="ai-bay" aria-label="Sales Copilot">
+        <header className="ai-bay__head">
+          <div className="ai-bay__mark" aria-hidden="true" />
+          <div className="ai-bay__titles">
+            <p className="ai-bay__kicker">Outside pipeline · this company only</p>
+            <h2 className="ai-bay__title">Sales Copilot</h2>
+            <p className="ai-bay__sub">
+              Models, prompts, and reply queue sit beside the pipeline — not inside it — so the
+              stage board stays clean.
+            </p>
+          </div>
+        </header>
+        <div className="ai-bay__body">
+          <PipelineAiStudio
+            variant="bay"
+            canAI={canAI}
+            companyName={user?.companyName || 'Your workspace'}
+            localTips={localTips}
+          />
+          <ReplyQueueCard leads={replyLeads} unassignedCount={unassignedCount} />
+        </div>
+      </aside>
+    </div>
   );
 }

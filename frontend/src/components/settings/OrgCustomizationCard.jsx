@@ -24,7 +24,6 @@ export default function OrgCustomizationCard() {
     customFieldsText: '',
   });
   const [saving, setSaving] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -92,61 +91,6 @@ export default function OrgCustomizationCard() {
     }
   };
 
-  const onLogoFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const type = String(file.type || '').toLowerCase();
-    if (type !== 'image/png' && type !== 'image/webp') {
-      setMessage('Only PNG or WebP logos are allowed.');
-      return;
-    }
-    if (file.size > 500 * 1024) {
-      setMessage('Logo must be under 500KB.');
-      return;
-    }
-    setUploadingLogo(true);
-    setMessage('');
-    try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read file'));
-        reader.readAsDataURL(file);
-      });
-      const res = await organizationSettingsApi.uploadLogo({ dataUrl });
-      org?.setSettingsLocal?.(res.data.data);
-      org?.refresh?.();
-      setForm((f) => ({
-        ...f,
-        logoUrl: res.data?.data?.branding?.logoUrl || dataUrl,
-      }));
-      setMessage('Company logo uploaded. Visible to everyone in this workspace.');
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Logo upload failed');
-    } finally {
-      setUploadingLogo(false);
-    }
-  };
-
-  const clearLogo = async () => {
-    setUploadingLogo(true);
-    setMessage('');
-    try {
-      const saved = await organizationSettingsApi.update({
-        branding: { logoUrl: null },
-      });
-      org?.setSettingsLocal?.(saved.data.data);
-      await org?.refresh?.();
-      setForm((f) => ({ ...f, logoUrl: '' }));
-      setMessage('Company logo removed');
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not remove logo');
-    } finally {
-      setUploadingLogo(false);
-    }
-  };
-
   const reset = async () => {
     if (!window.confirm('Reset this organization to standard Pexbit CRM defaults?')) return;
     setSaving(true);
@@ -164,80 +108,38 @@ export default function OrgCustomizationCard() {
   };
 
   return (
-    <section className="card-surface p-5 space-y-4" aria-labelledby="org-custom-title">
-      <div>
-        <h2 id="org-custom-title" className="text-lg font-semibold text-main">
-          Organization customization
-        </h2>
-        <p className="text-sm text-muted mt-1">
-          Per-workspace branding, pipeline labels, dashboard widgets, and custom fields. Only Super Admin
-          can change these. Defaults keep the standard {brand.name} experience.
-        </p>
-      </div>
+    <section className="settings-block space-y-4" aria-labelledby="org-custom-title">
+      <header className="settings-block__head">
+        <div>
+          <h2 id="org-custom-title" className="settings-block__title">
+            Organization customization
+          </h2>
+          <p className="settings-block__sub">
+            Pipeline labels, primary color, dashboard widgets, and custom fields. Logo upload lives
+            in the card above. Defaults keep the standard {brand.name} experience.
+          </p>
+        </div>
+      </header>
 
       {message && <p className="text-sm text-muted">{message}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="block text-sm">
-          <span className="text-muted font-medium text-main">Your brand logo (PNG or WebP)</span>
-          <p className="text-[11px] text-muted mt-0.5 mb-2">
-            Shown in the top bar for everyone in this company. Change anytime here.
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            {form.logoUrl ? (
-              <img
-                src={form.logoUrl}
-                alt="Company logo preview"
-                className="h-10 w-auto max-w-[160px] object-contain rounded-md bg-white px-2 py-1 border border-default"
-              />
-            ) : (
-              <span className="text-xs text-muted">No custom logo yet. Team sees the Pexbit mark.</span>
-            )}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <label className="btn-secondary text-xs px-3 py-2 cursor-pointer">
-              {uploadingLogo ? 'Uploading…' : 'Upload PNG / WebP'}
-              <input
-                type="file"
-                accept="image/png,image/webp,.png,.webp"
-                className="hidden"
-                disabled={uploadingLogo || saving}
-                onChange={onLogoFile}
-              />
-            </label>
-            {form.logoUrl ? (
-              <button
-                type="button"
-                className="btn-secondary text-xs px-3 py-2"
-                disabled={uploadingLogo || saving}
-                onClick={clearLogo}
-              >
-                Remove logo
-              </button>
-            ) : null}
-          </div>
-          <p className="text-[11px] text-muted mt-1.5">
-            Stored only for this company (`companyId`). All employees in this workspace see it in the top bar.
-          </p>
+      <label className="block text-sm max-w-md">
+        <span className="text-muted">Primary color</span>
+        <div className="mt-1 flex gap-2 items-center">
+          <input
+            type="color"
+            value={form.primaryColor || brand.primary}
+            onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
+            className="h-10 w-12 rounded border border-default bg-transparent"
+          />
+          <input
+            className="input flex-1"
+            value={form.primaryColor}
+            onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
+            placeholder={brand.primary}
+          />
         </div>
-        <label className="block text-sm">
-          <span className="text-muted">Primary color</span>
-          <div className="mt-1 flex gap-2 items-center">
-            <input
-              type="color"
-              value={form.primaryColor || brand.primary}
-              onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
-              className="h-10 w-12 rounded border border-default bg-transparent"
-            />
-            <input
-              className="input flex-1"
-              value={form.primaryColor}
-              onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
-              placeholder={brand.primary}
-            />
-          </div>
-        </label>
-      </div>
+      </label>
 
       <div>
         <h3 className="text-sm font-medium text-main mb-2">Pipeline stage names</h3>

@@ -35,12 +35,19 @@ export async function resolveEmployeeByAgentUsername(companyId, agentUsername) {
 
   const lower = username.toLowerCase();
   const byEmail = users.find((u) => {
-    const local = String(u.email || '').split('@')[0]?.toLowerCase();
+    const local = String(u.email || '')
+      .split('@')[0]
+      ?.toLowerCase();
     return local === lower;
   });
   if (byEmail) return prisma.user.findFirst({ where: { id: byEmail.id, companyId } });
 
-  const byName = users.find((u) => String(u.name || '').trim().toLowerCase() === lower);
+  const byName = users.find(
+    (u) =>
+      String(u.name || '')
+        .trim()
+        .toLowerCase() === lower
+  );
   if (byName) return prisma.user.findFirst({ where: { id: byName.id, companyId } });
 
   return null;
@@ -137,10 +144,7 @@ export async function upsertNormalizedCall(companyId, input) {
   const existing = await prisma.callLog.findFirst({
     where: {
       companyId,
-      OR: [
-        { externalCallId },
-        { ivrProviderCallId: externalCallId },
-      ],
+      OR: [{ externalCallId }, { ivrProviderCallId: externalCallId }],
     },
   });
 

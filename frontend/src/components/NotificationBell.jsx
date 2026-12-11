@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { followUpsApi, leadsApi } from '../api';
+import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useToast } from '../context/ToastContext';
 import { formatDate } from '../utils/constants';
@@ -153,10 +155,12 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [animateBell, setAnimateBell] = useState(false);
   const [anchor, setAnchor] = useState(null);
+  const [attentionCount, setAttentionCount] = useState(0);
   const btnRef = useRef(null);
   const prevUnread = useRef(0);
   const isMobile = useIsMobile();
   const toast = useToast();
+  const { user, isAdmin } = useAuth();
   const {
     notifications,
     unreadCount,
@@ -166,6 +170,44 @@ export default function NotificationBell() {
     refresh,
     typeIcons,
   } = useNotifications();
+
+  useEffect(() => {
+    if (!user) {
+      setAttentionCount(0);
+      return undefined;
+    }
+    let cancelled = false;
+    const loadAttention = async () => {
+      try {
+        const tasks = [followUpsApi.dashboard()];
+        if (isAdmin) {
+          tasks.unshift(leadsApi.list({ assignedToId: 'unassigned', limit: 1, page: 1 }));
+        }
+        const results = await Promise.all(tasks);
+        let unassigned = 0;
+        let fuPayload;
+        if (isAdmin) {
+          unassigned = results[0]?.data?.pagination?.total ?? 0;
+          fuPayload = results[1]?.data?.data;
+        } else {
+          fuPayload = results[0]?.data?.data;
+        }
+        const due = (fuPayload?.today ?? 0) + (fuPayload?.missed ?? 0);
+        if (!cancelled) setAttentionCount(unassigned + due);
+      } catch {
+        if (!cancelled) setAttentionCount(0);
+      }
+    };
+    loadAttention();
+    const timer = window.setInterval(loadAttention, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [user, isAdmin]);
+
+  /** Prefer desk attention (unassigned + due); fall back to unread notifications. */
+  const badgeCount = attentionCount > 0 ? attentionCount : unreadCount;
 
   const summary = useMemo(() => {
     if (!notifications.length) return 'You’re all caught up';
@@ -296,24 +338,28 @@ export default function NotificationBell() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition-all duration-200 ${
-          unreadCount > 0
+          badgeCount > 0
             ? 'border-primary-500/60 bg-primary-500/10 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]'
             : 'border-default bg-[var(--surface-hover)]'
         }`}
         style={{
-          backgroundColor: unreadCount > 0 ? 'rgba(59,130,246,0.08)' : 'var(--surface-hover)',
+          backgroundColor: badgeCount > 0 ? 'rgba(59,130,246,0.08)' : 'var(--surface-hover)',
         }}
-        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+        aria-label={
+          attentionCount > 0
+            ? `Notifications, ${attentionCount} need attention`
+            : `Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`
+        }
         aria-expanded={open}
       >
         <span
-          className={`text-lg ${unreadCount > 0 ? 'animate-pulse' : ''} ${animateBell ? 'animate-bell-shake' : ''}`}
+          className={`text-lg ${badgeCount > 0 ? 'animate-pulse' : ''} ${animateBell ? 'animate-bell-shake' : ''}`}
         >
           🔔
         </span>
-        {unreadCount > 0 && (
+        {badgeCount > 0 && (
           <span className="absolute -right-1 -top-1 flex min-w-[1.2rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-[var(--bg-app)]">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {badgeCount > 99 ? '99+' : badgeCount}
           </span>
         )}
       </button>

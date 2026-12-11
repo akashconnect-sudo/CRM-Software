@@ -1,10 +1,9 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
 import prisma from '../config/db.js';
 import { env, apiPublicUrl } from '../config/env.js';
 import { assertSubscriptionActive } from './companyService.js';
-import { toSafeUser, userSelectWithCompany } from '../utils/tenant.js';
+import { toSafeUser } from '../utils/tenant.js';
 
 const PROVIDERS = {
   google: {
@@ -69,7 +68,9 @@ export function getOAuthStartUrl(req, providerId) {
   const provider = PROVIDERS[providerId];
   if (!provider) throw Object.assign(new Error('Unknown provider'), { statusCode: 400 });
   if (!provider.clientId() || !provider.clientSecret()) {
-    throw Object.assign(new Error(`${provider.label} login is not configured`), { statusCode: 503 });
+    throw Object.assign(new Error(`${provider.label} login is not configured`), {
+      statusCode: 503,
+    });
   }
 
   const redirectUri = `${apiPublicUrl(req)}/api/auth/oauth/${providerId}/callback`;
@@ -101,13 +102,19 @@ async function exchangeCode(req, provider, code) {
     grant_type: 'authorization_code',
   });
 
-  const headers = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' };
+  const headers = {
+    'Content-Type': 'application/x-www-form-urlencoded',
+    Accept: 'application/json',
+  };
   const res = await fetch(provider.tokenUrl, { method: 'POST', headers, body });
   const data = await res.json();
   if (!res.ok || !data.access_token) {
-    throw Object.assign(new Error(data.error_description || data.error || 'OAuth token exchange failed'), {
-      statusCode: 502,
-    });
+    throw Object.assign(
+      new Error(data.error_description || data.error || 'OAuth token exchange failed'),
+      {
+        statusCode: 502,
+      }
+    );
   }
   return data.access_token;
 }
@@ -175,18 +182,18 @@ export async function handleOAuthCallback(req, providerId, { code, state }) {
 
   let user = await prisma.user.findFirst({
     where: {
-      OR: [
-        { email: profile.email },
-        { oauthProvider: providerId, oauthSubject: profile.subject },
-      ],
+      OR: [{ email: profile.email }, { oauthProvider: providerId, oauthSubject: profile.subject }],
     },
     include: { company: true },
   });
 
   if (!user) {
-    throw Object.assign(new Error('No account found. Register with email first, then use social login.'), {
-      statusCode: 403,
-    });
+    throw Object.assign(
+      new Error('No account found. Register with email first, then use social login.'),
+      {
+        statusCode: 403,
+      }
+    );
   }
 
   if (!user.oauthSubject) {

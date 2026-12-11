@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import prisma from '../config/db.js';
-import { toSafeUser, userSelectWithCompany } from '../utils/tenant.js';
+import { userSelectWithCompany } from '../utils/tenant.js';
 import { hasWorkspaceAccess } from '../utils/subscriptionAccess.js';
 import { withDbRetry } from '../utils/dbRetry.js';
 
@@ -40,7 +40,9 @@ export const authenticate = async (req, res, next) => {
     }
 
     if (decoded.companyId && decoded.companyId !== user.companyId) {
-      return res.status(401).json({ success: false, message: 'Session expired — please sign in again' });
+      return res
+        .status(401)
+        .json({ success: false, message: 'Session expired — please sign in again' });
     }
 
     req.user = user;
@@ -77,15 +79,17 @@ export const optionalAuthenticate = async (req, res, next) => {
   next();
 };
 
-export const authorize = (...roles) => (req, res, next) => {
-  if (!req.user) {
-    return res.status(401).json({ success: false, message: 'Authentication required' });
-  }
-  if (!roles.includes(req.user.role)) {
-    return res.status(403).json({ success: false, message: 'Insufficient permissions' });
-  }
-  next();
-};
+export const authorize =
+  (...roles) =>
+  (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: 'Insufficient permissions' });
+    }
+    next();
+  };
 
 export const scopeToEmployee = (req, res, next) => {
   if (req.user.role === 'SALES_EMPLOYEE') {

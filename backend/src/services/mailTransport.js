@@ -10,7 +10,9 @@ let transporterKey = '';
  * SMTP auth requires the 16 chars with spaces removed.
  */
 export function normalizeSmtpPass(pass) {
-  return String(pass || '').trim().replace(/\s+/g, '');
+  return String(pass || '')
+    .trim()
+    .replace(/\s+/g, '');
 }
 
 export function getSmtpFromAddress() {
@@ -24,6 +26,19 @@ export function getSmtpFromAddress() {
 
 /** Shared nodemailer transport for OTP + notification mail. */
 export function getMailTransporter() {
+  const transportMode = String(process.env.MAIL_TRANSPORT || '')
+    .trim()
+    .toLowerCase();
+  // Test / local catcher: nothing leaves the machine (json stream capture).
+  if (transportMode === 'mock' || transportMode === 'json' || env.nodeEnv === 'test') {
+    const key = `mock|${transportMode}|${env.nodeEnv}`;
+    if (!mailTransporter || transporterKey !== key) {
+      mailTransporter = nodemailer.createTransport({ jsonTransport: true });
+      transporterKey = key;
+    }
+    return mailTransporter;
+  }
+
   const user = String(env.smtpUser || '').trim();
   const pass = normalizeSmtpPass(env.smtpPass);
   if (!user || !pass) return null;
@@ -63,7 +78,9 @@ export async function sendCrmMail({ to, subject, text, html }) {
   }
 
   const from = getSmtpFromAddress();
-  const recipient = String(to || '').trim().toLowerCase();
+  const recipient = String(to || '')
+    .trim()
+    .toLowerCase();
   if (!recipient || !recipient.includes('@')) {
     const err = new Error('Invalid recipient email');
     err.statusCode = 400;

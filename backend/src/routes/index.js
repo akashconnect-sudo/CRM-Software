@@ -14,6 +14,8 @@ import organizationSettingsRoutes from './organizationSettingsRoutes.js';
 import companyRoutes from './companyRoutes.js';
 import billingRoutes from './billingRoutes.js';
 import aiRoutes from './aiRoutes.js';
+import binRoutes from './binRoutes.js';
+import teamRoutes from './teamRoutes.js';
 import { connectChatToken } from '../controllers/connectChatTokenController.js';
 import { brand } from '../config/brand.js';
 
@@ -26,7 +28,9 @@ router.use('/auth', authRoutes);
 router.use('/billing', billingRoutes);
 router.use('/companies', companyRoutes);
 router.use('/employees', employeeRoutes);
+router.use('/teams', teamRoutes);
 router.use('/leads', leadRoutes);
+router.use('/bin', binRoutes);
 router.use('/calls', callRoutes);
 router.use('/reports', reportRoutes);
 router.use('/webhooks', webhookRoutes);
@@ -38,6 +42,8 @@ router.use('/settings', settingsRoutes);
 router.use('/organization-settings', organizationSettingsRoutes);
 router.use('/ai', aiRoutes);
 
-router.get('/health', (req, res) => res.json({ success: true, message: `${brand.name} API is running` }));
+router.get('/health', (req, res) =>
+  res.json({ success: true, message: `${brand.name} API is running` })
+);
 
 export default router;

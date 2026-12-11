@@ -81,8 +81,10 @@ export function mockCallAnalysis(transcriptHint = '') {
     sentimentScore = 0.25;
   }
   return {
-    transcript: transcriptHint || '[Mock transcript — connect ai-inference + Whisper for real audio.]',
-    summary: 'Short call covering interest level and next steps. (Mock summary — GPU worker offline.)',
+    transcript:
+      transcriptHint || '[Mock transcript — connect ai-inference + Whisper for real audio.]',
+    summary:
+      'Short call covering interest level and next steps. (Mock summary — GPU worker offline.)',
     sentimentLabel,
     sentimentScore,
   };

@@ -66,59 +66,77 @@ export default function MarketingNavbar() {
   const closeMenu = () => setMenuOpen(false);
   const toggleMenu = () => setMenuOpen((v) => !v);
 
-  const drawer = menuOpen && canPortal
-    ? createPortal(
-        <div className="mkt-nav__drawer is-open" id={menuId} role="dialog" aria-modal="true" aria-label="Site menu">
-          <button
-            type="button"
-            className="mkt-nav__drawer-backdrop"
-            aria-label="Close menu"
-            onClick={closeMenu}
-          />
-          <nav className="mkt-nav__drawer-panel" aria-label="Mobile">
-            <div className="mkt-nav__drawer-head">
-              <Link to="/" className="mkt-nav__drawer-brand" onClick={closeMenu} aria-label={brand.name}>
-                <BrandLogo size="sm" variant="light" />
-              </Link>
-              <button
-                type="button"
-                className="mkt-nav__drawer-close"
-                aria-label="Close menu"
-                onClick={closeMenu}
-              >
-                ✕
-              </button>
-            </div>
-            <div className="mkt-nav__drawer-links">
-              {NAV.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) => `mkt-nav__link ${isActive ? 'is-active' : ''}`}
+  const drawer =
+    menuOpen && canPortal
+      ? createPortal(
+          <div
+            className="mkt-nav__drawer is-open"
+            id={menuId}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+          >
+            <button
+              type="button"
+              className="mkt-nav__drawer-backdrop"
+              aria-label="Close menu"
+              onClick={closeMenu}
+            />
+            <nav className="mkt-nav__drawer-panel" aria-label="Mobile">
+              <div className="mkt-nav__drawer-head">
+                <Link
+                  to="/"
+                  className="mkt-nav__drawer-brand"
+                  onClick={closeMenu}
+                  aria-label={brand.name}
+                >
+                  <BrandLogo size="sm" variant="light" />
+                </Link>
+                <button
+                  type="button"
+                  className="mkt-nav__drawer-close"
+                  aria-label="Close menu"
                   onClick={closeMenu}
                 >
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-            <div className="mkt-nav__mobile-cta">
-              <MarketingThemeToggle className="mkt-theme-toggle--drawer" />
-              <Link to="/login" className="mkt-btn mkt-btn--ghost" onClick={closeMenu}>
-                Login
-              </Link>
-              <Link to="/login?mode=register" className="mkt-btn mkt-btn--gold" onClick={closeMenu}>
-                Start free trial
-              </Link>
-            </div>
-          </nav>
-        </div>,
-        document.body
-      )
-    : null;
+                  ✕
+                </button>
+              </div>
+              <div className="mkt-nav__drawer-links">
+                {NAV.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => `mkt-nav__link ${isActive ? 'is-active' : ''}`}
+                    onClick={closeMenu}
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+              <div className="mkt-nav__mobile-cta">
+                <MarketingThemeToggle className="mkt-theme-toggle--drawer" />
+                <Link to="/login" className="mkt-btn mkt-btn--ghost" onClick={closeMenu}>
+                  Login
+                </Link>
+                <Link
+                  to="/login?mode=register"
+                  className="mkt-btn mkt-btn--gold"
+                  onClick={closeMenu}
+                >
+                  Start free trial
+                </Link>
+              </div>
+            </nav>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
-    <header className={`mkt-nav ${scrolled ? 'mkt-nav--scrolled' : ''} ${menuOpen ? 'mkt-nav--open' : ''}`}>
+    <header
+      className={`mkt-nav ${scrolled ? 'mkt-nav--scrolled' : ''} ${menuOpen ? 'mkt-nav--open' : ''}`}
+    >
       <div className="mkt-nav__bar">
         <div className="mkt-nav__inner">
           <Link to="/" className="mkt-nav__brand" onClick={closeMenu} aria-label={brand.name}>
@@ -143,10 +161,16 @@ export default function MarketingNavbar() {
             <Link to="/login" className="mkt-btn mkt-btn--ghost mkt-btn--sm">
               Login
             </Link>
-            <Link to="/login?mode=register" className="mkt-btn mkt-btn--gold mkt-btn--sm mkt-nav__cta-full">
+            <Link
+              to="/login?mode=register"
+              className="mkt-btn mkt-btn--gold mkt-btn--sm mkt-nav__cta-full"
+            >
               Start free trial
             </Link>
-            <Link to="/login?mode=register" className="mkt-btn mkt-btn--gold mkt-btn--sm mkt-nav__cta-short">
+            <Link
+              to="/login?mode=register"
+              className="mkt-btn mkt-btn--gold mkt-btn--sm mkt-nav__cta-short"
+            >
               Trial
             </Link>
           </div>

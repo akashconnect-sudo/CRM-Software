@@ -58,7 +58,13 @@ export const googleLeads = asyncHandler(async (req, res) => {
       });
     }
 
-    await logWebhook(req.companyId, 'GOOGLE_ADS', payload, 'SUCCESS', result.isDuplicate ? 'DUPLICATE' : 'CREATED');
+    await logWebhook(
+      req.companyId,
+      'GOOGLE_ADS',
+      payload,
+      'SUCCESS',
+      result.isDuplicate ? 'DUPLICATE' : 'CREATED'
+    );
     res.status(result.isDuplicate ? 200 : 201).json({
       success: true,
       message: result.isDuplicate ? 'Duplicate lead - activity logged' : 'Lead created',
@@ -101,7 +107,8 @@ export const metaLeads = asyncHandler(async (req, res) => {
 
     const result = await upsertLeadFromWebhook({
       companyId: req.companyId,
-      customerName: getField('full_name') || getField('first_name') || payload.customer_name || 'Meta Lead',
+      customerName:
+        getField('full_name') || getField('first_name') || payload.customer_name || 'Meta Lead',
       phone: getField('phone_number') || getField('phone') || payload.phone,
       email: getField('email') || payload.email,
       city: getField('city') || getField('location'),
@@ -123,7 +130,13 @@ export const metaLeads = asyncHandler(async (req, res) => {
       });
     }
 
-    await logWebhook(req.companyId, 'META_ADS', payload, 'SUCCESS', result.isDuplicate ? 'DUPLICATE' : 'CREATED');
+    await logWebhook(
+      req.companyId,
+      'META_ADS',
+      payload,
+      'SUCCESS',
+      result.isDuplicate ? 'DUPLICATE' : 'CREATED'
+    );
     res.status(result.isDuplicate ? 200 : 201).json({
       success: true,
       message: result.isDuplicate ? 'Duplicate lead - activity logged' : 'Lead created',

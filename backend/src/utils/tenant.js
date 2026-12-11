@@ -13,6 +13,9 @@ export function userSelectWithCompany() {
     email: true,
     name: true,
     phone: true,
+    gender: true,
+    designation: true,
+    presenceStatus: true,
     role: true,
     department: true,
     ivrAgentId: true,
@@ -47,7 +50,12 @@ export function userSelectWithCompany() {
 
 export function toSafeUser(user) {
   if (!user) return null;
-  const { passwordHash, oauthProvider, oauthSubject, company, ...rest } = user;
+  const rest = { ...user };
+  const company = rest.company;
+  delete rest.passwordHash;
+  delete rest.oauthProvider;
+  delete rest.oauthSubject;
+  delete rest.company;
   const sub = company?.subscription;
   return {
     ...rest,

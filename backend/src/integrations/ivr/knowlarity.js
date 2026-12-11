@@ -1,6 +1,8 @@
 /** Normalize Knowlarity / similar Indian CPaaS webhook */
 export function normalizeKnowlarity(body = {}) {
-  const direction = String(body.call_type || body.direction || 'inbound').toLowerCase().includes('out')
+  const direction = String(body.call_type || body.direction || 'inbound')
+    .toLowerCase()
+    .includes('out')
     ? 'OUTBOUND'
     : 'INBOUND';
   const customerPhone = body.customer_number || body.caller_id || body.from || body.phone;

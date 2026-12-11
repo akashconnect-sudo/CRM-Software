@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { organizationSettingsApi } from '../api';
 import { useAuth } from './AuthContext';
 import brand from '../config/brand';
@@ -19,15 +12,7 @@ const DEFAULT_SETTINGS = {
   customFields: [],
   pipelineStages: {},
   dashboard: {
-    widgets: [
-      'stats',
-      'pipeline',
-      'followups',
-      'sources',
-      'calls',
-      'performance',
-      'advisor',
-    ],
+    widgets: ['stats', 'pipeline', 'followups', 'sources', 'calls', 'performance', 'advisor'],
     layout: 'default',
   },
   meta: {
@@ -104,9 +89,7 @@ export function OrgSettingsProvider({ children }) {
   const logoUrl = settings?.branding?.logoUrl || null;
 
   const primaryColor =
-    settings?.branding?.primaryColor ||
-    settings?.meta?.defaultPrimary ||
-    brand.primary;
+    settings?.branding?.primaryColor || settings?.meta?.defaultPrimary || brand.primary;
 
   const value = useMemo(
     () => ({
@@ -124,9 +107,7 @@ export function OrgSettingsProvider({ children }) {
     [settings, loading, refresh, statusLabels, logoUrl, primaryColor]
   );
 
-  return (
-    <OrgSettingsContext.Provider value={value}>{children}</OrgSettingsContext.Provider>
-  );
+  return <OrgSettingsContext.Provider value={value}>{children}</OrgSettingsContext.Provider>;
 }
 
 export function useOrgSettings() {

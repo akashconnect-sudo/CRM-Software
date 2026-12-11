@@ -5,14 +5,23 @@ Allow: /modules
 Allow: /pricing
 Allow: /faq
 Allow: /login
+Allow: /llms.txt
+Allow: /sitemap.xml
 
 Disallow: /dashboard
 Disallow: /leads
+Disallow: /allocations
 Disallow: /employees
 Disallow: /calls
 Disallow: /follow-ups
 Disallow: /reports
 Disallow: /settings
+Disallow: /interactions
+Disallow: /inbox/
 Disallow: /billing/
+Disallow: /locked
+Disallow: /auth/
 
 Sitemap: https://crm.pexbit.in/sitemap.xml
+# LLM-friendly site summary
+# https://crm.pexbit.in/llms.txt

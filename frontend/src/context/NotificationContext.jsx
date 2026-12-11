@@ -82,10 +82,7 @@ export function NotificationProvider({ children }) {
         }
 
         if (prefs.toastEnabled && !tabHidden) {
-          setToasts((prev) => [
-            ...prev.slice(-4),
-            { ...n, toastId: `${n.id}-${Date.now()}` },
-          ]);
+          setToasts((prev) => [...prev.slice(-4), { ...n, toastId: `${n.id}-${Date.now()}` }]);
         }
       });
 

@@ -64,11 +64,7 @@ function EmailFieldWithOtp({
         />
       )}
       {emailVerifyToken && (
-        <button
-          type="button"
-          className="auth-text-link text-xs mt-1"
-          onClick={onClearVerification}
-        >
+        <button type="button" className="auth-text-link text-xs mt-1" onClick={onClearVerification}>
           Change email
         </button>
       )}
@@ -183,8 +179,14 @@ export default function Login() {
   }, [searchParams]);
 
   useEffect(() => {
-    authApi.setupStatus().then((res) => setSetup(res.data.data)).catch(() => {});
-    authApi.oauthProviders().then((res) => setOauthProviders(res.data.data || [])).catch(() => {});
+    authApi
+      .setupStatus()
+      .then((res) => setSetup(res.data.data))
+      .catch(() => {});
+    authApi
+      .oauthProviders()
+      .then((res) => setOauthProviders(res.data.data || []))
+      .catch(() => {});
   }, []);
 
   const sendEmailOtp = async () => {
@@ -200,13 +202,25 @@ export default function Login() {
       setChallengeId(data.challengeId);
       setMaskedEmail(data.maskedEmail);
       setEmailOtpSent(true);
+      if (data?.devOtp) {
+        // Local/test only — production never returns this field.
+        console.info('[dev] Email OTP:', data.devOtp);
+      }
       return true;
     } catch (err) {
+      const apiMsg = err.response?.data?.message;
+      const status = err.response?.status;
+      const network =
+        err.code === 'ERR_NETWORK' ||
+        err.code === 'ECONNABORTED' ||
+        !err.response ||
+        status === 502 ||
+        status === 504;
       setError(
-        err.response?.data?.message ||
-          (err.code === 'ERR_NETWORK' || !err.response
-            ? 'Server is not reachable. Start the API (npm run dev:api) and try again.'
-            : 'Could not send verification code')
+        apiMsg ||
+          (network
+            ? 'Sign-in service is unreachable right now. Wait a few seconds and tap Resend — if this keeps happening after deploy, SMTP / mail Lambda is not configured.'
+            : 'Could not send verification code. Check the email and try again in a moment.')
       );
       return false;
     } finally {
@@ -244,7 +258,9 @@ export default function Login() {
       modules: isCreatingWorkspace ? entitlement.modules : undefined,
       tier: isCreatingWorkspace ? entitlement.tier : undefined,
       billingCycleMonths: isCreatingWorkspace ? entitlement.billingCycleMonths : undefined,
-      seatCount: isCreatingWorkspace ? entitlement.seatCount || entitlement.desiredSeats : undefined,
+      seatCount: isCreatingWorkspace
+        ? entitlement.seatCount || entitlement.desiredSeats
+        : undefined,
       desiredSeats: isCreatingWorkspace ? entitlement.desiredSeats : undefined,
       extraSeats: isCreatingWorkspace ? entitlement.extraSeats || 0 : undefined,
       createWorkspace: isCreatingWorkspace,
@@ -358,8 +374,7 @@ export default function Login() {
   };
 
   const canSubmitSignIn = !emailOtpRequired || emailVerifyToken;
-  const canSubmitRegister =
-    (!emailOtpRequired || emailVerifyToken) && passwordOk;
+  const canSubmitRegister = (!emailOtpRequired || emailVerifyToken) && passwordOk;
 
   if (paymentSession) {
     return (
@@ -488,11 +503,7 @@ export default function Login() {
                 <span>Remember email</span>
               </label>
 
-              <button
-                type="submit"
-                className="auth-submit"
-                disabled={loading || !canSubmitSignIn}
-              >
+              <button type="submit" className="auth-submit" disabled={loading || !canSubmitSignIn}>
                 {loading ? 'Signing in…' : 'Sign in'}
               </button>
 
@@ -501,7 +512,10 @@ export default function Login() {
           )}
 
           {mode === 'register' && (
-            <form onSubmit={handleRegister} className="auth-form-fields auth-form-fields-tight mt-6">
+            <form
+              onSubmit={handleRegister}
+              className="auth-form-fields auth-form-fields-tight mt-6"
+            >
               <div className="auth-workspace-tabs" role="tablist" aria-label="Workspace option">
                 <button
                   type="button"
@@ -548,7 +562,8 @@ export default function Login() {
                 />
                 {workspaceMode === 'join' && (
                   <p className="auth-hint">
-                    Must match the workspace name exactly. You also pick a role below. Seats must be available.
+                    Must match the workspace name exactly. You also pick a role below. Seats must be
+                    available.
                   </p>
                 )}
               </div>
@@ -627,7 +642,8 @@ export default function Login() {
                     <option value="MANAGER">Manager</option>
                   </select>
                   <p className="auth-hint">
-                    Join uses workspace name + role (no plan payment). Create-new flow asks for plan/seats instead.
+                    Join uses workspace name + role (no plan payment). Create-new flow asks for
+                    plan/seats instead.
                   </p>
                 </div>
               )}

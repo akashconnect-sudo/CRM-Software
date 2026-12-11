@@ -1,6 +1,10 @@
 import { randomUUID } from 'crypto';
 import prisma from '../config/db.js';
-import { ensureTrialColumn, trialEndDate, hasWorkspaceAccess } from '../utils/subscriptionAccess.js';
+import {
+  ensureTrialColumn,
+  trialEndDate,
+  hasWorkspaceAccess,
+} from '../utils/subscriptionAccess.js';
 import { upsertTrialSubscription, parseSignupEntitlement } from './subscriptionService.js';
 
 const DEFAULT_SETTINGS = {
@@ -46,7 +50,6 @@ export async function getDefaultCompany() {
   return prisma.company.findFirst({ orderBy: { createdAt: 'asc' } });
 }
 
-
 export async function createCompany({
   name,
   plan = 'STARTER',
@@ -87,15 +90,17 @@ export async function createCompany({
   await upsertTrialSubscription(company.id, entitlement);
 
   if (entitlement.modules.includes('IVR')) {
-    await prisma.iVRIntegration.create({
-      data: {
-        companyId: company.id,
-        mode: 'NATIVE',
-        provider: 'AMAZON_CONNECT',
-        webhookSecret: randomUUID(),
-        status: 'CONNECTED',
-      },
-    }).catch(() => {});
+    await prisma.iVRIntegration
+      .create({
+        data: {
+          companyId: company.id,
+          mode: 'NATIVE',
+          provider: 'AMAZON_CONNECT',
+          webhookSecret: randomUUID(),
+          status: 'CONNECTED',
+        },
+      })
+      .catch(() => {});
   }
 
   return { ...company, trialEndsAt: ends, plan: entitlement.tier };
@@ -161,7 +166,6 @@ export async function hasSuperAdminInCompany(companyId) {
   });
   return count > 0;
 }
-
 
 export function assertSubscriptionActive(company) {
   if (!company) {

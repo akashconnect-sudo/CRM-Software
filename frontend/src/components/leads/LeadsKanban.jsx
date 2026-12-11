@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { LEAD_STATUSES, STATUS_LABELS } from '../../utils/constants';
 import { useOrgSettings } from '../../context/OrgSettingsContext';
-import LeadPulseBadge from './LeadPulseBadge';
+import LeadScoreBadge from './LeadScoreBadge';
 
 export default function LeadsKanban({ leads }) {
   const org = useOrgSettings();
@@ -26,7 +26,7 @@ export default function LeadsKanban({ leads }) {
                   <Link key={lead.id} to={`/leads/${lead.id}`} className="leads-kanban__card">
                     <div className="leads-kanban__card-top">
                       <strong>{lead.customerName}</strong>
-                      <LeadPulseBadge lead={lead} compact />
+                      <LeadScoreBadge lead={lead} showScore={false} />
                     </div>
                     <p className="leads-kanban__phone">{lead.phone}</p>
                     {lead.city && <p className="leads-kanban__meta">{lead.city}</p>}

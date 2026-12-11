@@ -16,6 +16,7 @@ import {
 } from '../constants/marketingContent';
 import MarketingLayout, { MarketingCtaBand } from '../components/marketing/MarketingLayout';
 import MarketingReveal from '../components/marketing/MarketingReveal';
+import MarketingRelatedLinks from '../components/marketing/MarketingRelatedLinks';
 
 const homeJsonLd = {
   '@context': 'https://schema.org',
@@ -34,20 +35,38 @@ const homeJsonLd = {
   url: SITE_URL,
 };
 
+const orgJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}/pexbit-logo.png`,
+  email: 'infopexbit@gmail.com',
+  sameAs: [],
+};
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: PAGE_SEO.home.description,
+};
+
 export default function Landing() {
   return (
-    <MarketingLayout seo={PAGE_SEO.home} jsonLd={homeJsonLd}>
+    <MarketingLayout seo={PAGE_SEO.home} jsonLd={[homeJsonLd, orgJsonLd, websiteJsonLd]}>
       <MarketingReveal as="section" className="mkt-home-hero">
         <div className="mkt-home-hero__copy">
           <p className="mkt-trial-pill">{TRIAL_HEADLINE}</p>
           <p className="mkt-kicker">Sales CRM · Lead pipeline · IVR calling</p>
           <h1>
-            The CRM your floor actually opens — leads, <em>IVR calls</em>, and follow-ups in one desk.
+            Leads, <em>IVR calls</em>, and follow-ups on one sales desk
           </h1>
           <p className="mkt-home-hero__lead">
-            {SITE_NAME} is built for Indian sales teams that need a real workspace: assign owners,
-            dial from the lead profile over IVR, log recordings on the timeline, and never lose a
-            callback again. Pay per person. Full <strong>10-day trial</strong> — no card.
+            {SITE_NAME} gives Indian sales teams a shared workspace: assign owners, dial from the
+            lead profile over IVR, keep recordings on the timeline, and clear callbacks before they
+            slip. Pay per person. Full <strong>10-day trial</strong>. No card required.
           </p>
           <div className="mkt-home-hero__actions">
             <Link to="/login?mode=register" className="mkt-btn mkt-btn--gold">
@@ -55,6 +74,9 @@ export default function Landing() {
             </Link>
             <Link to="/features" className="mkt-btn mkt-btn--ghost">
               Explore features
+            </Link>
+            <Link to="/pricing" className="mkt-btn mkt-btn--ghost">
+              View pricing
             </Link>
           </div>
           <dl className="mkt-home-stats">
@@ -73,7 +95,7 @@ export default function Landing() {
               <span />
               <span />
               <span />
-              <em>Command Center — today</em>
+              <em>Command Center today</em>
             </div>
             <div className="mkt-mock-rows">
               <div className="mkt-mock-row mkt-mock-row--hot">
@@ -109,10 +131,10 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section mkt-section--inset" delay={40}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">Everything in one CRM</p>
-          <h2>Built for doers who live on the sales floor</h2>
+          <h2>Made for sales floors that share one pipeline</h2>
           <p className="mkt-section__sub">
-            Not another spreadsheet. Not a dialer that forgets your pipeline. One product for leads,
-            IVR, follow-ups, and reports.
+            Skip the spreadsheet plus separate dialer setup. One product for leads, IVR, follow-ups,
+            and reports.
           </p>
         </div>
         <div className="mkt-capability-grid">
@@ -133,7 +155,7 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section" delay={60}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">Why teams stay</p>
-          <h2>More conversations closed — fewer tools juggled</h2>
+          <h2>Fewer apps. Clearer ownership. Faster callbacks.</h2>
         </div>
         <div className="mkt-benefit-grid">
           {HOME_BENEFITS.map((item) => (
@@ -148,7 +170,7 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section mkt-problem" delay={40}>
         <div className="mkt-section__head mkt-section__head--left">
           <p className="mkt-kicker">Sound familiar?</p>
-          <h2>Most teams lose deals in the handoff — not the pitch.</h2>
+          <h2>Most teams lose deals in the handoff, not the pitch.</h2>
         </div>
         <ul className="mkt-problem-list">
           {HOME_PROBLEM_POINTS.map((item) => (
@@ -163,7 +185,7 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section" delay={50}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">How it works</p>
-          <h2>From new lead to closed deal — without tab hopping</h2>
+          <h2>From new lead to closed deal, without tab hopping</h2>
         </div>
         <ol className="mkt-workflow">
           {HOME_WORKFLOW.map((step, i) => (
@@ -177,17 +199,17 @@ export default function Landing() {
           ))}
         </ol>
         <p className="mkt-section__link">
-          <Link to="/modules">Explore all seven modules →</Link>
+          <Link to="/modules">Explore all seven modules</Link>
         </p>
       </MarketingReveal>
 
       <MarketingReveal as="section" className="mkt-section mkt-plan-showcase" delay={40}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">Plans</p>
-          <h2>Start on Starter — unlock IVR on Professional</h2>
+          <h2>Start on Starter, unlock IVR on Professional</h2>
           <p className="mkt-section__sub">
-            Your trial starts on the plan you pick at signup. Upgrade when the floor needs Call Bridge
-            and reports.
+            Your trial starts on the plan you pick at signup. Upgrade when the floor needs Call
+            Bridge and reports.
           </p>
         </div>
         <div className="mkt-plan-showcase__grid">
@@ -206,7 +228,10 @@ export default function Landing() {
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <Link to={`/login?mode=register&plan=${plan.id}`} className="mkt-btn mkt-btn--ghost mkt-btn--sm">
+              <Link
+                to={`/login?mode=register&plan=${plan.id}`}
+                className="mkt-btn mkt-btn--ghost mkt-btn--sm"
+              >
                 Trial {plan.name}
               </Link>
             </article>
@@ -214,12 +239,16 @@ export default function Landing() {
         </div>
       </MarketingReveal>
 
-      <MarketingReveal as="section" className="mkt-section mkt-section--inset mkt-versus" delay={40}>
+      <MarketingReveal
+        as="section"
+        className="mkt-section mkt-section--inset mkt-versus"
+        delay={40}
+      >
         <div className="mkt-section__head">
           <p className="mkt-kicker">Compare</p>
           <h2>Spreadsheet vs dialer-only tools vs {SITE_NAME}</h2>
           <p className="mkt-section__sub">
-            Honest positioning: we are a sales CRM with IVR on the lead — not a SIM auto-dialer app.
+            Honest positioning: we are a sales CRM with IVR on the lead, not a SIM auto-dialer app.
           </p>
         </div>
         <div className="mkt-compare-wrap">
@@ -250,7 +279,7 @@ export default function Landing() {
         <div className="mkt-mobile-strip__inner">
           <div className="mkt-mobile-strip__copy">
             <p className="mkt-kicker">On the move</p>
-            <h2>Mobile-ready web desk — Play Store app coming</h2>
+            <h2>Mobile-ready web desk, Play Store app coming</h2>
             <p>
               Reps already use the CRM from phone browsers on the floor. A native Android app is on
               the roadmap; until then you get the full responsive desk.
@@ -269,7 +298,9 @@ export default function Landing() {
               <div className="mkt-phone-frame__screen">
                 <small>Follow-up Radar</small>
                 <strong>3 due today</strong>
-                <div className="mkt-phone-frame__row mkt-phone-frame__row--urgent">Overdue · Callback</div>
+                <div className="mkt-phone-frame__row mkt-phone-frame__row--urgent">
+                  Overdue · Callback
+                </div>
                 <div className="mkt-phone-frame__row">Due 4pm · Warm lead</div>
                 <div className="mkt-phone-frame__row">Pending · Site visit</div>
               </div>
@@ -302,7 +333,7 @@ export default function Landing() {
       <MarketingReveal as="section" className="mkt-section" delay={40}>
         <div className="mkt-section__head">
           <p className="mkt-kicker">Modules</p>
-          <h2>Seven rooms. One login.</h2>
+          <h2>Seven modules under one login</h2>
         </div>
         <div className="mkt-module-teaser">
           {MARKETING_MODULES.map((m) => (
@@ -325,7 +356,7 @@ export default function Landing() {
             <blockquote key={t.name} className="mkt-testimonial-card">
               <p>&ldquo;{t.quote}&rdquo;</p>
               <footer>
-                — {t.name}, {t.role}
+                {t.name}, {t.role}
               </footer>
             </blockquote>
           ))}
@@ -338,8 +369,8 @@ export default function Landing() {
             <p className="mkt-kicker">Pricing</p>
             <h2>{TRIAL_HEADLINE}</h2>
             <p>
-              Pay per person — Leads, IVR, or both. Longer prepaid plans cost less each month.
-              Most floors pick Leads + IVR for 6 months.
+              Pay per person, Leads, IVR, or both. Longer prepaid plans cost less each month. Most
+              floors pick Leads + IVR for 6 months.
             </p>
           </div>
           <Link to="/pricing" className="mkt-btn mkt-btn--gold">
@@ -348,9 +379,11 @@ export default function Landing() {
         </div>
       </MarketingReveal>
 
+      <MarketingRelatedLinks page="home" title="Explore the product" />
+
       <MarketingCtaBand
         title="Run your sales desk in one CRM"
-        text="Create a workspace, import your team, connect IVR when ready — 10 days free, no card required."
+        text="Create a workspace, import your team, connect IVR when ready. 10 days free. No card required."
         primaryLabel="Start free trial"
         primaryTo="/login?mode=register"
       />

@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { organizationSettingsApi } from '../../api';
 import { useOrgSettings } from '../../context/OrgSettingsContext';
+import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../ConfirmDialog';
 import brand from '../../config/brand';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /** Super Admin only: upload / replace / remove company brand logo. */
 export default function CompanyBrandLogoCard() {
   const org = useOrgSettings();
+  const toast = useToast();
   const inputRef = useRef(null);
   const [logoUrl, setLogoUrl] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   useEffect(() => {
     setLogoUrl(org?.settings?.branding?.logoUrl || org?.logoUrl || '');
@@ -29,15 +33,14 @@ export default function CompanyBrandLogoCard() {
     if (!file) return;
     const type = String(file.type || '').toLowerCase();
     if (type !== 'image/png' && type !== 'image/webp') {
-      setMessage('Only PNG or WebP files are allowed.');
+      toast.error('Only PNG or WebP files are allowed.');
       return;
     }
     if (file.size > 500 * 1024) {
-      setMessage('Logo must be under 500KB.');
+      toast.error('Logo must be under 500KB.');
       return;
     }
     setBusy(true);
-    setMessage('');
     try {
       const dataUrl = await readFileAsDataUrl(file);
       const res = await organizationSettingsApi.uploadLogo({ dataUrl });
@@ -45,9 +48,9 @@ export default function CompanyBrandLogoCard() {
       org?.setSettingsLocal?.(res.data.data);
       await org?.refresh?.();
       setLogoUrl(next);
-      setMessage('Brand logo updated. Your team will see it in the top bar.');
+      toast.success('Brand logo updated');
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Logo upload failed');
+      toast.error(getApiErrorMessage(err, 'Logo upload failed'));
     } finally {
       setBusy(false);
     }
@@ -55,66 +58,89 @@ export default function CompanyBrandLogoCard() {
 
   const onRemove = async () => {
     setBusy(true);
-    setMessage('');
     try {
       const res = await organizationSettingsApi.update({ branding: { logoUrl: null } });
       org?.setSettingsLocal?.(res.data.data);
       await org?.refresh?.();
       setLogoUrl('');
-      setMessage('Brand logo removed. Top bar shows your initials again.');
+      setConfirmRemove(false);
+      toast.success('Brand logo removed');
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not remove logo');
+      toast.error(getApiErrorMessage(err, 'Could not remove logo'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section className="card-surface p-5 space-y-4 border-2 border-primary-500/25" aria-labelledby="brand-logo-card-title">
-      <div>
-        <h2 id="brand-logo-card-title" className="text-lg font-semibold text-main">
-          Your brand logo
-        </h2>
-        <p className="text-sm text-muted mt-1">
-          Upload your company mark (PNG or WebP, max 500KB). It replaces the empty avatar on the top-right for
-          everyone in this workspace. Sidebar keeps the {brand.shortName} product mark.
-        </p>
-      </div>
+    <section className="settings-block" aria-labelledby="brand-logo-card-title">
+      <header className="settings-block__head">
+        <div>
+          <h2 id="brand-logo-card-title" className="settings-block__title">
+            Your brand logo
+          </h2>
+          <p className="settings-block__sub">
+            PNG or WebP, max 500KB. Shows in the top bar for your team. Sidebar keeps the{' '}
+            {brand.shortName} mark.
+          </p>
+        </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="h-14 min-w-[3.5rem] px-3 rounded-xl bg-white border border-default flex items-center justify-center">
+      <div className="settings-logo-row">
+        <div className="settings-logo-plate" aria-label="Logo preview on white plate">
           {logoUrl ? (
-            <img src={logoUrl} alt="Company brand logo" className="max-h-10 max-w-[10rem] object-contain" />
+            <img src={logoUrl} alt="Company brand logo" />
           ) : (
-            <span className="text-xs text-muted">No logo</span>
+            <img src={brand.logo.light} alt="" className="settings-logo-plate__fallback" />
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/png,image/webp,.png,.webp"
-            className="sr-only"
-            onChange={onPick}
-            disabled={busy}
-          />
-          <button
-            type="button"
-            className="btn-primary text-sm"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-          >
-            {busy ? 'Uploading…' : logoUrl ? 'Change logo' : 'Upload logo'}
-          </button>
-          {logoUrl ? (
-            <button type="button" className="btn-secondary text-sm" disabled={busy} onClick={onRemove}>
-              Remove
+        <div className="settings-logo-row__meta">
+          <p className="text-sm font-semibold text-main">
+            {logoUrl ? 'Custom logo active' : 'Using default mark until you upload'}
+          </p>
+          <p className="text-xs text-muted mt-1">
+            Preview sits on a white plate so dark and light logos stay clear.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/png,image/webp,.png,.webp"
+              className="sr-only"
+              onChange={onPick}
+              disabled={busy}
+            />
+            <button
+              type="button"
+              className="btn-primary text-sm font-bold"
+              disabled={busy}
+              onClick={() => inputRef.current?.click()}
+            >
+              {busy ? 'Uploading…' : logoUrl ? 'Change logo' : 'Upload logo'}
             </button>
-          ) : null}
+            {logoUrl ? (
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                disabled={busy}
+                onClick={() => setConfirmRemove(true)}
+              >
+                Remove
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
-      {message ? <p className="text-sm text-muted">{message}</p> : null}
+      <ConfirmDialog
+        open={confirmRemove}
+        title="Remove brand logo?"
+        body="The top bar will show initials again until you upload a new logo."
+        confirmLabel="Remove logo"
+        confirming={busy}
+        onCancel={() => !busy && setConfirmRemove(false)}
+        onConfirm={onRemove}
+      />
     </section>
   );
 }

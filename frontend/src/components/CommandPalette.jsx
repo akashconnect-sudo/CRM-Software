@@ -11,14 +11,32 @@ const BASE_ACTIONS = [
   { id: 'interactions', label: 'Interactions', path: '/interactions', keys: ['timeline'] },
   { id: 'gmail', label: 'Gmail Inbox', path: '/inbox/gmail', keys: ['google', 'inbox'] },
   { id: 'rechurn', label: 'Rechurn Customers', path: '/rechurn', keys: ['lost', 'rechurn'] },
-  { id: 'whatsapp', label: 'WhatsApp templates', path: '/templates/whatsapp', keys: ['wa', 'template'] },
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp templates',
+    path: '/templates/whatsapp',
+    keys: ['wa', 'template'],
+  },
   { id: 'calls', label: 'Call Logs', path: '/calls', keys: ['ivr', 'phone', 'recording'] },
-  { id: 'new-lead', label: 'Create new customer', path: '/leads?action=new', keys: ['add', 'create'] },
+  {
+    id: 'new-lead',
+    label: 'Create new customer',
+    path: '/add-import?action=new',
+    keys: ['add', 'create'],
+  },
+  { id: 'help', label: 'Help & Support', path: '/help', keys: ['support', 'faq', 'contact'] },
 ];
 
 const ADMIN_ACTIONS = [
   { id: 'allocations', label: 'Allocations', path: '/allocations', keys: ['assign'] },
+  {
+    id: 'add-import',
+    label: 'Add / Import Data',
+    path: '/add-import',
+    keys: ['import', 'upload', 'csv'],
+  },
   { id: 'employees', label: 'Team', path: '/employees', keys: ['team', 'staff'] },
+  { id: 'bin', label: 'Bin', path: '/bin', keys: ['trash', 'deleted', 'recycle'] },
   { id: 'reports', label: 'Request Reports', path: '/reports', keys: ['export'] },
   { id: 'analytics', label: 'Analytics', path: '/analytics', keys: ['analytics', 'charts'] },
   { id: 'email', label: 'Email templates', path: '/templates/email', keys: ['email', 'template'] },
@@ -45,8 +63,11 @@ export default function CommandPalette() {
         rechurn: 'rechurn',
         whatsapp: 'whatsappTemplates',
         'new-lead': 'leads',
+        help: 'dashboard',
         allocations: 'allocations',
+        'add-import': 'leads',
         employees: 'employees',
+        bin: 'leads',
         calls: 'callBridge',
         reports: 'reports',
         analytics: 'analytics',
@@ -57,15 +78,13 @@ export default function CommandPalette() {
       if (feat && !canAccessFeatureForUser(user, feat)) return false;
       return true;
     });
-  }, [isAdmin, user?.plan]);
+  }, [isAdmin, user]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return actions;
     return actions.filter(
-      (a) =>
-        a.label.toLowerCase().includes(q) ||
-        a.keys.some((k) => k.includes(q) || q.includes(k))
+      (a) => a.label.toLowerCase().includes(q) || a.keys.some((k) => k.includes(q) || q.includes(k))
     );
   }, [actions, query]);
 
@@ -114,7 +133,11 @@ export default function CommandPalette() {
           ) : (
             filtered.map((item, i) => (
               <li key={item.id}>
-                <button type="button" className={i === 0 ? 'is-active' : ''} onClick={() => run(item.path)}>
+                <button
+                  type="button"
+                  className={i === 0 ? 'is-active' : ''}
+                  onClick={() => run(item.path)}
+                >
                   <span>{item.label}</span>
                   <kbd>{item.path}</kbd>
                 </button>
@@ -133,7 +156,9 @@ export function CommandPaletteHint() {
     <button
       type="button"
       className="cmd-palette-trigger"
-      onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
+      onClick={() =>
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+      }
       title="Command palette (Ctrl+K)"
     >
       <span>⌘K</span>

@@ -56,13 +56,20 @@ export default function RechurnCustomers() {
                 {leads.map((lead) => (
                   <tr key={lead.id} className="border-t border-default">
                     <td className="py-2.5 pr-3">
-                      <Link className="text-main font-medium hover:underline" to={`/leads/${lead.id}`}>
+                      <Link
+                        className="text-main font-medium hover:underline"
+                        to={`/leads/${lead.id}`}
+                      >
                         {lead.customerName || '—'}
                       </Link>
                     </td>
                     <td className="py-2.5 pr-3 text-muted">{lead.phone || '—'}</td>
-                    <td className="py-2.5 pr-3"><StatusBadge status={lead.status} /></td>
-                    <td className="py-2.5 text-muted">{formatDate(lead.updatedAt || lead.createdAt)}</td>
+                    <td className="py-2.5 pr-3">
+                      <StatusBadge status={lead.status} />
+                    </td>
+                    <td className="py-2.5 text-muted">
+                      {formatDate(lead.updatedAt || lead.createdAt)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

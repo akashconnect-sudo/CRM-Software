@@ -17,8 +17,17 @@ router.use(authenticate, scopeToEmployee);
 
 router.get('/dashboard', dashboard);
 router.get('/employees', managerOrSuperAdmin, requireModuleFeature('reports'), employeeReport);
-router.get('/employees/export', managerOrSuperAdmin, requireModuleFeature('reports'), exportEmployeeReport);
-router.get('/employees/:id/performance', requireModuleFeature('reports'), employeePerformanceDetail);
+router.get(
+  '/employees/export',
+  managerOrSuperAdmin,
+  requireModuleFeature('reports'),
+  exportEmployeeReport
+);
+router.get(
+  '/employees/:id/performance',
+  requireModuleFeature('reports'),
+  employeePerformanceDetail
+);
 router.get('/calls', managerOrSuperAdmin, requireModuleFeature('callBridge'), callReport);
 router.get('/campaigns', managerOrSuperAdmin, requireModuleFeature('reports'), campaignReport);
 router.get('/conversions', managerOrSuperAdmin, requireModuleFeature('reports'), conversionReport);

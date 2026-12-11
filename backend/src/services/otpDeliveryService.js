@@ -83,7 +83,7 @@ export async function deliverOtp({ mobile, email, otp, gstin }) {
         });
         results.email = res.ok;
       } else {
-        console.warn('[GST OTP] Email not configured — set SMTP_USER + SMTP_PASS in backend/.env');
+        console.warn('[GST OTP] Email not configured — set SMTP credentials in backend/.env');
       }
     } catch (err) {
       console.error('[GST OTP Email failed]', err.message);

@@ -52,10 +52,11 @@ export default function MarketingFooter() {
         </div>
 
         <div className="mkt-footer__bar">
-          <p>© {new Date().getFullYear()} {brand.name}</p>
           <p>
-            Support:{' '}
-            <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
+            © {new Date().getFullYear()} {brand.name}
+          </p>
+          <p>
+            Support: <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
           </p>
         </div>
       </div>

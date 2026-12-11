@@ -1,5 +1,3 @@
-import { formatDate } from '../utils/constants';
-
 export default function NotificationToast({ toasts, onDismiss, onClick, typeIcons }) {
   if (!toasts.length) return null;
 

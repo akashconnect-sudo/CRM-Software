@@ -15,15 +15,34 @@ function shortDate(value) {
   }
 }
 
-export function buildAdvisorState({ data = {}, followUps = [], employees = [] }) {
+export function buildAdvisorState({
+  data = {},
+  followUps = [],
+  followUpStats = null,
+  missedFollowUps: missedFromApi = [],
+  employees = [],
+}) {
   const now = new Date();
   const activeEmployees = employees.filter((e) => e.status === 'ACTIVE');
-  const pendingFollowUps = followUps.filter(
-    (f) => !f.isCompleted && new Date(f.scheduledAt) >= now
-  );
-  const missedFollowUps = followUps.filter(
-    (f) => !f.isCompleted && new Date(f.scheduledAt) < now
-  );
+
+  // Prefer explicit missed list + dashboard counts (company-scoped). Do not infer
+  // "missed" only from today's follow-ups — that made every tenant look the same.
+  const missedFollowUps =
+    Array.isArray(missedFromApi) && missedFromApi.length
+      ? missedFromApi.filter((f) => !f.isCompleted)
+      : followUps.filter((f) => !f.isCompleted && new Date(f.scheduledAt) < now);
+
+  const pendingFromList = followUps.filter((f) => !f.isCompleted && new Date(f.scheduledAt) >= now);
+
+  const missedCount =
+    followUpStats?.missed != null ? Number(followUpStats.missed) : missedFollowUps.length;
+  const pendingCount =
+    followUpStats?.pending != null
+      ? Number(followUpStats.pending)
+      : followUpStats?.today != null
+        ? Number(followUpStats.today)
+        : pendingFromList.length;
+
   const overdueList = missedFollowUps.slice(0, 8);
 
   const conversionRate = Number(data.conversionRate || 0);
@@ -38,16 +57,18 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
   const trend = data.leadsLast7Days || [];
   const trendTotal = trend.reduce((s, d) => s + (d.count || 0), 0);
 
-  let healthScore = 72;
-  healthScore -= Math.min(30, missedFollowUps.length * 4);
-  healthScore -= conversionRate < 20 ? 18 : conversionRate < 35 ? 10 : 0;
-  healthScore -= missedCalls > answeredCalls ? 12 : 0;
+  // Start from live company shape, not a fixed demo baseline.
+  let healthScore = totalLeads === 0 ? 40 : 68;
+  healthScore -= Math.min(28, missedCount * 4);
+  healthScore -= conversionRate < 20 ? 16 : conversionRate < 35 ? 8 : 0;
+  healthScore -= missedCalls > answeredCalls && missedCalls > 0 ? 12 : 0;
   healthScore -= newLeads > 20 && conversionRate < 15 ? 8 : 0;
-  healthScore += pendingFollowUps.length > 0 && missedFollowUps.length === 0 ? 6 : 0;
-  healthScore = Math.max(8, Math.min(98, Math.round(healthScore)));
+  healthScore += pendingCount > 0 && missedCount === 0 ? 6 : 0;
+  healthScore += conversionRate >= 35 ? 8 : 0;
+  healthScore += totalLeads > 0 && missedCount === 0 ? 4 : 0;
+  healthScore = Math.max(5, Math.min(98, Math.round(healthScore)));
 
-  const healthLabel =
-    healthScore >= 75 ? 'Stable' : healthScore >= 50 ? 'Watch' : 'Critical';
+  const healthLabel = healthScore >= 75 ? 'Stable' : healthScore >= 50 ? 'Watch' : 'Critical';
 
   const perf = data.employeePerformance || [];
   const busiest = [...perf].sort((a, b) => (b.leads || 0) - (a.leads || 0))[0];
@@ -55,12 +76,12 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
 
   const missions = [];
 
-  if (missedFollowUps.length > 0) {
+  if (missedCount > 0) {
     missions.push({
       id: 'recover-followups',
       severity: 'critical',
       title: 'Recover overdue follow-ups',
-      summary: `${missedFollowUps.length} scheduled touchpoint${missedFollowUps.length > 1 ? 's' : ''} slipped past due.`,
+      summary: `${missedCount} scheduled touchpoint${missedCount > 1 ? 's' : ''} slipped past due.`,
       impact: `Clearing these could lift pipeline velocity within 48h.`,
       steps: [
         { id: 's1', label: 'Open missed queue', action: 'navigate', to: '/follow-ups?type=missed' },
@@ -70,7 +91,12 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
           action: 'copy',
           text: 'Hi — we had a follow-up scheduled and I wanted to reconnect before the opportunity goes cold. Do you have 2 minutes today?',
         },
-        { id: 's3', label: 'Mark first item done after call', action: 'hint', text: 'Use Complete on each row in Follow-ups.' },
+        {
+          id: 's3',
+          label: 'Mark first item done after call',
+          action: 'hint',
+          text: 'Use Complete on each row in Follow-ups.',
+        },
       ],
       preview: overdueList.map((f) => ({
         id: f.id,
@@ -90,7 +116,12 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
       impact: `Focus on ${newLeads} new lead${newLeads !== 1 ? 's' : ''} before they age.`,
       steps: [
         { id: 's1', label: 'Review hot NEW leads', action: 'navigate', to: '/leads?status=NEW' },
-        { id: 's2', label: 'Open conversion report', action: 'navigate', to: '/reports?tab=conversions' },
+        {
+          id: 's2',
+          label: 'Open conversion report',
+          action: 'navigate',
+          to: '/reports?tab=conversions',
+        },
         {
           id: 's3',
           label: 'Copy 24h chase script',
@@ -110,8 +141,18 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
       summary: `Missed (${missedCalls}) exceed answered (${answeredCalls}) on recent activity.`,
       impact: 'Callback discipline usually recovers 15–20% of stalled deals.',
       steps: [
-        { id: 's1', label: 'Audit missed calls', action: 'navigate', to: '/calls?callStatus=MISSED' },
-        { id: 's2', label: 'View answered for comparison', action: 'navigate', to: '/calls?callStatus=ANSWERED' },
+        {
+          id: 's1',
+          label: 'Audit missed calls',
+          action: 'navigate',
+          to: '/calls?callStatus=MISSED',
+        },
+        {
+          id: 's2',
+          label: 'View answered for comparison',
+          action: 'navigate',
+          to: '/calls?callStatus=ANSWERED',
+        },
       ],
       preview: [],
     });
@@ -137,7 +178,12 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
     });
   }
 
-  if (busiest && idlest && busiest.id !== idlest.id && (busiest.leads || 0) - (idlest.leads || 0) >= 5) {
+  if (
+    busiest &&
+    idlest &&
+    busiest.id !== idlest.id &&
+    (busiest.leads || 0) - (idlest.leads || 0) >= 5
+  ) {
     missions.push({
       id: 'balance-team',
       severity: 'info',
@@ -145,7 +191,12 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
       summary: `${busiest.name} carries ${busiest.leads} leads vs ${idlest.name} at ${idlest.leads}.`,
       impact: 'Even distribution reduces missed touches on high-volume reps.',
       steps: [
-        { id: 's1', label: `Review ${busiest.name}`, action: 'navigate', to: `/employees/${busiest.id}/performance` },
+        {
+          id: 's1',
+          label: `Review ${busiest.name}`,
+          action: 'navigate',
+          to: `/employees/${busiest.id}/performance`,
+        },
         { id: 's2', label: 'Open team roster', action: 'navigate', to: '/employees' },
         { id: 's3', label: 'Unassigned leads', action: 'navigate', to: '/leads?status=NEW' },
       ],
@@ -180,22 +231,22 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
     {
       id: 'missed',
       label: 'Missed follow-ups',
-      value: String(missedFollowUps.length),
-      tone: missedFollowUps.length ? 'bad' : 'good',
-      action: missedFollowUps.length ? '/follow-ups?type=missed' : null,
+      value: String(missedCount),
+      tone: missedCount ? 'bad' : 'good',
+      action: missedCount ? '/follow-ups?type=missed' : null,
     },
     {
       id: 'pending',
       label: 'Upcoming',
-      value: String(pendingFollowUps.length),
+      value: String(pendingCount),
       tone: 'neutral',
-      action: '/follow-ups?type=pending',
+      action: '/follow-ups?type=today',
     },
     {
       id: 'conversion',
       label: 'Conversion',
       value: `${conversionRate.toFixed(1)}%`,
-      tone: conversionRate >= 35 ? 'good' : 'warn',
+      tone: conversionRate >= 35 ? 'good' : totalLeads === 0 ? 'neutral' : 'warn',
       action: '/reports?tab=conversions',
     },
     {
@@ -212,8 +263,9 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
     healthScore,
     healthLabel,
     conversionRate,
-    missedFollowUps: missedFollowUps.length,
-    pendingFollowUps: pendingFollowUps.length,
+    totalLeads,
+    missedFollowUps: missedCount,
+    pendingFollowUps: pendingCount,
     missions: missions.map((m) => ({ id: m.id, title: m.title, severity: m.severity })),
   };
 
@@ -226,13 +278,13 @@ export function buildAdvisorState({ data = {}, followUps = [], employees = [] })
     trendTotal,
     activeEmployees: activeEmployees.length,
     missedFollowUps,
-    pendingFollowUps,
+    pendingFollowUps: pendingFromList,
     conversionRate,
     diagnosticExport,
     projectedLift:
-      missedFollowUps.length > 0
-        ? Math.min(12, 2 + missedFollowUps.length)
-        : conversionRate < 35
+      missedCount > 0
+        ? Math.min(12, 2 + missedCount)
+        : conversionRate < 35 && totalLeads > 0
           ? 5
           : 0,
   };

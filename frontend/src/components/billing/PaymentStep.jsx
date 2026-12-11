@@ -63,9 +63,7 @@ export default function PaymentStep({
   };
 
   const totalLabel =
-    sessionTotalLabel(planDetails, billingCycleMonths) ||
-    planDetails?.priceLabel ||
-    '';
+    sessionTotalLabel(planDetails, billingCycleMonths) || planDetails?.priceLabel || '';
 
   return (
     <div className="payment-step">
@@ -85,7 +83,8 @@ export default function PaymentStep({
         </p>
       </div>
       <p className="text-sm text-muted mb-4">
-        Prepaid one-time Razorpay checkout (UPI, card, netbanking). Access renews when you pay again.
+        Prepaid one-time Razorpay checkout (UPI, card, netbanking). Access renews when you pay
+        again.
       </p>
       <button type="button" className="auth-submit" disabled={loading} onClick={pay}>
         {loading ? 'Processing…' : `Pay & activate`}

@@ -9,8 +9,14 @@ import { createNotification } from './notificationService.js';
 
 const ADMIN_ASSIGN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const VALID_STATUSES = new Set([
-  'NEW', 'ASSIGNED', 'CONTACTED', 'INTERESTED', 'FOLLOW_UP',
-  'CONVERTED', 'NOT_INTERESTED', 'LOST',
+  'NEW',
+  'ASSIGNED',
+  'CONTACTED',
+  'INTERESTED',
+  'FOLLOW_UP',
+  'CONVERTED',
+  'NOT_INTERESTED',
+  'LOST',
 ]);
 
 /** Bulk file import — always manual entry (no Google/Meta from spreadsheet). */
@@ -19,7 +25,10 @@ function parseImportSource() {
 }
 
 function parseStatus(value, hasAssignee) {
-  const raw = String(value || '').trim().toUpperCase().replace(/\s+/g, '_');
+  const raw = String(value || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '_');
   if (VALID_STATUSES.has(raw)) return raw;
   return hasAssignee ? 'ASSIGNED' : 'NEW';
 }
@@ -66,16 +75,21 @@ function resolveAssignee(row, { assignmentMode, assignToEmployeeId, employees, r
  * @param {'ROUND_ROBIN'|'ASSIGN_TO'} params.assignmentMode
  * @param {string} [params.assignToEmployeeId]
  */
-export async function importLeadsBulk({ companyId, rows, assignmentMode, assignToEmployeeId, assignedBy }) {
+export async function importLeadsBulk({
+  companyId,
+  rows,
+  assignmentMode,
+  assignToEmployeeId,
+  assignedBy,
+}) {
   if (!companyId) {
     throw Object.assign(new Error('companyId required'), { statusCode: 400 });
   }
 
   if (rows.length > MAX_IMPORT_LEADS) {
-    throw Object.assign(
-      new Error(`Import at most ${MAX_IMPORT_LEADS} leads per file`),
-      { statusCode: 400 }
-    );
+    throw Object.assign(new Error(`Import at most ${MAX_IMPORT_LEADS} leads per file`), {
+      statusCode: 400,
+    });
   }
 
   const totalRows = rows.length;
@@ -87,19 +101,27 @@ export async function importLeadsBulk({ companyId, rows, assignmentMode, assignT
 
   if (assignmentMode === 'ASSIGN_TO') {
     if (!assignToEmployeeId) {
-      throw Object.assign(new Error('assignToEmployeeId required when assignmentMode is ASSIGN_TO'), { statusCode: 400 });
+      throw Object.assign(
+        new Error('assignToEmployeeId required when assignmentMode is ASSIGN_TO'),
+        { statusCode: 400 }
+      );
     }
     const emp = await prisma.user.findFirst({
       where: { id: assignToEmployeeId, companyId, role: 'SALES_EMPLOYEE', status: 'ACTIVE' },
     });
     if (!emp) {
-      throw Object.assign(new Error('Selected employee not found or inactive'), { statusCode: 400 });
+      throw Object.assign(new Error('Selected employee not found or inactive'), {
+        statusCode: 400,
+      });
     }
   }
 
-  const employees = assignmentMode === 'ROUND_ROBIN' ? await getActiveSalesEmployees(companyId) : [];
+  const employees =
+    assignmentMode === 'ROUND_ROBIN' ? await getActiveSalesEmployees(companyId) : [];
   if (assignmentMode === 'ROUND_ROBIN' && !employees.length) {
-    throw Object.assign(new Error('No active sales employees for round-robin assignment'), { statusCode: 400 });
+    throw Object.assign(new Error('No active sales employees for round-robin assignment'), {
+      statusCode: 400,
+    });
   }
 
   const rrState = { index: 0 };
@@ -142,7 +164,12 @@ export async function importLeadsBulk({ companyId, rows, assignmentMode, assignT
     seenPhones.add(normalized);
     existingPhones.add(normalized);
 
-    const assignedToId = resolveAssignee(raw, { assignmentMode, assignToEmployeeId, employees, rrState });
+    const assignedToId = resolveAssignee(raw, {
+      assignmentMode,
+      assignToEmployeeId,
+      employees,
+      rrState,
+    });
     if (!assignedToId) {
       failed.push({ rowNumber, row: raw, reason: 'Could not assign employee' });
       continue;
@@ -217,9 +244,7 @@ export async function importLeadsBulk({ companyId, rows, assignmentMode, assignT
         ? { id: assignedBy.id, name: assignedBy.name, role: assignedBy.role }
         : null;
     const assignerLabel =
-      assignedBy?.role === 'SUPER_ADMIN'
-        ? `Super Admin ${assignedBy.name}`
-        : assignedBy?.name;
+      assignedBy?.role === 'SUPER_ADMIN' ? `Super Admin ${assignedBy.name}` : assignedBy?.name;
 
     await Promise.all(
       [...byAssignee.entries()].map(([userId, count]) =>

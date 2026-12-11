@@ -1,8 +1,11 @@
-import { Link } from 'react-router-dom';
 import { PAGE_SEO } from '../../constants/marketingSeo';
 import { MARKETING_MODULES } from '../../constants/marketingContent';
-import MarketingLayout, { MarketingPageHero, MarketingCtaBand } from '../../components/marketing/MarketingLayout';
+import MarketingLayout, {
+  MarketingPageHero,
+  MarketingCtaBand,
+} from '../../components/marketing/MarketingLayout';
 import MarketingReveal from '../../components/marketing/MarketingReveal';
+import MarketingRelatedLinks from '../../components/marketing/MarketingRelatedLinks';
 
 export default function ModulesPage() {
   return (
@@ -10,7 +13,7 @@ export default function ModulesPage() {
       <MarketingPageHero
         kicker="Workspace map"
         title="Seven modules. One shared lead record."
-        subtitle="Calls, notes, follow-ups, and reports all point at the same customer — so the floor stays aligned."
+        subtitle="Calls, notes, follow-ups, and reports all point at the same customer, so the floor stays aligned."
       />
 
       <div className="mkt-shell">
@@ -43,14 +46,7 @@ export default function ModulesPage() {
         </div>
       </div>
 
-      <MarketingReveal as="section" className="mkt-section mkt-section--inset" delay={80}>
-        <div className="mkt-shell">
-          <div className="mkt-inline-links">
-            <Link to="/features">Feature details →</Link>
-            <Link to="/faq">Setup FAQ →</Link>
-          </div>
-        </div>
-      </MarketingReveal>
+      <MarketingRelatedLinks page="modules" title="Related pages" />
 
       <MarketingCtaBand
         title="Open the desk that matches your role"

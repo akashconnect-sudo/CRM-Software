@@ -50,7 +50,12 @@ export default function IvrConnectionCard() {
   const { user, isSuperAdmin } = useAuth();
   const [meta, setMeta] = useState(null);
   const [providers, setProviders] = useState([]);
-  const [form, setForm] = useState({ provider: 'EXOTEL', apiKey: '', apiSecret: '', instanceId: '' });
+  const [form, setForm] = useState({
+    provider: 'EXOTEL',
+    apiKey: '',
+    apiSecret: '',
+    instanceId: '',
+  });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -59,7 +64,10 @@ export default function IvrConnectionCard() {
       .getIntegration()
       .then((res) => setMeta(res.data.data))
       .catch(() => setMeta(null));
-    ivrApi.providers().then((res) => setProviders(res.data.data || [])).catch(() => {});
+    ivrApi
+      .providers()
+      .then((res) => setProviders(res.data.data || []))
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -109,17 +117,20 @@ export default function IvrConnectionCard() {
   };
 
   return (
-    <section className="card p-5 space-y-4">
+    <section className="settings-block space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-main">Calling setup</h2>
         <p className="text-sm text-muted mt-1">
-          Connect your phone provider so reps can call from the lead profile. Technical wiring is handled by{' '}
-          {brand.shortName} support if you need help.
+          Connect your phone provider so reps can call from the lead profile. Technical wiring is
+          handled by {brand.shortName} support if you need help.
         </p>
       </div>
 
       {hasIvrModule && (
-        <div className="rounded-xl border border-default p-4 space-y-2" style={{ background: 'var(--surface-hover)' }}>
+        <div
+          className="rounded-xl border border-default p-4 space-y-2"
+          style={{ background: 'var(--surface-hover)' }}
+        >
           <p className="text-sm font-medium text-main">Built-in calling</p>
           <p className="text-xs text-muted">
             Status: <strong className="text-main">{statusLabel}</strong>
@@ -156,7 +167,9 @@ export default function IvrConnectionCard() {
               {field.label}
               <input
                 className="input mt-1 w-full"
-                type={field.key.includes('Secret') || field.key === 'apiSecret' ? 'password' : 'text'}
+                type={
+                  field.key.includes('Secret') || field.key === 'apiSecret' ? 'password' : 'text'
+                }
                 value={form[field.key] || ''}
                 onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
                 placeholder="Saved securely when present"

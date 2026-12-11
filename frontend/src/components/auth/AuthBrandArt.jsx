@@ -7,7 +7,14 @@ export default function AuthBrandArt() {
       <div className="auth-brand-art-glow" />
       <svg viewBox="0 0 320 120" className="auth-brand-art-svg" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <linearGradient id="auth-wave-grad" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+          <linearGradient
+            id="auth-wave-grad"
+            x1="0"
+            y1="0"
+            x2="320"
+            y2="0"
+            gradientUnits="userSpaceOnUse"
+          >
             <stop offset="0%" stopColor="#3b82f6" stopOpacity="0" />
             <stop offset="20%" stopColor="#3b82f6" stopOpacity="0.9" />
             <stop offset="80%" stopColor="#60a5fa" stopOpacity="0.9" />

@@ -37,7 +37,9 @@ export default function AuthFormPanel({ children, showBrandText = false }) {
           <div className="auth-form-surface-inner">{children}</div>
         </div>
         <p className="auth-form-trust">
-          <span className="auth-form-trust-icon" aria-hidden>◆</span>
+          <span className="auth-form-trust-icon" aria-hidden>
+            ◆
+          </span>
           Encrypted sign-in · Multi-tenant workspace
         </p>
       </div>

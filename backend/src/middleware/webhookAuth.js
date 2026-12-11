@@ -12,7 +12,11 @@ export const verifyGoogleWebhook = async (req, res, next) => {
     const secret =
       (await getSetting(req.companyId, 'google_webhook_secret')) || env.googleWebhookSecret;
     const provided = req.headers['x-webhook-secret'] || req.body?.secret;
-    if (!secret || typeof provided !== 'string' || !secretsEqual(String(provided), String(secret))) {
+    if (
+      !secret ||
+      typeof provided !== 'string' ||
+      !secretsEqual(String(provided), String(secret))
+    ) {
       return res.status(401).json({ success: false, message: 'Invalid Google webhook secret' });
     }
     next();
@@ -28,9 +32,14 @@ export const verifyMetaWebhook = async (req, res, next) => {
     if (!req.companyId) {
       return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
-    const secret = (await getSetting(req.companyId, 'meta_webhook_secret')) || env.metaWebhookSecret;
+    const secret =
+      (await getSetting(req.companyId, 'meta_webhook_secret')) || env.metaWebhookSecret;
     const provided = req.headers['x-hub-signature-256'] || req.headers['x-webhook-secret'];
-    if (!secret || typeof provided !== 'string' || !secretsEqual(String(provided), String(secret))) {
+    if (
+      !secret ||
+      typeof provided !== 'string' ||
+      !secretsEqual(String(provided), String(secret))
+    ) {
       return res.status(401).json({ success: false, message: 'Invalid Meta webhook secret' });
     }
     next();
@@ -83,7 +92,9 @@ export const verifyConnectWebhook = async (req, res, next) => {
   }
   const provided = req.headers['x-webhook-secret'];
   if (typeof provided !== 'string' || !secretsEqual(provided, secret)) {
-    return res.status(401).json({ success: false, message: 'Invalid Amazon Connect webhook secret' });
+    return res
+      .status(401)
+      .json({ success: false, message: 'Invalid Amazon Connect webhook secret' });
   }
   next();
 };

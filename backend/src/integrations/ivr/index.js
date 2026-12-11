@@ -16,7 +16,9 @@ export function normalizeExternalIvrPayload(provider, body) {
   const fn = PROVIDERS[key] || PROVIDERS.OTHER;
   const normalized = fn(body);
   if (!normalized.externalCallId) {
-    throw Object.assign(new Error('Could not find call id in provider payload'), { statusCode: 400 });
+    throw Object.assign(new Error('Could not find call id in provider payload'), {
+      statusCode: 400,
+    });
   }
   return normalized;
 }

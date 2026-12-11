@@ -10,12 +10,18 @@ import { planLimitMessage } from '../constants/planLimits.js';
 export async function findLeadByPhoneOrEmail(companyId, phone, email) {
   const normalized = normalizePhone(phone);
   const leads = await prisma.lead.findMany({
-    where: withCompany(companyId, email
-      ? { OR: [{ phone: { contains: normalized.slice(-10) } }, { email }] }
-      : { phone: { contains: normalized.slice(-10) } }),
+    where: withCompany(
+      companyId,
+      email
+        ? { OR: [{ phone: { contains: normalized.slice(-10) } }, { email }] }
+        : { phone: { contains: normalized.slice(-10) } }
+    ),
     include: { assignedTo: { select: { id: true, name: true } } },
   });
-  return leads.find((l) => normalizePhone(l.phone) === normalized || (email && l.email === email)) || null;
+  return (
+    leads.find((l) => normalizePhone(l.phone) === normalized || (email && l.email === email)) ||
+    null
+  );
 }
 
 export async function upsertLeadFromWebhook({
@@ -105,19 +111,23 @@ export async function upsertLeadFromWebhook({
   });
 
   const assigned = await autoAssignLead(lead.id, companyId);
-  const updated = assigned || (await prisma.lead.findUnique({
-    where: { id: lead.id },
-    include: { assignedTo: { select: { id: true, name: true } } },
-  }));
+  const updated =
+    assigned ||
+    (await prisma.lead.findUnique({
+      where: { id: lead.id },
+      include: { assignedTo: { select: { id: true, name: true } } },
+    }));
 
   return { lead: updated, isDuplicate: false };
 }
 
 export function buildLeadWhere(companyId, filters, employeeScopeId) {
-  const where = withCompany(companyId, {});
+  const where = withCompany(companyId, { deletedAt: null });
 
   if (employeeScopeId) {
     where.assignedToId = employeeScopeId;
+  } else if (filters.assignedToId === 'unassigned' || filters.assignedToId === 'null') {
+    where.assignedToId = null;
   } else if (filters.assignedToId) {
     where.assignedToId = filters.assignedToId;
   }

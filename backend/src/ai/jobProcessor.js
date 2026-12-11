@@ -60,7 +60,9 @@ async function processCallAnalysis(job) {
     transcript = stt?.text || stt?.transcript || '';
   }
   if (!transcript) {
-    const mock = mockCallAnalysis(`Call ${call.callType} ${call.callStatus} ${call.durationSeconds}s`);
+    const mock = mockCallAnalysis(
+      `Call ${call.callType} ${call.callStatus} ${call.durationSeconds}s`
+    );
     transcript = mock.transcript;
     await prisma.callLog.update({
       where: { id: call.id },
@@ -101,7 +103,11 @@ async function processPulseReasoning(job) {
   const lead = await prisma.lead.findFirst({
     where: { id: leadId, companyId: job.companyId },
     include: {
-      notes: { orderBy: { createdAt: 'desc' }, take: 5, select: { content: true, createdAt: true } },
+      notes: {
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: { content: true, createdAt: true },
+      },
       callLogs: {
         orderBy: { callStartTime: 'desc' },
         take: 3,

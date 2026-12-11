@@ -95,7 +95,8 @@ function validateEmployee(employee) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email)) return 'Invalid email';
   if (!employee.password?.trim()) return 'Password is required';
   if (employee.role === 'SUPER_ADMIN') return 'Super Admin cannot be imported';
-  if (!['ACTIVE', 'INACTIVE'].includes(employee.status.toUpperCase())) return 'Status must be ACTIVE or INACTIVE';
+  if (!['ACTIVE', 'INACTIVE'].includes(employee.status.toUpperCase()))
+    return 'Status must be ACTIVE or INACTIVE';
   return null;
 }
 
@@ -121,17 +122,19 @@ export function parseEmployeesFromFile(file) {
         const firstRow = rows[0];
         const hasHeader = looksLikeHeaderRow(firstRow);
         const dataRows = hasHeader ? rows.slice(1) : rows;
-        const colMap = hasHeader ? buildColumnMap(firstRow) : {
-          name: 0,
-          email: 1,
-          phone: 2,
-          password: 3,
-          role: 4,
-          department: 5,
-          status: 6,
-          ivrAgentId: 7,
-          ivrExtension: 8,
-        };
+        const colMap = hasHeader
+          ? buildColumnMap(firstRow)
+          : {
+              name: 0,
+              email: 1,
+              phone: 2,
+              password: 3,
+              role: 4,
+              department: 5,
+              status: 6,
+              ivrAgentId: 7,
+              ivrExtension: 8,
+            };
 
         const valid = [];
         const invalid = [];

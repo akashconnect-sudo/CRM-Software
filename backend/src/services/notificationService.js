@@ -87,13 +87,7 @@ export async function broadcastTeamNotice({
   };
 }
 
-export async function notifyTeamReport({
-  companyId,
-  sender,
-  reportLabel,
-  summary,
-  userIds,
-}) {
+export async function notifyTeamReport({ companyId, sender, reportLabel, summary, userIds }) {
   const title = `Report shared: ${reportLabel}`;
   const message = summary
     ? `${sender.name} (${sender.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Manager'}) shared a report with you.\n\n${summary}`
@@ -197,7 +191,12 @@ export async function getUserNotifications(userId, { unreadOnly = false, limit =
   });
 }
 
-export async function pollNotifications(userId, role, companyId, { since, runAutomation = true } = {}) {
+export async function pollNotifications(
+  userId,
+  role,
+  companyId,
+  { since, runAutomation = true } = {}
+) {
   if (runAutomation && companyId) {
     const { runAutomationsForUser } = await import('./automationService.js');
     await runAutomationsForUser(userId, role, companyId);

@@ -21,7 +21,9 @@ export default function BillingSuccess() {
         <h1 className="auth-form-title">Thank you!</h1>
         <p className="auth-form-subtitle">{message}</p>
         {sessionId && (
-          <p className="text-sm text-muted mt-4">Session ID: <span className="font-mono break-all">{sessionId}</span></p>
+          <p className="text-sm text-muted mt-4">
+            Session ID: <span className="font-mono break-all">{sessionId}</span>
+          </p>
         )}
         <div className="mt-8 space-y-3">
           {user ? (

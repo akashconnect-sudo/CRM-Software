@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { PAGE_SEO } from '../../constants/marketingSeo';
 import { MARKETING_FAQ } from '../../constants/marketingContent';
-import MarketingLayout, { MarketingPageHero, MarketingCtaBand } from '../../components/marketing/MarketingLayout';
+import MarketingLayout, {
+  MarketingPageHero,
+  MarketingCtaBand,
+} from '../../components/marketing/MarketingLayout';
 import MarketingReveal from '../../components/marketing/MarketingReveal';
+import MarketingRelatedLinks from '../../components/marketing/MarketingRelatedLinks';
 
 const faqJsonLd = {
   '@context': 'https://schema.org',
@@ -26,7 +29,7 @@ export default function FaqPage() {
       <MarketingPageHero
         kicker="Support"
         title="Straight answers before you switch"
-        subtitle="Trial, billing, IVR, webhooks, and day-to-day use — in plain language."
+        subtitle="Trial, billing, IVR, webhooks, and day-to-day use, in plain language."
       />
 
       <MarketingReveal className="mkt-shell mkt-shell--readable">
@@ -67,19 +70,11 @@ export default function FaqPage() {
         </div>
       </MarketingReveal>
 
-      <MarketingReveal as="section" className="mkt-section mkt-section--inset" delay={80}>
-        <div className="mkt-shell">
-          <div className="mkt-inline-links">
-            <Link to="/features">Features →</Link>
-            <Link to="/pricing">Pricing →</Link>
-            <Link to="/login">Login →</Link>
-          </div>
-        </div>
-      </MarketingReveal>
+      <MarketingRelatedLinks page="faq" title="Related pages" />
 
       <MarketingCtaBand
         title="Still deciding? Try it with real leads"
-        text="Spin up a workspace, connect one webhook, and invite two reps before the whole floor moves."
+        text="Create a workspace, import a small lead list, and invite two reps before you move the whole floor."
         primaryLabel="Start free trial"
       />
     </MarketingLayout>

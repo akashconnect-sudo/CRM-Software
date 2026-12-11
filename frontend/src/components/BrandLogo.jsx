@@ -20,8 +20,8 @@ export default function BrandLogo({
       ? true
       : variant === 'light'
         ? false
-        : themeCtx?.isDark ??
-          (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+        : (themeCtx?.isDark ??
+          (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')));
 
   const defaultSrc = isDark ? brand.logo.dark : brand.logo.light;
   const logoSrc = src || org?.logoUrl || defaultSrc;
@@ -39,12 +39,7 @@ export default function BrandLogo({
 
   return (
     <div className={`brand-logo-wrap ${className}`.trim()}>
-      <img
-        src={logoSrc}
-        alt={label}
-        className={`brand-logo-img ${dim}`}
-        decoding="async"
-      />
+      <img src={logoSrc} alt={label} className={`brand-logo-img ${dim}`} decoding="async" />
       {showLabel && (
         <div className="brand-logo-text min-w-0">
           <p className="brand-logo-name">{label}</p>

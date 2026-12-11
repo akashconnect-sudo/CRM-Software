@@ -39,15 +39,15 @@ import {
 import { planLimitMessage } from '../constants/planLimits.js';
 
 function issueToken(user) {
-  return jwt.sign(
-    { userId: user.id, role: user.role, companyId: user.companyId },
-    env.jwtSecret,
-    { expiresIn: env.jwtExpiresIn }
-  );
+  return jwt.sign({ userId: user.id, role: user.role, companyId: user.companyId }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+  });
 }
 
 function normalizeWorkspaceName(value) {
-  return String(value || '').trim().toLowerCase();
+  return String(value || '')
+    .trim()
+    .toLowerCase();
 }
 
 async function getCompanyByWorkspaceName(workspaceName) {
@@ -78,7 +78,9 @@ async function resolveLoginUser(emailLower, companyName) {
     return { user: null, message: 'Please enter your workspace name to continue.' };
   }
 
-  const matched = candidates.find((candidate) => normalizeWorkspaceName(candidate.company?.name) === normalizedCompanyName);
+  const matched = candidates.find(
+    (candidate) => normalizeWorkspaceName(candidate.company?.name) === normalizedCompanyName
+  );
   if (!matched) {
     return { user: null, message: 'Workspace name does not match this email.' };
   }
@@ -162,7 +164,9 @@ export const sendEmailOtp = asyncHandler(async (req, res) => {
 export const verifyEmailOtp = asyncHandler(async (req, res) => {
   const { email, otp, challengeId } = req.body;
   if (!email || !otp) {
-    return res.status(400).json({ success: false, message: 'Email and verification code are required' });
+    return res
+      .status(400)
+      .json({ success: false, message: 'Email and verification code are required' });
   }
   const data = await verifyAuthEmailOtp({ email, otp, challengeId });
   res.json({
@@ -231,7 +235,9 @@ export const register = asyncHandler(async (req, res) => {
   assertEmailVerifyToken(emailVerifyToken, emailLower);
   assertPhoneVerifyToken(phoneVerifyToken, phoneNorm);
   assertPassword(password);
-  const existingCompany = companyName ? await resolveCompanyForExistingWorkspace(companyName) : null;
+  const existingCompany = companyName
+    ? await resolveCompanyForExistingWorkspace(companyName)
+    : null;
   const isCreatingWorkspace =
     createWorkspace === true ||
     (createWorkspace !== false && (Boolean(plan) || Boolean(modules) || Boolean(tier)));
@@ -388,7 +394,8 @@ export const register = asyncHandler(async (req, res) => {
     if (!mgr.ok) {
       return res.status(403).json({
         success: false,
-        message: planLimitMessage(planId, 'managers') || 'Manager seats are full for this workspace',
+        message:
+          planLimitMessage(planId, 'managers') || 'Manager seats are full for this workspace',
       });
     }
   }
@@ -397,7 +404,9 @@ export const register = asyncHandler(async (req, res) => {
   if (!seats.ok) {
     return res.status(403).json({
       success: false,
-      message: planLimitMessage(planId, 'users') || 'No seats left on this workspace. Ask your admin to add seats.',
+      message:
+        planLimitMessage(planId, 'users') ||
+        'No seats left on this workspace. Ask your admin to add seats.',
     });
   }
 
@@ -436,7 +445,9 @@ export const login = asyncHandler(async (req, res) => {
   const { user, message } = await resolveLoginUser(emailLower, companyName);
 
   if (!user || !user.passwordHash) {
-    return res.status(401).json({ success: false, message: message || 'Invalid email or password' });
+    return res
+      .status(401)
+      .json({ success: false, message: message || 'Invalid email or password' });
   }
 
   const valid = await bcrypt.compare(password, user.passwordHash);
@@ -500,9 +511,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'User not found' });
   }
 
-  const phoneForVerify = normalizeIndianMobile(
-    phone !== undefined ? phone : user.phone
-  );
+  const phoneForVerify = normalizeIndianMobile(phone !== undefined ? phone : user.phone);
   if (!phoneForVerify) {
     return res.status(400).json({
       success: false,

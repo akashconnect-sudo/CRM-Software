@@ -167,7 +167,9 @@ export const initiateCall = asyncHandler(async (req, res) => {
     select: { id: true },
   });
   if (!agent) {
-    return res.status(400).json({ success: false, message: 'Call agent must be an active user in this organization' });
+    return res
+      .status(400)
+      .json({ success: false, message: 'Call agent must be an active user in this organization' });
   }
 
   const result = await initiateOutboundCall({

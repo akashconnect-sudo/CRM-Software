@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pexbit_crm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      LOAD_ENV_TEST: 1
+      CI: true
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pexbit_crm_test
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/pexbit_crm_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install root + workspaces
+        run: |
+          npm ci
+          npm ci --prefix backend
+          npm ci --prefix frontend --include=dev
+
+      - name: Prisma generate
+        run: npx prisma generate --schema=backend/prisma/schema.prisma
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Reset test DB
+        run: npm run test:db:reset
+
+      - name: Verify (all gates)
+        run: npm run verify
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-reports
+          path: reports/
+          if-no-files-found: ignore

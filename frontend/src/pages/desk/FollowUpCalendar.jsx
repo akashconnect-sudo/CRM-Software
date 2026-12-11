@@ -32,7 +32,11 @@ export default function FollowUpCalendar() {
     ])
       .then(([a, b, c]) => {
         const map = new Map();
-        for (const row of [...(a.data.data || []), ...(b.data.data || []), ...(c.data.data || [])]) {
+        for (const row of [
+          ...(a.data.data || []),
+          ...(b.data.data || []),
+          ...(c.data.data || []),
+        ]) {
           map.set(row.id, row);
         }
         setItems([...map.values()]);
@@ -55,7 +59,10 @@ export default function FollowUpCalendar() {
   }, [items, cursor]);
 
   const cells = monthMatrix(cursor.year, cursor.month);
-  const label = new Date(cursor.year, cursor.month, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+  const label = new Date(cursor.year, cursor.month, 1).toLocaleString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  });
 
   const shift = (delta) => {
     setCursor((c) => {
@@ -71,8 +78,12 @@ export default function FollowUpCalendar() {
       subtitle="Follow-ups plotted by scheduled day."
       actions={
         <div className="flex gap-2">
-          <button type="button" className="btn-secondary" onClick={() => shift(-1)}>Prev</button>
-          <button type="button" className="btn-secondary" onClick={() => shift(1)}>Next</button>
+          <button type="button" className="btn-secondary" onClick={() => shift(-1)}>
+            Prev
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => shift(1)}>
+            Next
+          </button>
         </div>
       }
     >
@@ -83,7 +94,9 @@ export default function FollowUpCalendar() {
         <div className="card">
           <p className="font-semibold text-main mb-3">{label}</p>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted mb-2">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d}>{d}</div>)}
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+              <div key={d}>{d}</div>
+            ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
             {cells.map((day, i) => {
@@ -105,7 +118,9 @@ export default function FollowUpCalendar() {
                       {row.lead?.customerName || 'Follow-up'}
                     </Link>
                   ))}
-                  {rows.length > 2 ? <p className="text-[10px] text-muted">+{rows.length - 2}</p> : null}
+                  {rows.length > 2 ? (
+                    <p className="text-[10px] text-muted">+{rows.length - 2}</p>
+                  ) : null}
                 </div>
               );
             })}

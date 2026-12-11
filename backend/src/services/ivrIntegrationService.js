@@ -69,7 +69,7 @@ export async function saveExternalIvrIntegration(companyId, body, req) {
     data.apiSecret = encryptSecret(String(body.apiSecret).trim());
   }
 
-  const row = await prisma.iVRIntegration.upsert({
+  await prisma.iVRIntegration.upsert({
     where: { companyId },
     create: { companyId, ...data, apiKey: data.apiKey || null, apiSecret: data.apiSecret || null },
     update: data,
@@ -84,7 +84,9 @@ export async function testExternalIvrConnection(companyId) {
     throw Object.assign(new Error('No external IVR integration configured'), { statusCode: 404 });
   }
   if (!row.apiKey && !row.instanceId) {
-    throw Object.assign(new Error('Add API key or instance id before testing'), { statusCode: 400 });
+    throw Object.assign(new Error('Add API key or instance id before testing'), {
+      statusCode: 400,
+    });
   }
 
   try {
@@ -113,7 +115,7 @@ export async function findIntegrationByWebhook(companyId, token) {
   return row;
 }
 
-function nativeIvrWebhookUrl(req, companyId) {
+function nativeIvrWebhookUrl(req, _companyId) {
   const base = apiPublicUrl(req) || env.apiBaseUrl || 'http://localhost:5000';
   return `${base.replace(/\/$/, '')}/api/webhooks/ivr-call-completed`;
 }
@@ -160,15 +162,19 @@ export async function rotateNativeWebhookSecret(companyId, req) {
   });
 
   // Keep settings table in sync for operators who still read it
-  await prisma.setting.upsert({
-    where: { companyId_key: { companyId, key: 'ivr_webhook_secret' } },
-    create: { companyId, key: 'ivr_webhook_secret', value: secret },
-    update: { value: secret },
-  }).catch(async () => {
-    // composite unique may differ — fall back to delete+create
-    await prisma.setting.deleteMany({ where: { companyId, key: 'ivr_webhook_secret' } });
-    await prisma.setting.create({ data: { companyId, key: 'ivr_webhook_secret', value: secret } });
-  });
+  await prisma.setting
+    .upsert({
+      where: { companyId_key: { companyId, key: 'ivr_webhook_secret' } },
+      create: { companyId, key: 'ivr_webhook_secret', value: secret },
+      update: { value: secret },
+    })
+    .catch(async () => {
+      // composite unique may differ — fall back to delete+create
+      await prisma.setting.deleteMany({ where: { companyId, key: 'ivr_webhook_secret' } });
+      await prisma.setting.create({
+        data: { companyId, key: 'ivr_webhook_secret', value: secret },
+      });
+    });
 
   return {
     companyId,

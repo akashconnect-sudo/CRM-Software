@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PAGE_SEO } from '../../constants/marketingSeo';
-import MarketingLayout, { MarketingPageHero, MarketingCtaBand } from '../../components/marketing/MarketingLayout';
+import MarketingLayout, {
+  MarketingPageHero,
+  MarketingCtaBand,
+} from '../../components/marketing/MarketingLayout';
 import MarketingReveal from '../../components/marketing/MarketingReveal';
+import MarketingRelatedLinks from '../../components/marketing/MarketingRelatedLinks';
 import {
   PER_USER_MONTH_PRICES,
   PACKAGE_META,
@@ -54,7 +58,7 @@ export default function PricingPage() {
       <MarketingPageHero
         kicker="Simple team pricing"
         title="Pay per person. Pick how long. One payment."
-        subtitle="10-day free trial — no card needed. After trial, you pay once for the whole period (UPI / card via Razorpay). Longer plans cost less per person each month."
+        subtitle="10-day free trial, no card needed. After trial, you pay once for the whole period (UPI / card via Razorpay). Longer plans cost less per person each month."
       />
 
       <MarketingReveal as="section" className="mkt-shell" delay={40} aria-label="Rate card">
@@ -147,10 +151,14 @@ export default function PricingPage() {
           <div className="mkt-seat-estimator__result" key={`${pkg}-${desiredSeats}-${tier}`}>
             <p>
               About <strong>{formatInr(highlight.monthlyTeam)}</strong>
-              <span> / month for {desiredSeats} {desiredSeats === 1 ? 'person' : 'people'}</span>
+              <span>
+                {' '}
+                / month for {desiredSeats} {desiredSeats === 1 ? 'person' : 'people'}
+              </span>
             </p>
             <small>
-              Based on the {highlight.months}-month plan · {formatInr(highlight.pricePerUserPerMonth)} each
+              Based on the {highlight.months}-month plan ·{' '}
+              {formatInr(highlight.pricePerUserPerMonth)} each
             </small>
           </div>
         </div>
@@ -159,10 +167,14 @@ export default function PricingPage() {
           <span className="mkt-pricing-builder__n">3</span>
           <div>
             <h2>Feature depth (optional)</h2>
-            <p>Same module price — tier only changes limits and advanced tools.</p>
+            <p>Same module price, tier only changes limits and advanced tools.</p>
           </div>
         </div>
-        <div className="mkt-mod-tier-row mkt-mod-tier-row--compact" role="tablist" aria-label="Feature tier">
+        <div
+          className="mkt-mod-tier-row mkt-mod-tier-row--compact"
+          role="tablist"
+          aria-label="Feature tier"
+        >
           {Object.keys(TIER_LABELS).map((id) => (
             <button
               key={id}
@@ -198,10 +210,14 @@ export default function PricingPage() {
               style={{ '--stagger': `${i * 50}ms` }}
             >
               {card.popular && (
-                <span className="mkt-price-card__badge mkt-price-card__badge--popular">Most Popular</span>
+                <span className="mkt-price-card__badge mkt-price-card__badge--popular">
+                  Most Popular
+                </span>
               )}
               {pkg === 'COMBO' && (card.months === 6 || card.months === 12) && (
-                <span className="mkt-price-card__badge mkt-price-card__badge--ai">AI features included</span>
+                <span className="mkt-price-card__badge mkt-price-card__badge--ai">
+                  AI features included
+                </span>
               )}
               {card.discountPercent > 0 && (
                 <span className="mkt-price-card__off">Save {card.discountPercent}%</span>
@@ -213,19 +229,23 @@ export default function PricingPage() {
               </p>
               {card.discountPercent > 0 && (
                 <p className="mkt-price-card__was">
-                  Was <span className="mkt-strike">{formatInr(card.reference3MonthPrice)}</span> on the 3-month plan
+                  Was <span className="mkt-strike">{formatInr(card.reference3MonthPrice)}</span> on
+                  the 3-month plan
                 </p>
               )}
               <div className="mkt-price-card__due">
                 <span>You pay once</span>
                 <strong>{formatInr(card.total)}</strong>
                 <small>
-                  Covers {card.seatCount} {card.seatCount === 1 ? 'person' : 'people'} for {card.months} months
+                  Covers {card.seatCount} {card.seatCount === 1 ? 'person' : 'people'} for{' '}
+                  {card.months} months
                 </small>
               </div>
               <ul>
                 <li>10-day free trial first</li>
-                <li>{meta.name} · {TIER_LABELS[tier]}</li>
+                <li>
+                  {meta.name} · {TIER_LABELS[tier]}
+                </li>
                 <li>
                   {SEAT_CAPS[tier] == null
                     ? 'No maximum team size'
@@ -239,7 +259,9 @@ export default function PricingPage() {
                   billingCycleMonths: card.months,
                   desiredSeats: card.seatCount,
                 })}
-                className={card.popular ? 'mkt-btn mkt-btn--gold w-full' : 'mkt-btn mkt-btn--ghost w-full'}
+                className={
+                  card.popular ? 'mkt-btn mkt-btn--gold w-full' : 'mkt-btn mkt-btn--ghost w-full'
+                }
               >
                 Start 10-Day Free Trial
               </Link>
@@ -250,11 +272,12 @@ export default function PricingPage() {
 
       <MarketingReveal as="section" className="mkt-section mkt-section--inset" delay={100}>
         <p className="mkt-pricing-note mkt-pricing-note--center">
-          Need help choosing? Most sales floors pick <strong>Leads + IVR for 6 months</strong>.
-          {' '}
-          <Link to="/faq">Read the FAQ</Link>.
+          Need help choosing? Most sales floors pick <strong>Leads + IVR for 6 months</strong>.{' '}
+          <Link to="/faq">Read the FAQ</Link> or <Link to="/features">browse features</Link>.
         </p>
       </MarketingReveal>
+
+      <MarketingRelatedLinks page="pricing" title="Related pages" />
 
       <MarketingCtaBand
         title="Try it free for 10 days"

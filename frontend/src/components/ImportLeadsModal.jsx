@@ -16,7 +16,9 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
   const [summary, setSummary] = useState(null);
   const [fileError, setFileError] = useState('');
 
-  const salesEmployees = employees.filter((e) => e.role === 'SALES_EMPLOYEE' && e.status === 'ACTIVE');
+  const salesEmployees = employees.filter(
+    (e) => e.role === 'SALES_EMPLOYEE' && e.status === 'ACTIVE'
+  );
 
   const reset = () => {
     setValidRows([]);
@@ -92,15 +94,24 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
           <span className="text-main font-medium">full_name</span>,{' '}
           <span className="text-main font-medium">phone_number</span>,{' '}
           <span className="text-main font-medium">email</span>,{' '}
-          <span className="text-main font-medium">state</span> automatically — or use the simple template.
-          Duplicate phones are skipped. All imports are saved as <strong className="text-main">Manual</strong> leads.
+          <span className="text-main font-medium">state</span> automatically — or use the simple
+          template. Duplicate phones are skipped. All imports are saved as{' '}
+          <strong className="text-main">Manual</strong> leads.
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-secondary text-sm" onClick={() => downloadLeadImportTemplate('xlsx')}>
+          <button
+            type="button"
+            className="btn-secondary text-sm"
+            onClick={() => downloadLeadImportTemplate('xlsx')}
+          >
             Download Sample Excel
           </button>
-          <button type="button" className="btn-secondary text-sm" onClick={() => downloadLeadImportTemplate('csv')}>
+          <button
+            type="button"
+            className="btn-secondary text-sm"
+            onClick={() => downloadLeadImportTemplate('csv')}
+          >
             Download Sample CSV
           </button>
         </div>
@@ -147,17 +158,24 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
               >
                 <option value="ROUND_ROBIN">Auto Assign (Round Robin)</option>
                 {salesEmployees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>{emp.name}</option>
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name}
+                  </option>
                 ))}
               </select>
             </div>
 
             {validRows.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold text-main mb-2">Preview — valid rows ({validRows.length})</h3>
+                <h3 className="text-sm font-semibold text-main mb-2">
+                  Preview — valid rows ({validRows.length})
+                </h3>
                 <div className="overflow-x-auto max-h-48 rounded-lg border border-default">
                   <table className="w-full text-xs min-w-[720px]">
-                    <thead className="sticky top-0" style={{ backgroundColor: 'var(--surface-elevated)' }}>
+                    <thead
+                      className="sticky top-0"
+                      style={{ backgroundColor: 'var(--surface-elevated)' }}
+                    >
                       <tr className="text-left text-muted border-b">
                         <th className="p-2">#</th>
                         <th className="p-2">Customer</th>
@@ -177,21 +195,27 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
                           <td className="p-2">{r.email || '-'}</td>
                           <td className="p-2">{r.city || '-'}</td>
                           <td className="p-2">{r.campaignName || '-'}</td>
-                          <td className="p-2 max-w-[200px] truncate" title={r.notes}>{r.notes || '-'}</td>
+                          <td className="p-2 max-w-[200px] truncate" title={r.notes}>
+                            {r.notes || '-'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
                 {validRows.length > 100 && (
-                  <p className="text-xs text-muted mt-1">Showing first 100 of {validRows.length} valid rows.</p>
+                  <p className="text-xs text-muted mt-1">
+                    Showing first 100 of {validRows.length} valid rows.
+                  </p>
                 )}
               </div>
             )}
 
             {invalidRows.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold text-red-400 mb-2">Invalid rows ({invalidRows.length})</h3>
+                <h3 className="text-sm font-semibold text-red-400 mb-2">
+                  Invalid rows ({invalidRows.length})
+                </h3>
                 <div className="overflow-x-auto max-h-32 rounded-lg border border-red-500/30">
                   <table className="w-full text-xs">
                     <thead>
@@ -220,7 +244,9 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
             <button
               type="button"
               className="btn-primary w-full"
-              disabled={importing || !validRows.length || (assignMode === 'ASSIGN_TO' && !assignToId)}
+              disabled={
+                importing || !validRows.length || (assignMode === 'ASSIGN_TO' && !assignToId)
+              }
               onClick={handleImport}
             >
               {importing ? 'Importing…' : `Import ${validRows.length} lead(s)`}
@@ -229,13 +255,25 @@ export default function ImportLeadsModal({ open, onClose, employees, onSuccess }
         )}
 
         {summary && (
-          <div className="rounded-xl p-4 space-y-2" style={{ backgroundColor: 'var(--surface-hover)' }}>
+          <div
+            className="rounded-xl p-4 space-y-2"
+            style={{ backgroundColor: 'var(--surface-hover)' }}
+          >
             <h3 className="font-semibold text-main">Import complete</h3>
             <ul className="text-sm space-y-1 text-muted">
-              <li>Total rows: <strong className="text-main">{summary.totalRows}</strong></li>
-              <li>Imported: <strong className="text-emerald-400">{summary.importedCount}</strong></li>
-              <li>Duplicates skipped: <strong className="text-amber-400">{summary.duplicateCount}</strong></li>
-              <li>Failed: <strong className="text-red-400">{summary.failedCount}</strong></li>
+              <li>
+                Total rows: <strong className="text-main">{summary.totalRows}</strong>
+              </li>
+              <li>
+                Imported: <strong className="text-emerald-400">{summary.importedCount}</strong>
+              </li>
+              <li>
+                Duplicates skipped:{' '}
+                <strong className="text-amber-400">{summary.duplicateCount}</strong>
+              </li>
+              <li>
+                Failed: <strong className="text-red-400">{summary.failedCount}</strong>
+              </li>
             </ul>
             <button type="button" className="btn-primary w-full mt-2" onClick={handleClose}>
               Done

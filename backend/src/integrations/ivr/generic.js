@@ -1,6 +1,8 @@
 /** Generic / Other / Ozonetel / MyOperator — accept CRM-normalized or common aliases */
 export function normalizeGeneric(body = {}, provider = 'OTHER') {
-  const direction = String(body.direction || body.Direction || 'INBOUND').toUpperCase().includes('OUT')
+  const direction = String(body.direction || body.Direction || 'INBOUND')
+    .toUpperCase()
+    .includes('OUT')
     ? 'OUTBOUND'
     : 'INBOUND';
   const customerPhone =

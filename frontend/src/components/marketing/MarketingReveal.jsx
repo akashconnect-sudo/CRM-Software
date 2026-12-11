@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from 'react';
  * Adds entrance animation when element enters viewport.
  */
 export default function MarketingReveal({
-  as: Tag = 'div',
+  as = 'div',
   className = '',
   delay = 0,
   style,
   children,
   ...rest
 }) {
+  const Component = as;
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
 
@@ -36,13 +37,13 @@ export default function MarketingReveal({
   }, []);
 
   return (
-    <Tag
+    <Component
       ref={ref}
       className={`mkt-reveal ${shown ? 'mkt-reveal--in' : ''} ${className}`.trim()}
       style={{ '--mkt-delay': `${delay}ms`, ...style }}
       {...rest}
     >
       {children}
-    </Tag>
+    </Component>
   );
 }

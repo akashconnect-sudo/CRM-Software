@@ -64,7 +64,12 @@ export default function AiAdvisorChat() {
               <strong>AI Advisor</strong>
               <p>Self-hosted · your workspace only</p>
             </div>
-            <button type="button" className="ai-chat__close" onClick={() => setOpen(false)} aria-label="Close">
+            <button
+              type="button"
+              className="ai-chat__close"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+            >
               ×
             </button>
           </header>

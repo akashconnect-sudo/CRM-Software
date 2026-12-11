@@ -60,7 +60,10 @@ export function getApiErrorMessage(err, fallback = 'Something went wrong. Please
   const status = err.response.status;
 
   if (status === 503) {
-    return sanitizeUserMessage(parseResponseData(data), 'Service is busy. Please try again in a moment.');
+    return sanitizeUserMessage(
+      parseResponseData(data),
+      'Service is busy. Please try again in a moment.'
+    );
   }
   if (status === 429) {
     return sanitizeUserMessage(parseResponseData(data), 'Too many attempts. Please wait a moment.');
@@ -69,13 +72,19 @@ export function getApiErrorMessage(err, fallback = 'Something went wrong. Please
     return sanitizeUserMessage(parseResponseData(data), 'Please sign in again.');
   }
   if (status === 403) {
-    return sanitizeUserMessage(parseResponseData(data), 'You do not have permission for this action.');
+    return sanitizeUserMessage(
+      parseResponseData(data),
+      'You do not have permission for this action.'
+    );
   }
   if (status === 404) {
     return sanitizeUserMessage(parseResponseData(data), 'We could not find that item.');
   }
   if (status >= 500) {
-    return sanitizeUserMessage(parseResponseData(data), 'Something went wrong on our side. Please try again.');
+    return sanitizeUserMessage(
+      parseResponseData(data),
+      'Something went wrong on our side. Please try again.'
+    );
   }
 
   const parsed = parseResponseData(data);

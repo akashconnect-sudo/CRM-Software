@@ -1,16 +1,19 @@
-import { Link } from 'react-router-dom';
 import { PAGE_SEO } from '../../constants/marketingSeo';
 import { MARKETING_FEATURES, FEATURE_CATEGORIES } from '../../constants/marketingContent';
-import MarketingLayout, { MarketingPageHero, MarketingCtaBand } from '../../components/marketing/MarketingLayout';
+import MarketingLayout, {
+  MarketingPageHero,
+  MarketingCtaBand,
+} from '../../components/marketing/MarketingLayout';
 import MarketingReveal from '../../components/marketing/MarketingReveal';
+import MarketingRelatedLinks from '../../components/marketing/MarketingRelatedLinks';
 
 export default function FeaturesPage() {
   return (
     <MarketingLayout seo={PAGE_SEO.features}>
       <MarketingPageHero
         kicker="Product depth"
-        title="CRM features built for leads, IVR calls, and follow-up discipline"
-        subtitle="A focused toolkit — pipeline, calling, tasks, reports, and team controls — so the floor works from one desk."
+        title="CRM features for leads, IVR calls, and follow-ups"
+        subtitle="Pipeline, calling, tasks, reports, and team controls in one desk for the sales floor."
       />
 
       <div className="mkt-shell mkt-features-stack">
@@ -46,18 +49,11 @@ export default function FeaturesPage() {
         })}
       </div>
 
-      <MarketingReveal as="section" className="mkt-section mkt-section--inset" delay={100}>
-        <div className="mkt-shell">
-          <div className="mkt-inline-links">
-            <Link to="/modules">See modules →</Link>
-            <Link to="/pricing">View pricing →</Link>
-          </div>
-        </div>
-      </MarketingReveal>
+      <MarketingRelatedLinks page="features" title="Related pages" />
 
       <MarketingCtaBand
         title="Try the desk on your next campaign week"
-        text="Create a workspace, invite two reps, and run one campaign week on the real product."
+        text="Create a workspace, invite two reps, and run one campaign week on the live product."
         primaryLabel="Start free trial"
       />
     </MarketingLayout>

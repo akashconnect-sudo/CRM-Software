@@ -4,13 +4,33 @@ import DeskPage from '../../components/DeskPage';
 
 const DEFAULTS = {
   whatsapp: [
-    { id: 'wa-intro', name: 'Introduction', body: 'Hi {{name}}, this is {{agent}} from our sales desk. Do you have 2 minutes to discuss {{requirement}}?' },
-    { id: 'wa-follow', name: 'Follow-up', body: 'Hi {{name}}, just circling back on our last conversation. When is a good time to connect today?' },
-    { id: 'wa-offer', name: 'Offer', body: 'Hi {{name}}, sharing the details we discussed. Reply here if you want me to book a callback.' },
+    {
+      id: 'wa-intro',
+      name: 'Introduction',
+      body: 'Hi {{name}}, this is {{agent}} from our sales desk. Do you have 2 minutes to discuss {{requirement}}?',
+    },
+    {
+      id: 'wa-follow',
+      name: 'Follow-up',
+      body: 'Hi {{name}}, just circling back on our last conversation. When is a good time to connect today?',
+    },
+    {
+      id: 'wa-offer',
+      name: 'Offer',
+      body: 'Hi {{name}}, sharing the details we discussed. Reply here if you want me to book a callback.',
+    },
   ],
   email: [
-    { id: 'em-intro', name: 'Introduction', body: 'Hi {{name}},\n\nThank you for your enquiry{{requirement}}.\n\nI would like to schedule a short call. What time works for you?\n\nRegards,\n{{agent}}' },
-    { id: 'em-follow', name: 'Follow-up', body: 'Hi {{name}},\n\nFollowing up on my earlier note. Happy to answer any questions.\n\nRegards,\n{{agent}}' },
+    {
+      id: 'em-intro',
+      name: 'Introduction',
+      body: 'Hi {{name}},\n\nThank you for your enquiry{{requirement}}.\n\nI would like to schedule a short call. What time works for you?\n\nRegards,\n{{agent}}',
+    },
+    {
+      id: 'em-follow',
+      name: 'Follow-up',
+      body: 'Hi {{name}},\n\nFollowing up on my earlier note. Happy to answer any questions.\n\nRegards,\n{{agent}}',
+    },
   ],
 };
 
@@ -47,7 +67,10 @@ export default function MessageTemplates({ channel }) {
   const add = (e) => {
     e.preventDefault();
     if (!draft.name.trim() || !draft.body.trim()) return;
-    persist([...templates, { id: `${channel}-${Date.now()}`, name: draft.name.trim(), body: draft.body.trim() }]);
+    persist([
+      ...templates,
+      { id: `${channel}-${Date.now()}`, name: draft.name.trim(), body: draft.body.trim() },
+    ]);
     setDraft({ name: '', body: '' });
     toast.success('Template saved on this device');
   };
@@ -62,7 +85,10 @@ export default function MessageTemplates({ channel }) {
   };
 
   const hint = useMemo(
-    () => (isWa ? 'Placeholders: {{name}} {{phone}} {{agent}} {{requirement}}' : 'Uses workspace SMTP when you send from Settings. Copy here for now.'),
+    () =>
+      isWa
+        ? 'Placeholders: {{name}} {{phone}} {{agent}} {{requirement}}'
+        : 'Uses workspace SMTP when you send from Settings. Copy here for now.',
     [isWa]
   );
 
@@ -82,7 +108,9 @@ export default function MessageTemplates({ channel }) {
           onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
         />
         <div>
-          <button type="submit" className="btn-primary">Save template</button>
+          <button type="submit" className="btn-primary">
+            Save template
+          </button>
         </div>
       </form>
       <div className="space-y-3">
@@ -90,7 +118,9 @@ export default function MessageTemplates({ channel }) {
           <article key={tpl.id} className="card">
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-semibold text-main">{tpl.name}</h2>
-              <button type="button" className="btn-secondary" onClick={() => copy(tpl.body)}>Copy</button>
+              <button type="button" className="btn-secondary" onClick={() => copy(tpl.body)}>
+                Copy
+              </button>
             </div>
             <pre className="text-sm text-muted mt-2 whitespace-pre-wrap font-sans">{tpl.body}</pre>
           </article>

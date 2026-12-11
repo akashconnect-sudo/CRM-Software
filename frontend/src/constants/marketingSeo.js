@@ -31,16 +31,14 @@ export const PAGE_SEO = {
     title: `CRM Modules | Dashboard, Leads, Calls, Reports | ${brand.shortName}`,
     description:
       'Seven modules under one login: Command Center, Lead Vault, Call Bridge, Follow-up Radar, Insight Studio, Team Grid, and Control Room.',
-    keywords:
-      'crm modules, sales dashboard, lead pipeline, call history crm, team reports',
+    keywords: 'crm modules, sales dashboard, lead pipeline, call history crm, team reports',
   },
   pricing: {
     path: '/pricing',
     title: `CRM Pricing | Per Person Plans and Free Trial | ${brand.name}`,
     description:
       'Starter, Professional, and Enterprise. Pay per person for 3, 6, or 12 months after a 10-day free trial. No card needed to start.',
-    keywords:
-      'crm pricing india, per user crm, ivr crm price, pexbit crm plans, razorpay crm',
+    keywords: 'crm pricing india, per user crm, ivr crm price, pexbit crm plans, razorpay crm',
   },
   faq: {
     path: '/faq',

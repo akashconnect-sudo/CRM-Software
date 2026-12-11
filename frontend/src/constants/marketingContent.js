@@ -166,14 +166,20 @@ export const HOME_WORKFLOW = [
 ];
 
 export const HOME_CAPABILITIES = [
-  { title: 'Lead Vault', text: 'Searchable pipeline with Pulse score, notes, and activity timeline.' },
+  {
+    title: 'Lead Vault',
+    text: 'Searchable pipeline with Pulse score, notes, and activity timeline.',
+  },
   { title: 'IVR Call Bridge', text: 'Click-to-call, recordings, and per-lead call history.' },
   { title: 'Follow-up Radar', text: 'Today / pending / missed with urgency badges.' },
   { title: 'Team Grid', text: 'Roles, seats, IVR agent mapping, and per-rep performance.' },
   { title: 'Insight Studio', text: 'Employee, call, and conversion reports with CSV export.' },
   { title: 'Command Center', text: 'Morning KPIs, trends, and shortcuts in one screen.' },
   { title: 'Automation', text: 'Missed follow-up nudges, stale-lead alerts, assignment rules.' },
-  { title: 'Secure access', text: 'Email verification on sign-in. Each company stays in its own workspace.' },
+  {
+    title: 'Secure access',
+    text: 'Email verification on sign-in. Each company stays in its own workspace.',
+  },
 ];
 
 export const HOME_TESTIMONIALS = [
@@ -268,7 +274,8 @@ export const MARKETING_FEATURES = [
     category: 'Productivity',
     title: 'Command palette',
     desc: 'Jump to leads, follow-ups, reports, or settings from anywhere.',
-    detail: 'Press Ctrl+K or use the navbar trigger. Plan-gated routes hide automatically on Starter.',
+    detail:
+      'Press Ctrl+K or use the navbar trigger. Plan-gated routes hide automatically on Starter.',
   },
   {
     slug: 'email-otp',
@@ -306,7 +313,13 @@ export const MARKETING_MODULES = [
     name: 'Command Center',
     tag: 'Dashboard',
     summary: 'Morning briefing for leads, calls, and follow-ups.',
-    points: ['Live KPI tiles', '7-day intake trend', 'Signal band metrics', 'Command dock shortcuts', 'Enterprise AI missions'],
+    points: [
+      'Live KPI tiles',
+      '7-day intake trend',
+      'Signal band metrics',
+      'Command dock shortcuts',
+      'Enterprise AI missions',
+    ],
     forWho: 'Managers and reps who need one screen before the stand-up.',
   },
   {
@@ -314,7 +327,13 @@ export const MARKETING_MODULES = [
     name: 'Lead Vault',
     tag: 'Leads',
     summary: 'Every enquiry in one searchable vault: import, manual entry, or form intake.',
-    points: ['Table + Kanban', 'Pulse score', 'Bulk CSV/Excel import', 'Notes & activity timeline', 'Bulk delete'],
+    points: [
+      'Table + Kanban',
+      'Pulse score',
+      'Bulk CSV/Excel import',
+      'Notes & activity timeline',
+      'Bulk delete',
+    ],
     forWho: 'Anyone touching the pipeline daily.',
   },
   {
@@ -322,7 +341,12 @@ export const MARKETING_MODULES = [
     name: 'Call Bridge',
     tag: 'IVR',
     summary: 'Outbound calls and recordings sit on the lead, not in a separate dialer log.',
-    points: ['Click-to-call', 'Recording playback', 'Filter by rep/status', 'Per-lead call history'],
+    points: [
+      'Click-to-call',
+      'Recording playback',
+      'Filter by rep/status',
+      'Per-lead call history',
+    ],
     forWho: 'Inside sales teams on Professional plan or above.',
   },
   {
@@ -330,7 +354,12 @@ export const MARKETING_MODULES = [
     name: 'Follow-up Radar',
     tag: 'Tasks',
     summary: 'Due dates that actually get completed, ranked by urgency.',
-    points: ['Today / pending / missed', 'Urgency badges', 'One-tap complete', 'Automation reminders'],
+    points: [
+      'Today / pending / missed',
+      'Urgency badges',
+      'One-tap complete',
+      'Automation reminders',
+    ],
     forWho: 'Reps with 20+ active conversations.',
   },
   {
@@ -338,7 +367,13 @@ export const MARKETING_MODULES = [
     name: 'Insight Studio',
     tag: 'Reports',
     summary: 'Rep and call performance without exporting to Excel every Friday.',
-    points: ['Employee leaderboard', 'Call breakdown', 'Conversion funnel', 'CSV export', 'Email share'],
+    points: [
+      'Employee leaderboard',
+      'Call breakdown',
+      'Conversion funnel',
+      'CSV export',
+      'Email share',
+    ],
     forWho: 'Managers reviewing floor performance.',
   },
   {
@@ -354,7 +389,13 @@ export const MARKETING_MODULES = [
     name: 'Control Room',
     tag: 'Settings',
     summary: 'Automation toggles, billing, branding, and team notices.',
-    points: ['Assignment method', 'Automation switches', 'Plan upgrade', 'Team broadcast', 'Workspace branding'],
+    points: [
+      'Assignment method',
+      'Automation switches',
+      'Plan upgrade',
+      'Team broadcast',
+      'Workspace branding',
+    ],
     forWho: 'Super Admins and ops owners.',
   },
 ];
@@ -367,7 +408,13 @@ export const MARKETING_PLANS = [
     period: '/user/mo',
     trialNote: '10-day free trial on signup',
     bestFor: 'Small teams building lead and follow-up habit.',
-    features: ['Up to 5 users', 'Leads module', 'Command Center + Lead Vault', 'Follow-up Radar', 'In-app notifications'],
+    features: [
+      'Up to 5 users',
+      'Leads module',
+      'Command Center + Lead Vault',
+      'Follow-up Radar',
+      'In-app notifications',
+    ],
   },
   {
     id: 'PROFESSIONAL',

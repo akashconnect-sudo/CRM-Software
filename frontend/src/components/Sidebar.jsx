@@ -5,60 +5,96 @@ import { canAccessFeatureForUser } from '../utils/planAccess';
 import { WORKSPACE_NAV } from '../constants/workspaceNav';
 import { NavIcons } from './nav/NavIcons';
 import BrandLogo from './BrandLogo';
+import Avatar from './Avatar';
+import NavItemMenu from './nav/NavItemMenu';
+import brand from '../config/brand';
+
+function HideMenuIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4" width="7" height="16" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M14 8h7M14 12h7M14 16h7"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function Sidebar() {
   const { user, isAdmin } = useAuth();
-  const { sidebarOpen, closeSidebar } = useLayout();
+  const { sidebarOpen, closeSidebar, openSidebar } = useLayout();
   const navigate = useNavigate();
+  const mark = (brand.shortName || 'P').charAt(0).toUpperCase();
 
   const handleNavClick = () => {
     if (window.innerWidth < 1024) closeSidebar();
   };
 
-  const renderItem = (item) => {
+  const renderItem = (item, { rail } = {}) => {
     if (item.adminOnly && !isAdmin) return null;
     const enabled = !item.feature || canAccessFeatureForUser(user, item.feature);
     const className = (isActive) =>
-      `crm-nav-link ${
+      `crm-nav-link ${rail ? 'crm-nav-link--rail' : ''} ${
         !enabled ? 'crm-nav-link--locked' : isActive ? 'crm-nav-link--active' : 'crm-nav-link--idle'
       }`;
 
     if (!enabled) {
       return (
-        <button
-          key={item.to}
-          type="button"
-          className={className(false)}
-          onClick={() => {
-            handleNavClick();
-            navigate(
-              isAdmin
-                ? `/settings?focus=subscription&unlock=${encodeURIComponent(item.feature)}`
-                : `/locked?feature=${encodeURIComponent(item.feature)}`
-            );
-          }}
-          title={`${item.label} — not in this plan`}
-        >
-          <span className="crm-nav-ico">{item.icon}</span>
-          <span className="truncate flex-1 text-left">{item.label}</span>
-          <span className="crm-nav-lock">{NavIcons.lock}</span>
-        </button>
+        <div key={item.to} className="crm-nav-row">
+          <button
+            type="button"
+            className={className(false)}
+            onClick={() => {
+              handleNavClick();
+              navigate(
+                isAdmin
+                  ? `/settings?focus=subscription&unlock=${encodeURIComponent(item.feature)}`
+                  : `/locked?feature=${encodeURIComponent(item.feature)}`
+              );
+            }}
+            title={`${item.label} — not in this plan`}
+          >
+            <span className="crm-nav-ico">{item.icon}</span>
+            {!rail ? (
+              <>
+                <span className="truncate flex-1 text-left">{item.label}</span>
+                <span className="crm-nav-lock">{NavIcons.lock}</span>
+              </>
+            ) : (
+              <span className="sr-only">{item.label}</span>
+            )}
+          </button>
+        </div>
       );
     }
 
     return (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        end={item.to === '/dashboard'}
-        onClick={handleNavClick}
-        className={({ isActive }) => className(isActive)}
-      >
-        <span className="crm-nav-ico">{item.icon}</span>
-        <span className="truncate">{item.label}</span>
-      </NavLink>
+      <div key={item.to} className={`crm-nav-row ${rail ? 'crm-nav-row--rail' : ''}`}>
+        <NavLink
+          to={item.to}
+          end={item.to === '/dashboard'}
+          onClick={handleNavClick}
+          title={item.label}
+          className={({ isActive }) => className(isActive)}
+        >
+          <span className="crm-nav-ico">{item.icon}</span>
+          {!rail ? (
+            <span className="truncate flex-1">{item.label}</span>
+          ) : (
+            <span className="sr-only">{item.label}</span>
+          )}
+        </NavLink>
+        {!rail ? (
+          <NavItemMenu label={item.label} path={item.to} onDone={handleNavClick} />
+        ) : null}
+      </div>
     );
   };
+
+  const flatItems = WORKSPACE_NAV.flatMap((section) => section.items);
 
   return (
     <>
@@ -71,48 +107,101 @@ export default function Sidebar() {
       />
 
       <aside
-        className={`app-sidebar fixed left-0 top-0 z-50 lg:z-30 h-full w-[min(85vw,280px)] sm:w-72 lg:w-64 flex flex-col border-r border-default shadow-2xl lg:shadow-none transition-transform duration-300 ease-out ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`app-sidebar ${sidebarOpen ? 'is-expanded' : 'is-rail'}`}
         style={{ backgroundColor: 'var(--sidebar-bg)' }}
-        aria-hidden={!sidebarOpen}
+        aria-label="Main navigation"
       >
         <div className="app-sidebar__brand">
-          <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo size="sm" variant="light" className="shrink-0" />
-          </div>
-          <button
-            type="button"
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-main shrink-0"
-            style={{ backgroundColor: 'var(--surface-hover)' }}
-            onClick={closeSidebar}
-            aria-label="Close menu"
-          >
-            ✕
-          </button>
+          {sidebarOpen ? (
+            <>
+              <div className="app-sidebar__brand-mark">
+                <BrandLogo size="sm" variant="light" />
+              </div>
+              <button
+                type="button"
+                className="app-sidebar__hide-btn"
+                onClick={closeSidebar}
+                aria-label="Hide menu"
+              >
+                <HideMenuIcon />
+                <span className="app-sidebar__fly-tip" role="tooltip">
+                  Hide menu
+                </span>
+              </button>
+              <button
+                type="button"
+                className="app-sidebar__mobile-close"
+                onClick={closeSidebar}
+                aria-label="Close menu"
+              >
+                ✕
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="app-sidebar__glyph"
+              onClick={openSidebar}
+              aria-label="Show menu"
+            >
+              <span className="app-sidebar__glyph-letter" aria-hidden="true">
+                {mark}
+              </span>
+              <span className="app-sidebar__fly-tip" role="tooltip">
+                Show menu
+              </span>
+            </button>
+          )}
         </div>
 
-        <nav className="flex-1 p-2.5 sm:p-3 space-y-3 overflow-y-auto" aria-label="Main">
+        <nav className="app-sidebar__nav app-sidebar__nav--full" aria-label="Main">
           {WORKSPACE_NAV.map((section) => {
-            const nodes = section.items.map(renderItem).filter(Boolean);
+            const nodes = section.items.map((item) => renderItem(item)).filter(Boolean);
             if (!nodes.length) return null;
             return (
               <div key={section.id}>
-                {section.label ? (
-                  <p className="crm-nav-section">{section.label}</p>
-                ) : null}
+                {section.label ? <p className="crm-nav-section">{section.label}</p> : null}
                 <div className="space-y-0.5">{nodes}</div>
               </div>
             );
           })}
         </nav>
 
-        <div className="p-3 sm:p-4 border-t border-default safe-bottom shrink-0">
-          <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--surface-hover)' }}>
-            <p className="font-medium text-sm text-main truncate">{user?.name}</p>
-            <p className="text-muted text-xs truncate mt-0.5">{user?.role?.replace(/_/g, ' ')}</p>
+        <nav className="app-sidebar__nav app-sidebar__nav--rail" aria-label="Quick navigation">
+          {flatItems.map((item) => renderItem(item, { rail: true })).filter(Boolean)}
+        </nav>
+
+        {sidebarOpen ? (
+          <div className="app-sidebar__foot">
+            <div className="app-sidebar__user-card">
+              <Avatar
+                id={user?.id}
+                name={user?.name}
+                gender={user?.gender}
+                size="md"
+                className="app-sidebar__avatar"
+              />
+              <div className="app-sidebar__user-meta">
+                <p className="font-semibold text-sm text-main truncate">{user?.name}</p>
+                <p className="text-muted text-xs truncate mt-0.5">
+                  {user?.role?.replace(/_/g, ' ')}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="app-sidebar__foot app-sidebar__foot--rail">
+            <button
+              type="button"
+              className="app-sidebar__rail-avatar"
+              onClick={openSidebar}
+              aria-label={user?.name || 'Show menu'}
+              title={user?.name || 'Show menu'}
+            >
+              <Avatar id={user?.id} name={user?.name} gender={user?.gender} size="sm" />
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );

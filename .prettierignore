@@ -1,0 +1,12 @@
+node_modules
+dist
+reports
+coverage
+package-lock.json
+*.min.js
+.ai-inference
+ai-inference
+.vercel
+backend/prisma/migrations
+playwright-report
+test-results

@@ -29,3 +29,16 @@ __pycache__/
 Dockerfile
 docker-compose.yml
 docker-compose.yaml
+
+# Test / CI reports (generated)
+reports/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+*.lcov
+backend/coverage/
+frontend/coverage/
+e2e/.auth/
+e2e/**/*-snapshots/
