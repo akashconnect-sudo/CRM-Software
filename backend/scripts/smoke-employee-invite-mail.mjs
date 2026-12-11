@@ -29,11 +29,13 @@ function fail(name, detail) {
 }
 
 async function main() {
+  const mailAuthConfigured = Boolean(env.smtpUser && env.smtpPass);
+  const mailAuthLen = env.smtpPass ? String(env.smtpPass).replace(/\s/g, '').length : 0;
   console.log('Mail config (no secrets):', {
     smtpHost: env.smtpHost,
     smtpPort: env.smtpPort,
     smtpUser: env.smtpUser ? 'set' : 'missing',
-    smtpPass: env.smtpPass ? `set(${String(env.smtpPass).replace(/\s/g, '').length} chars)` : 'missing',
+    mailAuth: mailAuthConfigured ? `set(${mailAuthLen} chars)` : 'missing',
     smtpFrom: getSmtpFromAddress() || 'missing',
     lambda: env.welcomeEmailLambdaName ? 'set' : 'missing',
     awsKey: process.env.AWS_ACCESS_KEY_ID ? 'set' : 'missing',
