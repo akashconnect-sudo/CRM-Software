@@ -12,6 +12,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import LeadScoreBadge from '../components/leads/LeadScoreBadge';
 import DashWidget from '../components/dashboard/DashWidget';
 import EmptyMotionAvatar from '../components/dashboard/EmptyMotionAvatar';
+import EmployeePulseCard from '../components/dashboard/EmployeePulseCard';
 import ReplyQueueCard from '../components/dashboard/ReplyQueueCard';
 import ShiftCallStack from '../components/dashboard/ShiftCallStack';
 import SourcesOriginChart from '../components/dashboard/SourcesOriginChart';
@@ -1260,6 +1261,8 @@ export default function Dashboard() {
               ) : null}
             </div>
           ) : null}
+
+          {isAdmin ? <EmployeePulseCard employees={employees} /> : null}
 
           <ReplyQueueCard leads={sampleLeads} unassignedCount={unassignedCount} />
 

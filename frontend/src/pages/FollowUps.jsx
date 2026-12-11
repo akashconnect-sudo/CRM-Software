@@ -29,6 +29,7 @@ export default function FollowUps() {
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const type = searchParams.get('type') || 'today';
+  const employeeId = isAdmin ? searchParams.get('employeeId') || '' : '';
   const [followUps, setFollowUps] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,7 +38,9 @@ export default function FollowUps() {
   useEffect(() => {
     setLoading(true);
     setError('');
-    Promise.all([followUpsApi.list({ type }), followUpsApi.dashboard()])
+    const listParams = { type };
+    if (employeeId) listParams.employeeId = employeeId;
+    Promise.all([followUpsApi.list(listParams), followUpsApi.dashboard()])
       .then(([listRes, dashRes]) => {
         setFollowUps(listRes.data.data);
         setDashboard(dashRes.data.data);
@@ -48,7 +51,7 @@ export default function FollowUps() {
         toast.error(msg);
       })
       .finally(() => setLoading(false));
-  }, [type, toast]);
+  }, [type, employeeId, toast]);
 
   const complete = async (id) => {
     try {
@@ -65,6 +68,7 @@ export default function FollowUps() {
       <h1 className="text-2xl font-bold text-main mb-2 tracking-tight">Follow-up Radar</h1>
       <p className="text-sm text-muted mb-8">
         Urgency-ranked touchpoints — missed items surface first.
+        {employeeId ? ' Showing one teammate from the dashboard pulse filter.' : ''}
       </p>
 
       {dashboard && (
@@ -77,7 +81,12 @@ export default function FollowUps() {
             <button
               key={item.key}
               type="button"
-              onClick={() => setSearchParams({ type: item.key })}
+              onClick={() =>
+                setSearchParams({
+                  type: item.key,
+                  ...(employeeId ? { employeeId } : {}),
+                })
+              }
               className={`card text-center w-full transition-all hover:border-primary-500/50 active:scale-[0.98] ${
                 type === item.key ? 'ring-2 ring-primary-500 border-primary-500/50' : ''
               }`}
@@ -93,7 +102,12 @@ export default function FollowUps() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => setSearchParams({ type: t.key })}
+            onClick={() =>
+              setSearchParams({
+                type: t.key,
+                ...(employeeId ? { employeeId } : {}),
+              })
+            }
             className={type === t.key ? 'tab-pill-active' : 'tab-pill'}
           >
             {t.label}

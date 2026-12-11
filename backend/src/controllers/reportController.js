@@ -328,13 +328,16 @@ function summarizeLeads(leads) {
 }
 
 function summarizeCalls(calls) {
+  const answered = calls.filter((c) => c.callStatus === 'ANSWERED');
+  const talkSeconds = answered.reduce((sum, c) => sum + (Number(c.durationSeconds) || 0), 0);
   return {
     total: calls.length,
-    received: calls.filter((c) => c.callStatus === 'ANSWERED').length,
+    received: answered.length,
     missed: calls.filter((c) => c.callStatus === 'MISSED' || c.callType === 'MISSED').length,
     rejected: calls.filter((c) => ['FAILED', 'BUSY'].includes(c.callStatus)).length,
     outgoing: calls.filter((c) => c.callType === 'OUTGOING').length,
     incoming: calls.filter((c) => c.callType === 'INCOMING').length,
+    talkSeconds,
   };
 }
 
@@ -347,7 +350,17 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
 
   const employee = await prisma.user.findFirst({
     where: { id, companyId: req.companyId, status: 'ACTIVE' },
-    select: { id: true, name: true, email: true, role: true, department: true, phone: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      department: true,
+      phone: true,
+      presenceStatus: true,
+      status: true,
+      designation: true,
+    },
   });
   if (!employee) {
     return res.status(404).json({ success: false, message: 'Employee not found' });
@@ -371,7 +384,16 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
     ],
   };
 
-  const [dailyLeads, dailyCalls, monthlyLeads, monthlyCalls, followUpsMonth] = await Promise.all([
+  const [
+    dailyLeads,
+    dailyCalls,
+    monthlyLeads,
+    monthlyCalls,
+    followUpsMonth,
+    followUpsTodayPending,
+    followUpsMissed,
+    openLeadsCount,
+  ] = await Promise.all([
     prisma.lead.findMany({
       where: leadDayWhere,
       select: {
@@ -407,7 +429,7 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
         employeeId: id,
         callStartTime: { gte: monthStart, lt: monthEnd },
       },
-      select: { callStatus: true, callType: true },
+      select: { callStatus: true, callType: true, durationSeconds: true },
     }),
     prisma.followUp.findMany({
       where: {
@@ -416,6 +438,30 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
         scheduledAt: { gte: monthStart, lt: monthEnd },
       },
       select: { isCompleted: true },
+    }),
+    prisma.followUp.count({
+      where: {
+        employeeId: id,
+        lead: { companyId: req.companyId },
+        scheduledAt: { gte: day, lt: dayEnd },
+        isCompleted: false,
+      },
+    }),
+    prisma.followUp.count({
+      where: {
+        employeeId: id,
+        lead: { companyId: req.companyId },
+        scheduledAt: { lt: day },
+        isCompleted: false,
+      },
+    }),
+    prisma.lead.count({
+      where: {
+        companyId: req.companyId,
+        assignedToId: id,
+        deletedAt: null,
+        status: { notIn: ['CONVERTED', 'NOT_INTERESTED', 'LOST'] },
+      },
     }),
   ]);
 
@@ -445,6 +491,12 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
       daily: {
         leads: dailyLeadStats,
         calls: dailyCallStats,
+        followUps: {
+          pendingToday: followUpsTodayPending,
+          missed: followUpsMissed,
+          remaining: followUpsTodayPending + followUpsMissed,
+        },
+        openLeads: openLeadsCount,
         leadList: dailyLeads,
         callList: dailyCalls,
       },

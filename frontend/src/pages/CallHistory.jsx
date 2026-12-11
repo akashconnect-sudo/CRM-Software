@@ -15,7 +15,7 @@ export default function CallHistory() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     search: '',
-    employeeId: '',
+    employeeId: searchParams.get('employeeId') || '',
     callStatus: searchParams.get('callStatus') || '',
     callType: searchParams.get('callType') || '',
     source: '',
@@ -35,6 +35,7 @@ export default function CallHistory() {
   useEffect(() => {
     setFilters((f) => ({
       ...f,
+      employeeId: searchParams.get('employeeId') || f.employeeId || '',
       callStatus: searchParams.get('callStatus') || '',
       callType: searchParams.get('callType') || '',
     }));
