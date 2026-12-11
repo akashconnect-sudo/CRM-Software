@@ -10,13 +10,12 @@ export default function SourcesOriginChart({ rows = [], filter = 'ALL' }) {
 
   const filtered = useMemo(() => {
     if (filter === 'ALL') return rows;
-    return rows.filter((r) => String(r.key || r.name).toUpperCase() === String(filter).toUpperCase());
+    return rows.filter(
+      (r) => String(r.key || r.name).toUpperCase() === String(filter).toUpperCase()
+    );
   }, [rows, filter]);
 
-  const total = useMemo(
-    () => filtered.reduce((s, r) => s + (Number(r.value) || 0), 0),
-    [filtered]
-  );
+  const total = useMemo(() => filtered.reduce((s, r) => s + (Number(r.value) || 0), 0), [filtered]);
 
   const slices = useMemo(() => {
     let cursor = 0;
@@ -68,14 +67,17 @@ export default function SourcesOriginChart({ rows = [], filter = 'ALL' }) {
                 onMouseEnter={() => setActive(s.name)}
                 onFocus={() => setActive(s.name)}
                 onMouseLeave={() => setActive(null)}
-                onClick={() =>
-                  navigate(`/leads?source=${encodeURIComponent(s.key || s.name)}`)
-                }
+                onClick={() => navigate(`/leads?source=${encodeURIComponent(s.key || s.name)}`)}
               >
                 <span className="source-origin__swatch" style={{ background: s.color }} />
                 <span className="source-origin__name">{s.name}</span>
                 <span className="source-origin__bar" aria-hidden="true">
-                  <i style={{ width: `${Math.max(pctLabel, s.value ? 8 : 0)}%`, background: s.color }} />
+                  <i
+                    style={{
+                      width: `${Math.max(pctLabel, s.value ? 8 : 0)}%`,
+                      background: s.color,
+                    }}
+                  />
                 </span>
                 <span className="source-origin__meta">
                   <strong>{s.value}</strong>

@@ -137,10 +137,7 @@ export function useDeskShelf(scope = 'local') {
     [commit, shelf.pins]
   );
 
-  const isPinned = useCallback(
-    (id) => shelf.pins.some((p) => p.id === String(id)),
-    [shelf.pins]
-  );
+  const isPinned = useCallback((id) => shelf.pins.some((p) => p.id === String(id)), [shelf.pins]);
 
   const setScratch = useCallback(
     (text) => {

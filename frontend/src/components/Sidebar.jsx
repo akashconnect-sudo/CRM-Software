@@ -87,9 +87,7 @@ export default function Sidebar() {
             <span className="sr-only">{item.label}</span>
           )}
         </NavLink>
-        {!rail ? (
-          <NavItemMenu label={item.label} path={item.to} onDone={handleNavClick} />
-        ) : null}
+        {!rail ? <NavItemMenu label={item.label} path={item.to} onDone={handleNavClick} /> : null}
       </div>
     );
   };

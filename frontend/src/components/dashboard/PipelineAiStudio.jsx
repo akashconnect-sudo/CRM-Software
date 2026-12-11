@@ -29,8 +29,16 @@ const MODELS = [
 
 const PROMPTS = [
   { id: 'hot', label: 'Who needs a call now?', q: 'Which customers need a call today and why?' },
-  { id: 'own', label: 'Unowned leads', q: 'How many leads have no owner and what should we do first?' },
-  { id: 'conv', label: 'Conversion tip', q: 'What is blocking conversion in this company pipeline?' },
+  {
+    id: 'own',
+    label: 'Unowned leads',
+    q: 'How many leads have no owner and what should we do first?',
+  },
+  {
+    id: 'conv',
+    label: 'Conversion tip',
+    q: 'What is blocking conversion in this company pipeline?',
+  },
 ];
 
 /**
@@ -210,8 +218,8 @@ export default function PipelineAiStudio({
         </p>
       ) : (
         <p className="pipe-ai__foot">
-          Upgrade to an AI-eligible plan for live Desk Advisor. Tips above still use this company&apos;s
-          numbers only.
+          Upgrade to an AI-eligible plan for live Desk Advisor. Tips above still use this
+          company&apos;s numbers only.
         </p>
       )}
     </div>

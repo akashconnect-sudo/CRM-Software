@@ -91,16 +91,12 @@ const k6 = spawnSync('k6', ['version'], { shell: true, stdio: 'pipe' });
 
 await withTestApi(async () => {
   if ((k6.status ?? 1) === 0) {
-    const r = spawnSync(
-      'k6',
-      ['run', `--out=json=${path.join(reports, 'k6-smoke.json')}`, smoke],
-      {
-        cwd: root,
-        env: { ...process.env, BASE_URL: healthUrl },
-        stdio: 'inherit',
-        shell: true,
-      }
-    );
+    const r = spawnSync('k6', ['run', `--out=json=${path.join(reports, 'k6-smoke.json')}`, smoke], {
+      cwd: root,
+      env: { ...process.env, BASE_URL: healthUrl },
+      stdio: 'inherit',
+      shell: true,
+    });
     process.exit(r.status ?? 1);
   }
 

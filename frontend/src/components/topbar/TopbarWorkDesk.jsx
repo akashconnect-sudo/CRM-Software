@@ -90,7 +90,12 @@ export default function TopbarWorkDesk() {
 
   const createItems = [
     hasLeads && isAdmin
-      ? { id: 'customer', label: 'New customer', hint: 'Add one lead', to: '/add-import?action=new' }
+      ? {
+          id: 'customer',
+          label: 'New customer',
+          hint: 'Add one lead',
+          to: '/add-import?action=new',
+        }
       : null,
     hasLeads
       ? { id: 'followup', label: 'Follow-ups desk', hint: 'Today & overdue', to: '/follow-ups' }
@@ -99,7 +104,12 @@ export default function TopbarWorkDesk() {
       ? { id: 'calendar', label: 'Book on calendar', hint: 'Pick a slot', to: '/calendar' }
       : null,
     hasIvr ? { id: 'calls', label: 'Call logs', hint: 'IVR history', to: '/calls' } : null,
-    { id: 'whatsapp', label: 'WhatsApp template', hint: 'Quick message', to: '/templates/whatsapp' },
+    {
+      id: 'whatsapp',
+      label: 'WhatsApp template',
+      hint: 'Quick message',
+      to: '/templates/whatsapp',
+    },
     { id: 'email', label: 'Email template', hint: 'Draft desk', to: '/templates/email' },
   ].filter(Boolean);
 
@@ -311,7 +321,10 @@ export default function TopbarWorkDesk() {
                           onClick={() => setOpen(null)}
                         >
                           <span className="work-desk__row-name">
-                            {row.lead?.customerName || row.customerName || row.remarks || 'Follow-up'}
+                            {row.lead?.customerName ||
+                              row.customerName ||
+                              row.remarks ||
+                              'Follow-up'}
                             {row._late ? <span className="work-desk__late"> overdue</span> : null}
                           </span>
                           <span className="work-desk__row-meta">

@@ -554,9 +554,7 @@ export const teamPerformanceDetail = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Team not found' });
   }
 
-  const activeMembers = team.members
-    .map((m) => m.user)
-    .filter((u) => u && u.status === 'ACTIVE');
+  const activeMembers = team.members.map((m) => m.user).filter((u) => u && u.status === 'ACTIVE');
 
   if (employeeId && !activeMembers.some((m) => m.id === employeeId)) {
     return res.status(404).json({ success: false, message: 'Employee is not in this team' });

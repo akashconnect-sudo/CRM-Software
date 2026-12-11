@@ -213,9 +213,8 @@ export const createEmployee = asyncHandler(async (req, res) => {
   let emailSent = false;
   let emailError = null;
   try {
-    const { sendEmployeeCredentialsEmail } = await import(
-      '../services/employeeInviteEmailService.js'
-    );
+    const { sendEmployeeCredentialsEmail } =
+      await import('../services/employeeInviteEmailService.js');
     const delivery = await sendEmployeeCredentialsEmail({
       user: {
         id: employee.id,

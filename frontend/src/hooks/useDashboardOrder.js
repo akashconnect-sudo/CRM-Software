@@ -2,14 +2,7 @@ import { useCallback, useState } from 'react';
 
 const STORAGE_KEY = 'crm-dash-widget-order-v1';
 
-const DEFAULT_ORDER = [
-  'followups',
-  'customers',
-  'funnel',
-  'leaderboard',
-  'sources',
-  'activity',
-];
+const DEFAULT_ORDER = ['followups', 'customers', 'funnel', 'leaderboard', 'sources', 'activity'];
 
 function readOrder() {
   try {

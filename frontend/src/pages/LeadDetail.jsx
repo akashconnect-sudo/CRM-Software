@@ -18,7 +18,8 @@ export default function LeadDetail() {
   const { isAdmin, user } = useAuth();
   const toast = useToast();
   const canAI = userCanAccessAI(user);
-  const deskScope = user?.companyId || user?.company?.id || user?.companyName || user?.id || 'local';
+  const deskScope =
+    user?.companyId || user?.company?.id || user?.companyName || user?.id || 'local';
   const desk = useDeskShelf(deskScope);
   const [lead, setLead] = useState(null);
   const [employees, setEmployees] = useState([]);

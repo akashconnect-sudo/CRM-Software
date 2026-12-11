@@ -53,10 +53,7 @@ function readDashCache(scope) {
 
 function writeDashCache(scope, snap) {
   try {
-    sessionStorage.setItem(
-      dashCacheKey(scope),
-      JSON.stringify({ ...snap, savedAt: Date.now() })
-    );
+    sessionStorage.setItem(dashCacheKey(scope), JSON.stringify({ ...snap, savedAt: Date.now() }));
   } catch {
     /* ignore */
   }
@@ -288,15 +285,7 @@ export default function Dashboard() {
       filterValue: filters ? layout.sourceFilter : null,
       onFilterChange: filters ? setSourceFilter : null,
     }),
-    [
-      renameWidget,
-      removeWidget,
-      navigate,
-      toast,
-      softRefresh,
-      layout.sourceFilter,
-      setSourceFilter,
-    ]
+    [renameWidget, removeWidget, navigate, toast, softRefresh, layout.sourceFilter, setSourceFilter]
   );
 
   const bestNext = useMemo(() => pickBestNextCall(sampleLeads), [sampleLeads]);
@@ -628,7 +617,15 @@ export default function Dashboard() {
         show: hasLeads && show('stats'),
       },
     ].filter((s) => s.show);
-  }, [data, dueFollowUps, unassignedCount, openCustomers, hasLeads, isAdmin, org?.dashboardWidgets]);
+  }, [
+    data,
+    dueFollowUps,
+    unassignedCount,
+    openCustomers,
+    hasLeads,
+    isAdmin,
+    org?.dashboardWidgets,
+  ]);
 
   const orderedStats = useMemo(() => {
     const byKey = new Map(stats.map((s) => [s.key, s]));
@@ -825,9 +822,7 @@ export default function Dashboard() {
             })}
           </section>
 
-          {isAdmin ? (
-            <EmployeePulseCard employees={employees} variant="band" />
-          ) : null}
+          {isAdmin ? <EmployeePulseCard employees={employees} variant="band" /> : null}
 
           {orderedStats.length > 0 ? (
             <section className="dash-v2__stats" aria-label="Key numbers">
@@ -913,7 +908,10 @@ export default function Dashboard() {
                         <p className="dash-pin-card__copy">
                           Shortcut from the sidebar — open this service on Home.
                         </p>
-                        <Link to={pin.path} className="btn-primary text-sm no-underline inline-flex">
+                        <Link
+                          to={pin.path}
+                          className="btn-primary text-sm no-underline inline-flex"
+                        >
                           Open {pin.title}
                         </Link>
                       </div>

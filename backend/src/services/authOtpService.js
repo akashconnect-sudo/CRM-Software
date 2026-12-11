@@ -210,7 +210,9 @@ export async function sendAuthEmailOtp(email, purpose = 'auth') {
     // Local/test only: keep challenge valid and return code so CI / offline desks still work.
     // Never enabled in production (env.authOtpDevExpose already gates NODE_ENV).
     if (env.authOtpDevExpose) {
-      console.warn('[Auth email OTP] Mail not sent — AUTH_OTP_DEV_EXPOSE returning code for local use');
+      console.warn(
+        '[Auth email OTP] Mail not sent — AUTH_OTP_DEV_EXPOSE returning code for local use'
+      );
       return {
         challengeId,
         maskedEmail: maskEmail(normalized),

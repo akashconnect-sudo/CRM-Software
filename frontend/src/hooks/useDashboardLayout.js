@@ -117,10 +117,7 @@ export function useDashboardLayout() {
     [layout.order, layout.hidden]
   );
 
-  const titleFor = useCallback(
-    (id, fallback) => layout.titles[id] || fallback,
-    [layout.titles]
-  );
+  const titleFor = useCallback((id, fallback) => layout.titles[id] || fallback, [layout.titles]);
 
   const renameWidget = useCallback(
     (id, title) => {

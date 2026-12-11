@@ -204,11 +204,7 @@ export default function FollowUpCalendar() {
             Next
           </button>
           {isAdmin ? (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => openAssign(now.getDate())}
-            >
+            <button type="button" className="btn-primary" onClick={() => openAssign(now.getDate())}>
               Assign on date
             </button>
           ) : null}
@@ -297,11 +293,14 @@ export default function FollowUpCalendar() {
         onClose={() => !saving && setModalOpen(false)}
         title={
           selectedDay
-            ? `Assign · ${new Date(cursor.year, cursor.month, selectedDay).toLocaleDateString('en-IN', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}`
+            ? `Assign · ${new Date(cursor.year, cursor.month, selectedDay).toLocaleDateString(
+                'en-IN',
+                {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                }
+              )}`
             : 'Assign on calendar'
         }
         size="md"

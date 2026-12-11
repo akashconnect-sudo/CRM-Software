@@ -36,9 +36,7 @@ function serializeEvent(event) {
     scheduledAt: event.scheduledAt,
     remarks: event.remarks || '',
     createdAt: event.createdAt,
-    createdBy: event.createdBy
-      ? { id: event.createdBy.id, name: event.createdBy.name }
-      : null,
+    createdBy: event.createdBy ? { id: event.createdBy.id, name: event.createdBy.name } : null,
     assignees: (event.assignees || []).map((a) => ({
       id: a.user.id,
       name: a.user.name,

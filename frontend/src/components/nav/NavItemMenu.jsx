@@ -72,9 +72,7 @@ export default function NavItemMenu({ label, path, onDone }) {
               e.stopPropagation();
               const res = pinNavItemToDashboard({ title: label, path });
               setOpen(false);
-              toast.success(
-                res.already ? `${label} is already on Home` : `${label} added to Home`
-              );
+              toast.success(res.already ? `${label} is already on Home` : `${label} added to Home`);
               onDone?.();
             }}
           >

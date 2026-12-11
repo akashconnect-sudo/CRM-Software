@@ -61,7 +61,11 @@ if ((gitleaksPath.status ?? 1) === 0) {
   console.log('\n[security] gitleaks not installed — Node secret-scan already ran.');
 }
 
-const integ = run('npm', ['run', 'test:integration', '--', 'tests/integration/security.test.js'], path.join(root, 'backend'));
+const integ = run(
+  'npm',
+  ['run', 'test:integration', '--', 'tests/integration/security.test.js'],
+  path.join(root, 'backend')
+);
 if (integ !== 0) failed = 1;
 
 process.exit(failed);

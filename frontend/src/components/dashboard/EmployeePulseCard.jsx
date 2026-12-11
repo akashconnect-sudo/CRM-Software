@@ -161,8 +161,7 @@ export default function EmployeePulseCard({ employees = [], variant = 'rail' }) 
   const presence = presenceKey ? PRESENCE_LABEL[presenceKey] || 'Available' : null;
   const teamPresence = daily?.presence;
 
-  const showEmpty =
-    !teamsLoading && teams.length === 0 && flatEmployees.length === 0;
+  const showEmpty = !teamsLoading && teams.length === 0 && flatEmployees.length === 0;
 
   const wrapClass =
     variant === 'band' ? 'dash-v2__card emp-pulse emp-pulse--band' : 'dash-v2__card emp-pulse';

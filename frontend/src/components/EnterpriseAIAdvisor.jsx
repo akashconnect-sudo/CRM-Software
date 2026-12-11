@@ -127,7 +127,10 @@ export default function EnterpriseAIAdvisor({
         </div>
 
         <div className="pipe-desk__body">
-          <div className="pipe-desk__funnel-card pipe-desk__rise" style={{ animationDelay: '120ms' }}>
+          <div
+            className="pipe-desk__funnel-card pipe-desk__rise"
+            style={{ animationDelay: '120ms' }}
+          >
             <div className="pipe-desk__funnel-head">
               <h3>My pipeline by stage</h3>
               <span className="pipe-desk__funnel-total">{funnel.total} open in funnel</span>

@@ -47,9 +47,9 @@ export function resetMailLambdaCircuit() {
 function hasAwsCredentialsConfigured() {
   return Boolean(
     process.env.AWS_ACCESS_KEY_ID ||
-      process.env.AWS_PROFILE ||
-      process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
-      process.env.AWS_WEB_IDENTITY_TOKEN_FILE
+    process.env.AWS_PROFILE ||
+    process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
+    process.env.AWS_WEB_IDENTITY_TOKEN_FILE
   );
 }
 
@@ -135,6 +135,10 @@ export async function invokeMailLambda(payload) {
       lambdaCircuitReason = String(err.message || 'LAMBDA_INVOKE_FAILED').slice(0, 120);
       console.warn('[Lambda mail] circuit open:', lambdaCircuitReason);
     }
-    return { sent: false, error: err.message || 'LAMBDA_INVOKE_FAILED', circuitOpen: lambdaCircuitOpen };
+    return {
+      sent: false,
+      error: err.message || 'LAMBDA_INVOKE_FAILED',
+      circuitOpen: lambdaCircuitOpen,
+    };
   }
 }
