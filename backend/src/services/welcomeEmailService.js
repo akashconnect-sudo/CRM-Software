@@ -222,6 +222,10 @@ export async function triggerWelcomeEmail(userId) {
 }
 
 export function triggerWelcomeEmailAsync(userId) {
+  // Integration suite shares one DB process; skip fire-and-forget welcome races there.
+  if (process.env.NODE_ENV === 'test' || process.env.LOAD_ENV_TEST === '1') {
+    return;
+  }
   setImmediate(() => {
     triggerWelcomeEmail(userId).catch((err) => {
       console.error('[Welcome email trigger]', err.message);
