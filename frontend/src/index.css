@@ -209,6 +209,8 @@
   flex-direction: column;
   gap: 0.5rem;
   width: min(100vw - 1.5rem, 22rem);
+  max-height: calc(3 * 4.25rem + 1rem);
+  overflow: hidden;
   pointer-events: none;
 }
 .crm-toast {

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -6,6 +6,10 @@ let toastId = 0;
 
 const SUCCESS_MS = 3000;
 const ERROR_MS = 5000;
+/** Never stack more than this — oldest drops as new ones arrive. */
+const MAX_TOASTS = 3;
+/** Same message within this window reuses the visible toast (no screen flood). */
+const DEDUPE_MS = 1800;
 
 function SuccessIcon() {
   return (
@@ -35,22 +39,89 @@ function ErrorIcon() {
   );
 }
 
+function normalizeMsg(message) {
+  return String(message || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timersRef = useRef(new Map());
+  const lastPushRef = useRef(new Map()); // key -> { id, at }
 
-  const dismiss = useCallback((id) => {
-    setToasts((t) => t.filter((x) => x.id !== id));
+  const clearTimer = useCallback((id) => {
+    const t = timersRef.current.get(id);
+    if (t) {
+      window.clearTimeout(t);
+      timersRef.current.delete(id);
+    }
   }, []);
+
+  const dismiss = useCallback(
+    (id) => {
+      clearTimer(id);
+      setToasts((t) => t.filter((x) => x.id !== id));
+      for (const [key, meta] of lastPushRef.current.entries()) {
+        if (meta.id === id) lastPushRef.current.delete(key);
+      }
+    },
+    [clearTimer]
+  );
+
+  const scheduleDismiss = useCallback(
+    (id, type) => {
+      clearTimer(id);
+      const ttl = type === 'error' ? ERROR_MS : SUCCESS_MS;
+      const handle = window.setTimeout(() => dismiss(id), ttl);
+      timersRef.current.set(id, handle);
+    },
+    [clearTimer, dismiss]
+  );
 
   const push = useCallback(
     (message, type = 'success') => {
+      const text = String(message || '').trim();
+      if (!text) return null;
+
+      const kind = type === 'error' ? 'error' : 'success';
+      const key = `${kind}:${normalizeMsg(text)}`;
+      const now = Date.now();
+      const recent = lastPushRef.current.get(key);
+
+      // Same toast again quickly → refresh timer, do not add another card.
+      if (recent && now - recent.at < DEDUPE_MS) {
+        scheduleDismiss(recent.id, kind);
+        lastPushRef.current.set(key, { id: recent.id, at: now });
+        setToasts((list) => {
+          const idx = list.findIndex((x) => x.id === recent.id);
+          if (idx < 0) return list;
+          const next = [...list];
+          const [item] = next.splice(idx, 1);
+          next.push({ ...item, message: text, type: kind });
+          return next.slice(-MAX_TOASTS);
+        });
+        return recent.id;
+      }
+
       const id = ++toastId;
-      setToasts((t) => [...t, { id, message, type }]);
-      const ttl = type === 'error' ? ERROR_MS : SUCCESS_MS;
-      window.setTimeout(() => dismiss(id), ttl);
+      lastPushRef.current.set(key, { id, at: now });
+
+      setToasts((list) => {
+        const next = [...list, { id, message: text, type: kind }];
+        // Cap at 3: drop oldest one-by-one as new arrive.
+        while (next.length > MAX_TOASTS) {
+          const dropped = next.shift();
+          if (dropped) clearTimer(dropped.id);
+        }
+        return next;
+      });
+
+      scheduleDismiss(id, kind);
       return id;
     },
-    [dismiss]
+    [clearTimer, scheduleDismiss]
   );
 
   const success = useCallback((msg) => push(msg, 'success'), [push]);

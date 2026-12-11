@@ -21,6 +21,7 @@ import {
   SHIFT_PANEL_IDS,
   STAT_IDS,
 } from '../hooks/useDashboardLayout';
+import { useRefreshGuard } from '../hooks/useRefreshGuard';
 import { getApiErrorMessage } from '../utils/apiError';
 import { SOURCE_LABELS, STATUS_LABELS, formatDate } from '../utils/constants';
 import { funnelStageKeys, pickBestNextCall, computeLeadScore } from '../utils/leadScore';
@@ -256,6 +257,11 @@ export default function Dashboard() {
 
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
+  const refreshGuard = useRefreshGuard({ cooldownMs: 1200 });
+  const softRefresh = useCallback(
+    () => refreshGuard.run(() => reloadRef.current({ soft: true })),
+    [refreshGuard]
+  );
   useEffect(() => {
     reloadRef.current({ soft: hasDataRef.current });
   }, [hasLeads, isAdmin, cacheScope]);
@@ -276,7 +282,7 @@ export default function Dashboard() {
         toast.success('Removed from Home');
       },
       onOpen: openPath ? () => navigate(openPath) : undefined,
-      onRefresh: () => reload({ soft: true }),
+      onRefresh: () => softRefresh(),
       filterOptions: filters || null,
       filterValue: filters ? layout.sourceFilter : null,
       onFilterChange: filters ? setSourceFilter : null,
@@ -286,7 +292,7 @@ export default function Dashboard() {
       removeWidget,
       navigate,
       toast,
-      reload,
+      softRefresh,
       layout.sourceFilter,
       setSourceFilter,
     ]
@@ -676,12 +682,12 @@ export default function Dashboard() {
           <button
             type="button"
             className="dash-refresh"
-            onClick={() => reload({ soft: true })}
-            disabled={refreshing}
+            onClick={() => softRefresh()}
+            disabled={refreshing || refreshGuard.busy}
             aria-label="Refresh"
             title="Refresh"
           >
-            {refreshing ? '…' : '↻'}
+            {refreshing || refreshGuard.busy ? '…' : '↻'}
           </button>
           {hasLeads && isAdmin ? (
             <Link to="/add-import" className="btn-primary text-sm no-underline font-bold">

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { followUpsApi, leadsApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useToast } from '../context/ToastContext';
+import { useRefreshGuard } from '../hooks/useRefreshGuard';
 import { formatDate } from '../utils/constants';
 
 const TYPE_LABELS = {
@@ -219,14 +220,17 @@ export default function NotificationBell() {
     handleNotificationClick(n);
   };
 
-  const onRefresh = async () => {
-    const result = await refresh({ showLoading: true, fullRefresh: true });
-    if (result?.ok) {
-      toast.success(result.count ? `${result.count} notification(s)` : 'Notifications updated');
-    } else {
-      toast.error('Could not refresh notifications');
-    }
-  };
+  const refreshGuard = useRefreshGuard({ cooldownMs: 1200 });
+  const onRefresh = useCallback(async () => {
+    await refreshGuard.run(async () => {
+      const result = await refresh({ showLoading: true, fullRefresh: true });
+      if (result?.ok) {
+        toast.success(result.count ? `${result.count} notification(s)` : 'Notifications updated');
+      } else {
+        toast.error('Could not refresh notifications');
+      }
+    });
+  }, [refresh, refreshGuard, toast]);
 
   useEffect(() => {
     if (unreadCount > prevUnread.current) {
@@ -283,7 +287,7 @@ export default function NotificationBell() {
     summary,
     notifications,
     unreadCount,
-    refreshing,
+    refreshing: refreshing || refreshGuard.busy,
     onRefresh,
     onMarkAllRead: markAllRead,
     onItemClick,
