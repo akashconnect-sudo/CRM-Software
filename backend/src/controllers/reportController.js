@@ -520,6 +520,160 @@ export const employeePerformanceDetail = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * Team (or one member in a team) pulse for Super Admin / Manager dashboard filter.
+ * Query: date=YYYY-MM-DD, employeeId=optional (omit = entire team aggregate).
+ */
+export const teamPerformanceDetail = asyncHandler(async (req, res) => {
+  const { teamId } = req.params;
+  const employeeId = String(req.query.employeeId || '').trim() || null;
+
+  const team = await prisma.team.findFirst({
+    where: { id: teamId, companyId: req.companyId },
+    select: {
+      id: true,
+      name: true,
+      members: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              designation: true,
+              presenceStatus: true,
+              status: true,
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!team) {
+    return res.status(404).json({ success: false, message: 'Team not found' });
+  }
+
+  const activeMembers = team.members
+    .map((m) => m.user)
+    .filter((u) => u && u.status === 'ACTIVE');
+
+  if (employeeId && !activeMembers.some((m) => m.id === employeeId)) {
+    return res.status(404).json({ success: false, message: 'Employee is not in this team' });
+  }
+
+  const memberIds = employeeId ? [employeeId] : activeMembers.map((m) => m.id);
+  const { day, dayEnd } = parseDayRange(req.query.date);
+
+  if (!memberIds.length) {
+    return res.json({
+      success: true,
+      data: {
+        team: { id: team.id, name: team.name },
+        scope: employeeId ? 'employee' : 'team',
+        employee: null,
+        members: [],
+        selectedDate: day.toISOString().slice(0, 10),
+        daily: {
+          calls: {
+            total: 0,
+            received: 0,
+            missed: 0,
+            rejected: 0,
+            outgoing: 0,
+            incoming: 0,
+            talkSeconds: 0,
+          },
+          followUps: { pendingToday: 0, missed: 0, remaining: 0 },
+          openLeads: 0,
+          presence: { available: 0, onCall: 0, away: 0 },
+        },
+      },
+    });
+  }
+
+  const [dailyCalls, followUpsTodayPending, followUpsMissed, openLeadsCount] = await Promise.all([
+    prisma.callLog.findMany({
+      where: {
+        companyId: req.companyId,
+        employeeId: { in: memberIds },
+        callStartTime: { gte: day, lt: dayEnd },
+      },
+      select: {
+        employeeId: true,
+        callType: true,
+        callStatus: true,
+        durationSeconds: true,
+      },
+    }),
+    prisma.followUp.count({
+      where: {
+        employeeId: { in: memberIds },
+        lead: { companyId: req.companyId },
+        scheduledAt: { gte: day, lt: dayEnd },
+        isCompleted: false,
+      },
+    }),
+    prisma.followUp.count({
+      where: {
+        employeeId: { in: memberIds },
+        lead: { companyId: req.companyId },
+        scheduledAt: { lt: day },
+        isCompleted: false,
+      },
+    }),
+    prisma.lead.count({
+      where: {
+        companyId: req.companyId,
+        assignedToId: { in: memberIds },
+        deletedAt: null,
+        status: { notIn: ['CONVERTED', 'NOT_INTERESTED', 'LOST'] },
+      },
+    }),
+  ]);
+
+  const callStats = summarizeCalls(dailyCalls);
+  const scopedMembers = employeeId
+    ? activeMembers.filter((m) => m.id === employeeId)
+    : activeMembers;
+
+  const presence = { available: 0, onCall: 0, away: 0 };
+  for (const m of scopedMembers) {
+    if (m.presenceStatus === 'ON_CALL') presence.onCall += 1;
+    else if (m.presenceStatus === 'AWAY') presence.away += 1;
+    else presence.available += 1;
+  }
+
+  const employee = employeeId ? scopedMembers[0] || null : null;
+
+  res.json({
+    success: true,
+    data: {
+      team: { id: team.id, name: team.name },
+      scope: employeeId ? 'employee' : 'team',
+      employee,
+      members: scopedMembers.map((m) => ({
+        id: m.id,
+        name: m.name,
+        role: m.role,
+        presenceStatus: m.presenceStatus,
+        designation: m.designation,
+      })),
+      selectedDate: day.toISOString().slice(0, 10),
+      daily: {
+        calls: callStats,
+        followUps: {
+          pendingToday: followUpsTodayPending,
+          missed: followUpsMissed,
+          remaining: followUpsTodayPending + followUpsMissed,
+        },
+        openLeads: openLeadsCount,
+        presence,
+      },
+    },
+  });
+});
+
 export const exportEmployeeReport = asyncHandler(async (req, res) => {
   const employees = await prisma.user.findMany({
     where: { companyId: req.companyId, role: { in: PERFORMANCE_ROLES } },

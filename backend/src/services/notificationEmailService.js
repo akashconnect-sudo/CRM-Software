@@ -14,6 +14,7 @@ function resolveNotificationPath(notification) {
   if (type === 'MISSED_FOLLOW_UP') return '/follow-ups?type=missed';
   if (type === 'REPORT_SHARED') return '/reports';
   if (type === 'ADMIN_NOTICE') return '/settings';
+  if (type === 'CALENDAR_EVENT') return '/calendar';
   if (title?.toLowerCase().includes('unassigned')) return '/leads?status=NEW';
   return '/';
 }

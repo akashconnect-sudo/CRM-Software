@@ -44,10 +44,24 @@ export function resetMailLambdaCircuit() {
  * EC2 outbound SMTP to Gmail is often blocked — Lambda path is the reliable one.
  * Hard credential failures open a process circuit so OTP falls through to SMTP fast.
  */
+function hasAwsCredentialsConfigured() {
+  return Boolean(
+    process.env.AWS_ACCESS_KEY_ID ||
+      process.env.AWS_PROFILE ||
+      process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
+      process.env.AWS_WEB_IDENTITY_TOKEN_FILE
+  );
+}
+
 export async function invokeMailLambda(payload) {
   const functionName = env.welcomeEmailLambdaName;
   if (!functionName) {
     return { sent: false, error: 'WELCOME_EMAIL_LAMBDA_NAME_NOT_CONFIGURED' };
+  }
+
+  // Local/dev often has a Lambda name set but no AWS keys — skip straight to SMTP.
+  if (!hasAwsCredentialsConfigured()) {
+    return { sent: false, error: 'AWS_CREDENTIALS_MISSING', skip: true };
   }
 
   if (lambdaCircuitOpen) {

@@ -10879,11 +10879,43 @@ html.mkt-menu-lock body {
   50% { transform: rotate(22deg); }
 }
 
+.emp-pulse--band {
+  margin: 0.85rem 0 1rem;
+  padding: 1rem 1.1rem 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--dash-line));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 42%
+    ),
+    var(--dash-surface);
+}
+.emp-pulse--band .dash-v2__card-head h2 {
+  font-size: 1rem;
+}
 .emp-pulse__intro {
   margin: 0 0 0.7rem;
   font-size: 0.78rem;
   line-height: 1.4;
   color: var(--dash-muted);
+}
+.emp-pulse__filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+@media (min-width: 720px) {
+  .emp-pulse--band .emp-pulse__filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .emp-pulse--band .emp-pulse__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.emp-pulse__field {
+  min-width: 0;
 }
 .emp-pulse__label {
   display: block;
@@ -10895,7 +10927,7 @@ html.mkt-menu-lock body {
 }
 .emp-pulse__select {
   width: 100%;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0;
   border: 1px solid var(--dash-line);
   background: var(--dash-surface-2);
   color: var(--dash-ink);
@@ -10903,6 +10935,44 @@ html.mkt-menu-lock body {
   padding: 0.5rem 0.7rem;
   font-size: 0.84rem;
   font-weight: 650;
+}
+.emp-pulse__hint {
+  margin: 0 0 0.55rem;
+  font-size: 0.76rem;
+  color: var(--dash-muted);
+}
+.emp-pulse__roster {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0 0;
+  border-top: 1px solid var(--dash-line);
+  display: grid;
+  gap: 0.35rem;
+}
+.emp-pulse__roster-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 0.45rem;
+}
+.emp-pulse__roster-btn:hover {
+  background: var(--dash-surface-2);
+}
+.emp-pulse__roster-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--dash-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .emp-pulse__error {
   margin: 0 0 0.55rem;
@@ -11381,4 +11451,75 @@ html.mkt-menu-lock body {
   font-style: normal;
   font-size: 0.68rem;
   color: var(--dash-muted);
+}
+
+/* —— Calendar desk assign —— */
+.cal-desk__cell {
+  min-height: 72px;
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  border: 1px solid transparent;
+  background: var(--surface-hover);
+  cursor: pointer;
+  appearance: none;
+  color: inherit;
+}
+.cal-desk__cell.is-empty {
+  background: transparent;
+  cursor: default;
+}
+.cal-desk__cell.is-selected,
+.cal-desk__cell:not(.is-empty):hover {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+.cal-desk__day {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.cal-desk__chip {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--primary);
+}
+.cal-desk__chip--event {
+  font-weight: 700;
+  color: var(--warning, #b45309);
+}
+.cal-desk__more {
+  margin: 0.15rem 0 0;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+.cal-assign__who {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface-hover);
+}
+.cal-assign__list {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  max-height: 160px;
+  overflow: auto;
+}
+.cal-assign__check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.cal-assign__existing {
+  border-top: 1px dashed var(--border);
+  padding-top: 0.65rem;
 }

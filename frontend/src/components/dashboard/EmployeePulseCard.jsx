@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { reportsApi } from '../../api';
+import { reportsApi, teamsApi } from '../../api';
 import { getApiErrorMessage } from '../../utils/apiError';
 import EmptyMotionAvatar from './EmptyMotionAvatar';
 
@@ -9,6 +9,9 @@ const PRESENCE_LABEL = {
   ON_CALL: 'On call',
   AWAY: 'Away',
 };
+
+const ALL_TEAM = '__all__';
+const NO_TEAM = '__none__';
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -25,11 +28,19 @@ function formatTalkTime(seconds) {
 }
 
 /**
- * Dashboard shortcut for Super Admin / Manager — filter one teammate and see
- * today's talk time, remaining follow-ups, and live presence/status.
+ * Dashboard shortcut for Super Admin / Manager —
+ * filter by team (whole team) or one employee inside that team.
  */
-export default function EmployeePulseCard({ employees = [] }) {
-  const options = useMemo(
+export default function EmployeePulseCard({ employees = [], variant = 'rail' }) {
+  const [teams, setTeams] = useState([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+  const [teamId, setTeamId] = useState('');
+  const [employeeId, setEmployeeId] = useState(ALL_TEAM);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [pulse, setPulse] = useState(null);
+
+  const flatEmployees = useMemo(
     () =>
       (employees || [])
         .filter((e) => e?.status === 'ACTIVE' && e.role !== 'SUPER_ADMIN')
@@ -38,106 +49,251 @@ export default function EmployeePulseCard({ employees = [] }) {
     [employees]
   );
 
-  const [employeeId, setEmployeeId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [pulse, setPulse] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    setTeamsLoading(true);
+    teamsApi
+      .list()
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.data?.data?.teams || res.data?.data || [];
+        setTeams(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!cancelled) setTeams([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTeamsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
-    if (!employeeId && options.length) {
-      setEmployeeId(options[0].id);
+    if (teamId || teamsLoading) return;
+    if (teams.length) setTeamId(teams[0].id);
+    else if (flatEmployees.length) setTeamId(NO_TEAM);
+  }, [teams, teamsLoading, teamId, flatEmployees.length]);
+
+  const memberOptions = useMemo(() => {
+    if (teamId && teamId !== NO_TEAM) {
+      const team = teams.find((t) => t.id === teamId);
+      return (team?.members || [])
+        .filter((m) => m?.status === 'ACTIVE')
+        .slice()
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     }
-  }, [options, employeeId]);
+    return flatEmployees;
+  }, [teamId, teams, flatEmployees]);
 
   useEffect(() => {
-    if (!employeeId) {
+    setEmployeeId(ALL_TEAM);
+  }, [teamId]);
+
+  useEffect(() => {
+    if (!teamId) {
       setPulse(null);
       return undefined;
     }
+
     let cancelled = false;
     setLoading(true);
     setError('');
-    reportsApi
-      .employeePerformance(employeeId, { date: todayStr() })
-      .then((res) => {
-        if (!cancelled) setPulse(res.data.data);
+
+    const date = todayStr();
+    const run =
+      teamId === NO_TEAM
+        ? employeeId && employeeId !== ALL_TEAM
+          ? reportsApi.employeePerformance(employeeId, { date }).then((res) => {
+              const data = res.data.data;
+              return {
+                team: { id: NO_TEAM, name: 'All seats' },
+                scope: 'employee',
+                employee: data.employee,
+                members: data.employee ? [data.employee] : [],
+                selectedDate: data.selectedDate,
+                daily: {
+                  calls: data.daily?.calls || {},
+                  followUps: data.daily?.followUps || {},
+                  openLeads: data.daily?.openLeads || 0,
+                  presence: null,
+                },
+              };
+            })
+          : Promise.resolve(null)
+        : reportsApi
+            .teamPerformance(teamId, {
+              date,
+              ...(employeeId && employeeId !== ALL_TEAM ? { employeeId } : {}),
+            })
+            .then((res) => res.data.data);
+
+    run
+      .then((data) => {
+        if (!cancelled) setPulse(data);
       })
       .catch((err) => {
         if (!cancelled) {
           setPulse(null);
-          setError(getApiErrorMessage(err, 'Could not load employee pulse'));
+          setError(getApiErrorMessage(err, 'Could not load team pulse'));
         }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
-  }, [employeeId]);
+  }, [teamId, employeeId]);
 
-  const fromList = options.find((e) => e.id === employeeId);
-  const emp = pulse?.employee || fromList;
+  const isTeamScope = !employeeId || employeeId === ALL_TEAM;
   const daily = pulse?.daily;
   const calls = daily?.calls || {};
   const followUps = daily?.followUps || {};
-  const presence =
-    PRESENCE_LABEL[emp?.presenceStatus] ||
-    PRESENCE_LABEL[fromList?.presenceStatus] ||
-    'Available';
-  const presenceKey = emp?.presenceStatus || fromList?.presenceStatus || 'AVAILABLE';
+  const emp = pulse?.employee;
+  const presenceKey = isTeamScope
+    ? null
+    : emp?.presenceStatus ||
+      memberOptions.find((m) => m.id === employeeId)?.presenceStatus ||
+      'AVAILABLE';
+  const presence = presenceKey ? PRESENCE_LABEL[presenceKey] || 'Available' : null;
+  const teamPresence = daily?.presence;
+
+  const showEmpty =
+    !teamsLoading && teams.length === 0 && flatEmployees.length === 0;
+
+  const wrapClass =
+    variant === 'band' ? 'dash-v2__card emp-pulse emp-pulse--band' : 'dash-v2__card emp-pulse';
 
   return (
-    <div className="dash-v2__card emp-pulse" aria-label="Employee pulse filter">
+    <div className={wrapClass} aria-label="Team pulse filter">
       <div className="dash-v2__card-head">
-        <h2>Employee pulse</h2>
-        {employeeId ? (
+        <h2>Team pulse</h2>
+        {teamId && teamId !== NO_TEAM ? (
+          <Link to="/employees" className="dash-link no-underline text-xs">
+            Manage teams →
+          </Link>
+        ) : employeeId && employeeId !== ALL_TEAM ? (
           <Link
             to={`/employees/${employeeId}/performance`}
             className="dash-link no-underline text-xs"
           >
             Full desk →
           </Link>
-        ) : null}
+        ) : (
+          <Link to="/employees" className="dash-link no-underline text-xs">
+            Team →
+          </Link>
+        )}
       </div>
       <p className="emp-pulse__intro">
-        Filter one teammate — today&apos;s talk time, remaining work, and status.
+        Filter a team — whole roster or one seat — today&apos;s talk time, remaining work, and
+        status.
       </p>
 
-      {options.length === 0 ? (
-        <EmptyMotionAvatar label="No team yet" hint="Invite sales seats to filter their day" />
+      {showEmpty ? (
+        <EmptyMotionAvatar label="No team yet" hint="Create a team or invite sales seats" />
       ) : (
         <>
-          <label className="emp-pulse__label" htmlFor="emp-pulse-select">
-            Teammate
-          </label>
-          <select
-            id="emp-pulse-select"
-            className="emp-pulse__select"
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-          >
-            {options.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name || e.email}
-                {e.role ? ` · ${String(e.role).replace(/_/g, ' ')}` : ''}
-              </option>
-            ))}
-          </select>
+          <div className="emp-pulse__filters">
+            <div className="emp-pulse__field">
+              <label className="emp-pulse__label" htmlFor="emp-pulse-team">
+                Team
+              </label>
+              <select
+                id="emp-pulse-team"
+                className="emp-pulse__select"
+                value={teamId}
+                disabled={teamsLoading}
+                onChange={(e) => setTeamId(e.target.value)}
+              >
+                {teamsLoading ? <option value="">Loading teams…</option> : null}
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({(t.members || []).filter((m) => m.status === 'ACTIVE').length})
+                  </option>
+                ))}
+                {flatEmployees.length > 0 ? (
+                  <option value={NO_TEAM}>All seats (no team filter)</option>
+                ) : null}
+              </select>
+            </div>
+
+            <div className="emp-pulse__field">
+              <label className="emp-pulse__label" htmlFor="emp-pulse-member">
+                Employee
+              </label>
+              <select
+                id="emp-pulse-member"
+                className="emp-pulse__select"
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value)}
+                disabled={teamId === NO_TEAM && memberOptions.length === 0}
+              >
+                {teamId !== NO_TEAM ? (
+                  <option value={ALL_TEAM}>Entire team</option>
+                ) : (
+                  <option value={ALL_TEAM} disabled>
+                    Pick one employee
+                  </option>
+                )}
+                {memberOptions.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name || e.email}
+                    {e.role ? ` · ${String(e.role).replace(/_/g, ' ')}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {teamId === NO_TEAM && employeeId === ALL_TEAM ? (
+            <p className="emp-pulse__hint">Pick one employee, or choose a team to see everyone.</p>
+          ) : null}
 
           {error ? <p className="emp-pulse__error">{error}</p> : null}
 
           {loading && !pulse ? (
             <p className="emp-pulse__loading">Loading pulse…</p>
-          ) : (
+          ) : pulse ? (
             <div className={`emp-pulse__body${loading ? ' is-soft' : ''}`}>
               <div className="emp-pulse__status-row">
-                <span className={`emp-pulse__chip emp-pulse__chip--${presenceKey.toLowerCase()}`}>
-                  {presence}
-                </span>
-                <span className="emp-pulse__chip emp-pulse__chip--role">
-                  {(emp?.role || '').replace(/_/g, ' ') || 'Teammate'}
-                </span>
+                {isTeamScope ? (
+                  <>
+                    <span className="emp-pulse__chip emp-pulse__chip--role">
+                      {pulse.team?.name || 'Team'} · {pulse.members?.length || 0} seats
+                    </span>
+                    {teamPresence ? (
+                      <>
+                        <span className="emp-pulse__chip emp-pulse__chip--available">
+                          {teamPresence.available} available
+                        </span>
+                        <span className="emp-pulse__chip emp-pulse__chip--on_call">
+                          {teamPresence.onCall} on call
+                        </span>
+                        {teamPresence.away > 0 ? (
+                          <span className="emp-pulse__chip emp-pulse__chip--away">
+                            {teamPresence.away} away
+                          </span>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <span
+                      className={`emp-pulse__chip emp-pulse__chip--${String(presenceKey).toLowerCase()}`}
+                    >
+                      {presence}
+                    </span>
+                    <span className="emp-pulse__chip emp-pulse__chip--role">
+                      {emp?.name || 'Teammate'}
+                      {emp?.role ? ` · ${String(emp.role).replace(/_/g, ' ')}` : ''}
+                    </span>
+                  </>
+                )}
               </div>
 
               <div className="emp-pulse__grid">
@@ -169,22 +325,58 @@ export default function EmployeePulseCard({ employees = [] }) {
                 </div>
               </div>
 
+              {isTeamScope && (pulse.members || []).length > 0 ? (
+                <ul className="emp-pulse__roster" aria-label="Team roster status">
+                  {(pulse.members || []).slice(0, 8).map((m) => (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        className="emp-pulse__roster-btn"
+                        onClick={() => setEmployeeId(m.id)}
+                      >
+                        <span className="emp-pulse__roster-name">{m.name}</span>
+                        <span
+                          className={`emp-pulse__chip emp-pulse__chip--${String(
+                            m.presenceStatus || 'AVAILABLE'
+                          ).toLowerCase()}`}
+                        >
+                          {PRESENCE_LABEL[m.presenceStatus] || 'Available'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
               <div className="emp-pulse__actions">
-                <Link
-                  to={`/follow-ups?employeeId=${encodeURIComponent(employeeId)}`}
-                  className="btn-secondary text-xs no-underline"
-                >
-                  Their follow-ups
-                </Link>
-                <Link
-                  to={`/calls?employeeId=${encodeURIComponent(employeeId)}`}
-                  className="btn-primary text-xs no-underline"
-                >
-                  Call logs
-                </Link>
+                {!isTeamScope ? (
+                  <>
+                    <Link
+                      to={`/follow-ups?employeeId=${encodeURIComponent(employeeId)}`}
+                      className="btn-secondary text-xs no-underline"
+                    >
+                      Their follow-ups
+                    </Link>
+                    <Link
+                      to={`/calls?employeeId=${encodeURIComponent(employeeId)}`}
+                      className="btn-primary text-xs no-underline"
+                    >
+                      Call logs
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/follow-ups" className="btn-secondary text-xs no-underline">
+                      Follow-ups
+                    </Link>
+                    <Link to="/calls" className="btn-primary text-xs no-underline">
+                      Call logs
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
-          )}
+          ) : null}
         </>
       )}
     </div>

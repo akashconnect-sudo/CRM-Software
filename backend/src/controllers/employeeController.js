@@ -17,7 +17,6 @@ import {
   invalidateEmployeeCaches,
   TTL,
 } from '../utils/cache.js';
-
 const userSelect = {
   id: true,
   email: true,
@@ -175,7 +174,13 @@ export const createEmployee = asyncHandler(async (req, res) => {
     });
   }
 
-  const passwordHash = await bcrypt.hash(password || 'Password@123', 10);
+  const plainPassword = String(password || 'Password@123');
+  const passwordHash = await bcrypt.hash(plainPassword, 10);
+  const resolvedRole = sanitizeRole(role);
+  const resolvedDesignation =
+    sanitizeDesignation(designation) ||
+    (resolvedRole === 'MANAGER' ? 'MANAGER' : 'SALES_EXECUTIVE');
+
   const employee = await prisma.user.create({
     data: {
       companyId: req.companyId,
@@ -183,13 +188,13 @@ export const createEmployee = asyncHandler(async (req, res) => {
       email: email.toLowerCase(),
       phone,
       passwordHash,
-      role: sanitizeRole(role),
+      role: resolvedRole,
       department,
       ivrAgentId,
       ivrExtension,
       status: sanitizeStatus(status),
       gender: sanitizeGender(gender),
-      designation: sanitizeDesignation(designation),
+      designation: resolvedDesignation,
       presenceStatus: sanitizePresence(presenceStatus),
     },
     select: userSelect,
@@ -204,10 +209,43 @@ export const createEmployee = asyncHandler(async (req, res) => {
     }
   }
 
+  // Await mail so the API can report delivery; never fail the create if mail fails.
+  let emailSent = false;
+  let emailError = null;
+  try {
+    const { sendEmployeeCredentialsEmail } = await import(
+      '../services/employeeInviteEmailService.js'
+    );
+    const delivery = await sendEmployeeCredentialsEmail({
+      user: {
+        id: employee.id,
+        email: employee.email,
+        name: employee.name,
+        role: employee.role,
+        companyId: req.companyId,
+      },
+      plainPassword,
+      companyName: req.user.company?.name || null,
+    });
+    emailSent = Boolean(delivery?.sent);
+    emailError = delivery?.sent ? null : delivery?.error || 'send_failed';
+  } catch (err) {
+    emailError = err.message || 'send_failed';
+    console.error('[Employee invite] create path:', emailError);
+  }
+
   await invalidateEmployeeCaches(req.companyId);
   await invalidateDashboardCaches(req.companyId);
   const fresh = await prisma.user.findFirst({ where: { id: employee.id }, select: userSelect });
-  res.status(201).json({ success: true, data: fresh || employee });
+  res.status(201).json({
+    success: true,
+    data: fresh || employee,
+    emailSent,
+    message: emailSent
+      ? 'Team member added. Login credentials emailed to their address.'
+      : 'Team member added, but the credentials email could not be sent. Share the password manually.',
+    ...(emailSent ? {} : { emailError }),
+  });
 });
 
 export const importEmployees = asyncHandler(async (req, res) => {

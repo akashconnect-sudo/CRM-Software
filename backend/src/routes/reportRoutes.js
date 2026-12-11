@@ -7,6 +7,7 @@ import {
   conversionReport,
   exportEmployeeReport,
   employeePerformanceDetail,
+  teamPerformanceDetail,
 } from '../controllers/reportController.js';
 import { authenticate, scopeToEmployee, managerOrSuperAdmin } from '../middleware/auth.js';
 import { requireModuleFeature } from '../middleware/moduleGate.js';
@@ -27,6 +28,12 @@ router.get(
   '/employees/:id/performance',
   requireModuleFeature('reports'),
   employeePerformanceDetail
+);
+router.get(
+  '/teams/:teamId/performance',
+  managerOrSuperAdmin,
+  requireModuleFeature('reports'),
+  teamPerformanceDetail
 );
 router.get('/calls', managerOrSuperAdmin, requireModuleFeature('callBridge'), callReport);
 router.get('/campaigns', managerOrSuperAdmin, requireModuleFeature('reports'), campaignReport);

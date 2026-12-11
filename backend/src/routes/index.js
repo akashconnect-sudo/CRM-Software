@@ -16,6 +16,7 @@ import billingRoutes from './billingRoutes.js';
 import aiRoutes from './aiRoutes.js';
 import binRoutes from './binRoutes.js';
 import teamRoutes from './teamRoutes.js';
+import calendarRoutes from './calendarRoutes.js';
 import { connectChatToken } from '../controllers/connectChatTokenController.js';
 import { brand } from '../config/brand.js';
 
@@ -37,6 +38,7 @@ router.use('/webhooks', webhookRoutes);
 router.use('/connect', connectRoutes);
 router.use('/ivr', ivrIntegrationRoutes);
 router.use('/follow-ups', followUpRoutes);
+router.use('/calendar', calendarRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/organization-settings', organizationSettingsRoutes);

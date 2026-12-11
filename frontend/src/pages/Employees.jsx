@@ -10,7 +10,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import Avatar from '../components/Avatar';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openLeadLabel } from '../utils/pluralize';
-import { ROLES, PERFORMANCE_ROLES } from '../utils/constants';
+import { PERFORMANCE_ROLES } from '../utils/constants';
 import {
   getPlanLimits,
   planUserLimitLabel,
@@ -19,14 +19,19 @@ import {
   remainingManagerSlots,
 } from '../utils/planLimits';
 
-const DESIGNATIONS = [
-  { value: 'ADMIN', label: 'Admin' },
+const ROLE_OPTIONS = [
+  { value: 'SALES_EMPLOYEE', label: 'Sales Employee' },
   { value: 'MANAGER', label: 'Manager' },
-  { value: 'TEAM_LEADER', label: 'Team Leader' },
-  { value: 'SALES_EXECUTIVE', label: 'Sales Executive' },
-  { value: 'TELECALLER', label: 'Telecaller' },
-  { value: 'SUPPORT_EXECUTIVE', label: 'Support Executive' },
 ];
+
+const DESIGNATION_LABELS = {
+  ADMIN: 'Admin',
+  MANAGER: 'Manager',
+  TEAM_LEADER: 'Team Leader',
+  SALES_EXECUTIVE: 'Sales Executive',
+  TELECALLER: 'Telecaller',
+  SUPPORT_EXECUTIVE: 'Support Executive',
+};
 
 const PRESENCE = [
   { value: 'AVAILABLE', label: 'Available' },
@@ -45,12 +50,12 @@ const emptyForm = {
   ivrExtension: '',
   status: 'ACTIVE',
   gender: '',
-  designation: 'SALES_EXECUTIVE',
   teamId: '',
 };
 
 function designationLabel(v) {
-  return DESIGNATIONS.find((d) => d.value === v)?.label || (v ? String(v).replace(/_/g, ' ') : '—');
+  if (!v) return '—';
+  return DESIGNATION_LABELS[v] || String(v).replace(/_/g, ' ');
 }
 
 function presenceClass(v) {
@@ -126,7 +131,6 @@ export default function Employees() {
       ivrExtension: emp.ivrExtension || '',
       status: emp.status,
       gender: emp.gender || '',
-      designation: emp.designation || 'SALES_EXECUTIVE',
       teamId: emp.teamMemberships?.[0]?.teamId || '',
     });
     setFormError('');
@@ -146,8 +150,17 @@ export default function Employees() {
         await employeesApi.update(editId, rest);
         toast.success('Team member updated');
       } else {
-        await employeesApi.create(data);
-        toast.success('Team member added');
+        const res = await employeesApi.create(data);
+        if (res.data?.emailSent === false) {
+          toast.error(
+            res.data?.message ||
+              'Member saved, but credentials email failed. Share the password manually.'
+          );
+        } else {
+          toast.success(
+            res.data?.message || 'Team member added. Login credentials emailed to their address.'
+          );
+        }
       }
       setModalOpen(false);
       await load();
@@ -450,12 +463,13 @@ export default function Employees() {
           />
           <select
             className="input"
-            value={form.designation}
-            onChange={(e) => setForm({ ...form, designation: e.target.value })}
+            value={form.role}
+            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            aria-label="Role"
           >
-            {DESIGNATIONS.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
+            {ROLE_OPTIONS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
               </option>
             ))}
           </select>
@@ -481,17 +495,11 @@ export default function Employees() {
               </option>
             ))}
           </select>
-          <select
-            className="input"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-          >
-            {ROLES.filter((r) => r !== 'SUPER_ADMIN').map((r) => (
-              <option key={r} value={r}>
-                {r.replace(/_/g, ' ')}
-              </option>
-            ))}
-          </select>
+          {!editId ? (
+            <p className="col-span-2 text-xs text-muted -mt-1">
+              Login email + password will be sent from PEXBIT to the address above.
+            </p>
+          ) : null}
           {managersMax != null && form.role === 'MANAGER' && managersRemaining <= 0 && !editId ? (
             <p className="col-span-2 text-sm text-amber-500">{planManagerLimitLabel(user?.plan)}</p>
           ) : null}

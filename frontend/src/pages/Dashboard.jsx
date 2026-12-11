@@ -825,6 +825,10 @@ export default function Dashboard() {
             })}
           </section>
 
+          {isAdmin ? (
+            <EmployeePulseCard employees={employees} variant="band" />
+          ) : null}
+
           {orderedStats.length > 0 ? (
             <section className="dash-v2__stats" aria-label="Key numbers">
               {orderedStats.map((s) => (
@@ -1261,8 +1265,6 @@ export default function Dashboard() {
               ) : null}
             </div>
           ) : null}
-
-          {isAdmin ? <EmployeePulseCard employees={employees} /> : null}
 
           <ReplyQueueCard leads={sampleLeads} unassignedCount={unassignedCount} />
 

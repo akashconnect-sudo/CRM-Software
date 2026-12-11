@@ -91,6 +91,8 @@ export const reportsApi = {
   exportEmployees: () => client.get('/reports/employees/export', { responseType: 'blob' }),
   employeePerformance: (employeeId, params) =>
     client.get(`/reports/employees/${employeeId}/performance`, { params }),
+  teamPerformance: (teamId, params) =>
+    client.get(`/reports/teams/${teamId}/performance`, { params }),
   leadSources: () => client.get('/reports/lead-sources'),
   campaigns: (params) => client.get('/reports/campaigns', { params }),
 };
@@ -99,6 +101,12 @@ export const followUpsApi = {
   list: (params) => client.get('/follow-ups', { params }),
   dashboard: () => client.get('/follow-ups/dashboard'),
   complete: (id) => client.patch(`/follow-ups/${id}/complete`),
+};
+
+export const calendarApi = {
+  list: (params) => client.get('/calendar', { params }),
+  create: (data) => client.post('/calendar', data),
+  remove: (id) => client.delete(`/calendar/${id}`),
 };
 
 export const notificationsApi = {
