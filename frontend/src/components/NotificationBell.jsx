@@ -14,6 +14,7 @@ const TYPE_LABELS = {
   MISSED_FOLLOW_UP: 'Missed',
   CALL_RECORDING: 'Call',
   DUPLICATE_LEAD: 'Activity',
+  CALENDAR_EVENT: 'Calendar',
 };
 
 const TYPE_STYLES = {
@@ -22,7 +23,10 @@ const TYPE_STYLES = {
   MISSED_FOLLOW_UP: 'bg-rose-500/15 text-rose-500',
   CALL_RECORDING: 'bg-emerald-500/15 text-emerald-500',
   DUPLICATE_LEAD: 'bg-violet-500/15 text-violet-500',
+  CALENDAR_EVENT: 'bg-amber-500/15 text-amber-500',
 };
+
+const SWIPE_THRESHOLD = 88;
 
 function useIsMobile(breakpoint = 640) {
   const [mobile, setMobile] = useState(() =>
@@ -40,6 +44,111 @@ function useIsMobile(breakpoint = 640) {
   return mobile;
 }
 
+function SwipeNoticeRow({ n, typeIcons, onOpen, onDismiss, enableSwipe }) {
+  const startX = useRef(0);
+  const startY = useRef(0);
+  const dragging = useRef(false);
+  const [offset, setOffset] = useState(0);
+  const [exiting, setExiting] = useState(false);
+
+  const finishDismiss = useCallback(
+    (dir) => {
+      setExiting(true);
+      setOffset(dir * (typeof window !== 'undefined' ? window.innerWidth : 400));
+      window.setTimeout(() => onDismiss(n), 180);
+    },
+    [n, onDismiss]
+  );
+
+  const onTouchStart = (e) => {
+    if (!enableSwipe) return;
+    const t = e.touches[0];
+    startX.current = t.clientX;
+    startY.current = t.clientY;
+    dragging.current = true;
+  };
+
+  const onTouchMove = (e) => {
+    if (!enableSwipe || !dragging.current) return;
+    const t = e.touches[0];
+    const dx = t.clientX - startX.current;
+    const dy = t.clientY - startY.current;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+      dragging.current = false;
+      setOffset(0);
+      return;
+    }
+    if (Math.abs(dx) > 8) e.preventDefault();
+    setOffset(dx);
+  };
+
+  const onTouchEnd = () => {
+    if (!enableSwipe) return;
+    dragging.current = false;
+    if (Math.abs(offset) >= SWIPE_THRESHOLD) {
+      finishDismiss(offset > 0 ? 1 : -1);
+      return;
+    }
+    setOffset(0);
+  };
+
+  return (
+    <div className="notif-swipe">
+      <div
+        className={`notif-swipe__hint${Math.abs(offset) > 24 ? ' is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        Clear
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          if (Math.abs(offset) > 12 || exiting) return;
+          onOpen(n);
+        }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => {
+          dragging.current = false;
+          setOffset(0);
+        }}
+        className="notif-swipe__card w-full rounded-2xl border border-default bg-[var(--surface)] px-3 py-3 text-left transition-all hover:border-primary-500/50 hover:bg-[var(--surface-hover)]"
+        style={{
+          transform: `translateX(${offset}px)`,
+          opacity: exiting ? 0 : 1 - Math.min(0.45, Math.abs(offset) / 280),
+          transition: dragging.current ? 'none' : 'transform 0.18s ease, opacity 0.18s ease',
+          touchAction: enableSwipe ? 'pan-y' : 'auto',
+        }}
+      >
+        <div className="flex gap-3">
+          <div
+            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
+            style={{ backgroundColor: 'var(--surface-hover)' }}
+          >
+            {typeIcons[n.type] || '🔔'}
+          </div>
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="break-words text-sm font-semibold text-main">{n.title}</p>
+              <span
+                className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${TYPE_STYLES[n.type] || 'bg-primary-500/15 text-primary-500'}`}
+              >
+                {TYPE_LABELS[n.type] || n.type}
+              </span>
+            </div>
+            <p className="mt-1 break-words text-sm leading-6 text-muted">{n.message}</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-[11px] text-subtle">{formatDate(n.createdAt)}</p>
+              <span className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-primary-500" />
+            </div>
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+}
+
 function InboxPanel({
   summary,
   notifications,
@@ -48,18 +157,25 @@ function InboxPanel({
   onRefresh,
   onMarkAllRead,
   onItemClick,
+  onDismiss,
   onClose,
   typeIcons,
+  enableSwipe,
 }) {
   return (
     <>
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-default px-4 pb-4 pt-5 sm:px-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 overflow-hidden pr-2">
           <p className="text-[11px] uppercase tracking-[0.2em] text-primary-500/90">Inbox</p>
           <h3 className="mt-1 text-lg font-semibold text-main sm:text-base">Notifications</h3>
-          <p className="mt-1 text-sm text-muted">{summary}</p>
+          <p className="mt-1 text-sm text-muted whitespace-nowrap overflow-hidden text-ellipsis">
+            {summary}
+          </p>
+          {enableSwipe && notifications.length > 0 ? (
+            <p className="mt-1 text-[11px] text-subtle">Swipe left or right to clear</p>
+          ) : null}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={onRefresh}
@@ -103,36 +219,14 @@ function InboxPanel({
         ) : (
           <div className="space-y-2 px-2 pb-2">
             {notifications.map((n) => (
-              <button
+              <SwipeNoticeRow
                 key={n.id}
-                type="button"
-                onClick={() => onItemClick(n)}
-                className="w-full rounded-2xl border border-default bg-[var(--surface)] px-3 py-3 text-left transition-all hover:border-primary-500/50 hover:bg-[var(--surface-hover)]"
-              >
-                <div className="flex gap-3">
-                  <div
-                    className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
-                    style={{ backgroundColor: 'var(--surface-hover)' }}
-                  >
-                    {typeIcons[n.type] || '🔔'}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="break-words text-sm font-semibold text-main">{n.title}</p>
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${TYPE_STYLES[n.type] || 'bg-primary-500/15 text-primary-500'}`}
-                      >
-                        {TYPE_LABELS[n.type] || n.type}
-                      </span>
-                    </div>
-                    <p className="mt-1 break-words text-sm leading-6 text-muted">{n.message}</p>
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                      <p className="text-[11px] text-subtle">{formatDate(n.createdAt)}</p>
-                      <span className="inline-flex h-2.5 w-2.5 rounded-full bg-primary-500" />
-                    </div>
-                  </div>
-                </div>
-              </button>
+                n={n}
+                typeIcons={typeIcons}
+                enableSwipe={enableSwipe}
+                onOpen={onItemClick}
+                onDismiss={onDismiss}
+              />
             ))}
           </div>
         )}
@@ -157,6 +251,7 @@ export default function NotificationBell() {
   const [animateBell, setAnimateBell] = useState(false);
   const [anchor, setAnchor] = useState(null);
   const [attentionCount, setAttentionCount] = useState(0);
+  const [clearing, setClearing] = useState(false);
   const btnRef = useRef(null);
   const prevUnread = useRef(0);
   const isMobile = useIsMobile();
@@ -167,6 +262,7 @@ export default function NotificationBell() {
     unreadCount,
     refreshing,
     markAllRead,
+    dismissNotification,
     handleNotificationClick,
     refresh,
     typeIcons,
@@ -207,8 +303,8 @@ export default function NotificationBell() {
     };
   }, [user, isAdmin]);
 
-  /** Prefer desk attention (unassigned + due); fall back to unread notifications. */
-  const badgeCount = attentionCount > 0 ? attentionCount : unreadCount;
+  /** Unread inbox first; desk attention only when inbox is empty. */
+  const badgeCount = unreadCount > 0 ? unreadCount : attentionCount;
 
   const summary = useMemo(() => {
     if (!notifications.length) return 'You’re all caught up';
@@ -219,6 +315,26 @@ export default function NotificationBell() {
     setOpen(false);
     handleNotificationClick(n);
   };
+
+  const onDismiss = useCallback(
+    (n) => {
+      void dismissNotification(n);
+    },
+    [dismissNotification]
+  );
+
+  const onMarkAllRead = useCallback(async () => {
+    if (clearing) return;
+    setClearing(true);
+    try {
+      await markAllRead();
+      toast.success('Notifications cleared');
+    } catch {
+      toast.error('Could not clear notifications');
+    } finally {
+      setClearing(false);
+    }
+  }, [clearing, markAllRead, toast]);
 
   const refreshGuard = useRefreshGuard({ cooldownMs: 1200 });
   const onRefresh = useCallback(async () => {
@@ -287,12 +403,14 @@ export default function NotificationBell() {
     summary,
     notifications,
     unreadCount,
-    refreshing: refreshing || refreshGuard.busy,
+    refreshing: refreshing || refreshGuard.busy || clearing,
     onRefresh,
-    onMarkAllRead: markAllRead,
+    onMarkAllRead,
     onItemClick,
+    onDismiss,
     onClose: () => setOpen(false),
     typeIcons,
+    enableSwipe: isMobile,
   };
 
   const portal =
@@ -306,7 +424,7 @@ export default function NotificationBell() {
         />
         {isMobile ? (
           <div
-            className="fixed inset-0 z-[201] flex flex-col"
+            className="fixed inset-0 z-[201] flex flex-col overflow-hidden"
             style={{ backgroundColor: 'var(--bg-app)' }}
             role="dialog"
             aria-modal="true"
@@ -350,9 +468,11 @@ export default function NotificationBell() {
           backgroundColor: badgeCount > 0 ? 'rgba(59,130,246,0.08)' : 'var(--surface-hover)',
         }}
         aria-label={
-          attentionCount > 0
-            ? `Notifications, ${attentionCount} need attention`
-            : `Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`
+          unreadCount > 0
+            ? `Notifications, ${unreadCount} unread`
+            : attentionCount > 0
+              ? `Notifications, ${attentionCount} need attention`
+              : 'Notifications'
         }
         aria-expanded={open}
       >

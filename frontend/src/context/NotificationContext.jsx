@@ -14,6 +14,7 @@ const TYPE_ICONS = {
   MISSED_FOLLOW_UP: '⚠️',
   CALL_RECORDING: '🎙️',
   DUPLICATE_LEAD: '🔄',
+  CALENDAR_EVENT: '🗓️',
 };
 
 function pollIntervalMs() {
@@ -43,7 +44,7 @@ export function NotificationProvider({ children }) {
   const handleNotificationClick = useCallback(
     async (n) => {
       try {
-        await notificationsApi.read(n.id);
+        await notificationsApi.markRead(n.id);
       } catch {
         /* ignore */
       }
@@ -168,10 +169,30 @@ export function NotificationProvider({ children }) {
     };
   }, [user, refresh, loadUnread]);
 
+  const dismissNotification = useCallback(async (n) => {
+    if (!n?.id) return;
+    setNotifications((prev) => prev.filter((x) => x.id !== n.id));
+    setUnreadCount((c) => Math.max(0, c - (n.isRead ? 0 : 1)));
+    try {
+      await notificationsApi.markRead(n.id);
+    } catch {
+      /* keep optimistic dismiss */
+    }
+  }, []);
+
   const markAllRead = async () => {
-    await notificationsApi.readAll();
     setNotifications([]);
     setUnreadCount(0);
+    try {
+      await notificationsApi.markAllRead();
+    } catch {
+      /* reload if server reject */
+      try {
+        await loadUnread();
+      } catch {
+        /* ignore */
+      }
+    }
   };
 
   const dismissToast = (toastId) => {
@@ -186,6 +207,7 @@ export function NotificationProvider({ children }) {
         refreshing,
         refresh,
         markAllRead,
+        dismissNotification,
         handleNotificationClick,
         typeIcons: TYPE_ICONS,
       }}

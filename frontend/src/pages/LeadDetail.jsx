@@ -198,34 +198,36 @@ export default function LeadDetail() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="card grid grid-cols-2 gap-4 text-sm">
-            <div>
+          <div className="card grid grid-cols-2 gap-4 text-sm overflow-hidden">
+            <div className="min-w-0">
               <span className="text-muted">Phone</span>
-              <p className="font-medium text-main">{lead.phone}</p>
+              <p className="font-medium text-main break-all">{lead.phone}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted">Email</span>
-              <p className="font-medium">{lead.email || '-'}</p>
+              <p className="font-medium break-all" title={lead.email || undefined}>
+                {lead.email || '-'}
+              </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted">City</span>
-              <p className="font-medium">{lead.city || '-'}</p>
+              <p className="font-medium break-words">{lead.city || '-'}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted">Assigned To</span>
-              <p className="font-medium">{lead.assignedTo?.name || 'Unassigned'}</p>
+              <p className="font-medium break-words">{lead.assignedTo?.name || 'Unassigned'}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted">Campaign</span>
-              <p className="font-medium">{lead.campaignName || '-'}</p>
+              <p className="font-medium break-words">{lead.campaignName || '-'}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted">Follow-up</span>
-              <p className="font-medium">{formatDate(lead.followUpDate)}</p>
+              <p className="font-medium break-words">{formatDate(lead.followUpDate)}</p>
             </div>
-            <div className="col-span-2">
+            <div className="col-span-2 min-w-0">
               <span className="text-muted">Requirement</span>
-              <p className="font-medium mt-1">{lead.requirement || '-'}</p>
+              <p className="font-medium mt-1 break-words">{lead.requirement || '-'}</p>
             </div>
           </div>
 

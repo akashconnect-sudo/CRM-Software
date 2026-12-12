@@ -36,8 +36,7 @@ import BillingSuccess from './pages/BillingSuccess';
 import BillingCancel from './pages/BillingCancel';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorBoundary from './components/ErrorBoundary';
-import AmazonConnectChat, { removeAmazonConnectChat } from './components/AmazonConnectChat';
-import { userCanAccessAI } from './utils/planAccess';
+import { removeAmazonConnectChat } from './components/AmazonConnectChat';
 import { useEffect } from 'react';
 
 function HomeRoute() {
@@ -47,17 +46,12 @@ function HomeRoute() {
   return <Landing />;
 }
 
-/** Public site: always. After login: only plans that include AI. */
-function ConnectChatHost() {
-  const { user, loading } = useAuth();
-  const show = !loading && (!user || userCanAccessAI(user));
-
+/** Strip any leftover Amazon Connect chat widget from the DOM. */
+function StripConnectChat() {
   useEffect(() => {
-    if (!show) removeAmazonConnectChat();
-  }, [show]);
-
-  if (!show) return null;
-  return <AmazonConnectChat />;
+    removeAmazonConnectChat();
+  }, []);
+  return null;
 }
 
 function AppRoutes() {
@@ -67,7 +61,7 @@ function AppRoutes() {
 
   return (
     <>
-      <ConnectChatHost />
+      <StripConnectChat />
       <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/features" element={<FeaturesPage />} />
