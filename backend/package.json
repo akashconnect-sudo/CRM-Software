@@ -16,6 +16,7 @@
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
     "db:migrate-ai": "node prisma/apply-ai-layer-migration.js && prisma generate && prisma db push",
+    "db:migrate-pex-ai": "node prisma/apply-pex-ai-migration.js && prisma generate",
     "db:migrate-org-settings": "node prisma/apply-organization-settings-migration.js && prisma generate && prisma db push",
     "ai:worker": "node scripts/ai-worker.js",
     "test:unit": "vitest run --config vitest.unit.config.js --coverage",

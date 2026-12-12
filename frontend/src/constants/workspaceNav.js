@@ -135,4 +135,6 @@ export const FEATURE_UNLOCK_HINT = {
   addImport: { title: 'Add / Import Data', need: 'Leads module' },
   help: { title: 'Help & Support', need: 'Included on every plan' },
   settings: { title: 'Settings', need: 'Included on every plan' },
+  ai: { title: 'Pex AI', need: 'Pex AI module (Settings → Plan)' },
+  aiAdvisor: { title: 'Pex AI', need: 'Pex AI module (Settings → Plan)' },
 };

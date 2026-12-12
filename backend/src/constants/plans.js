@@ -1,8 +1,15 @@
 /** Modular per-user/month pricing — invoice = pricePerUser × seatCount × months */
 
 export const TIERS = ['STARTER', 'PROFESSIONAL', 'ENTERPRISE'];
-export const MODULES = ['LEADS', 'IVR'];
+/** Core packages: LEADS / IVR. AI is an additive module (not a package key). */
+export const MODULES = ['LEADS', 'IVR', 'AI'];
 export const BILLING_CYCLES = [3, 6, 12];
+
+/**
+ * Pex AI add-on list price (INR / workspace / month).
+ * Placeholder until commercial pricing is set — checkout must not charge this yet.
+ */
+export const AI_ADDON_MONTHLY_INR = null; // [ADD PRICE]
 
 /**
  * Final per-user / per-month INR by package × cycle.
@@ -94,17 +101,23 @@ export function normalizeModules(modules) {
   const set = new Set(
     (Array.isArray(modules) ? modules : [])
       .map((m) => String(m || '').toUpperCase())
-      .filter((m) => m === 'LEADS' || m === 'IVR')
+      .filter((m) => m === 'LEADS' || m === 'IVR' || m === 'AI')
   );
-  if (!set.size) set.add('LEADS');
+  // Always keep at least one core package module (LEADS or IVR).
+  if (!set.has('LEADS') && !set.has('IVR')) set.add('LEADS');
   return [...set].sort();
 }
 
+/** Package key ignores AI add-on — AI does not change LEADS/IVR/COMBO pricing cells. */
 export function packageKeyFromModules(modules) {
   const m = normalizeModules(modules);
   if (m.includes('LEADS') && m.includes('IVR')) return 'COMBO';
   if (m.includes('IVR') && !m.includes('LEADS')) return 'IVR';
   return 'LEADS';
+}
+
+export function hasAiModule(modules) {
+  return normalizeModules(modules).includes('AI');
 }
 
 export function normalizeTier(tier) {
@@ -188,10 +201,12 @@ export function computePrepaidTotal({
   const total = Math.round(pricePerUser * seats * months);
   const totalAt3MonthRate = Math.round(ref3 * seats * months);
   const monthlyTeam = Math.round(pricePerUser * seats);
+  const baseModules = key === 'COMBO' ? ['LEADS', 'IVR'] : key === 'IVR' ? ['IVR'] : ['LEADS'];
+  const withAi = hasAiModule(modules) ? normalizeModules([...baseModules, 'AI']) : baseModules;
 
   return {
     packageKey: key,
-    modules: key === 'COMBO' ? ['LEADS', 'IVR'] : key === 'IVR' ? ['IVR'] : ['LEADS'],
+    modules: withAi,
     tier: t,
     months,
     seatCount: seats,

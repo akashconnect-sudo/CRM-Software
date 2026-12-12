@@ -1,20 +1,12 @@
 import prisma from '../config/db.js';
-import {
-  transcribeAudio,
-  mockCallAnalysis,
-  mockAdvisorReply,
-  isAiInferenceReady,
-  chatCompletions,
-} from './inferenceClient.js';
+import { transcribeAudio, mockCallAnalysis, isAiInferenceReady } from './inferenceClient.js';
 import {
   runCallAnalysisChain,
   runPulseReasoningChain,
   runFollowUpDraftChain,
 } from './chains/structuredChains.js';
-import { runAdvisorWithTools } from './tools.js';
-import { upsertEmbedding, similaritySearch } from './rag.js';
+import { upsertEmbedding } from './rag.js';
 import { notifyJobDone } from './jobService.js';
-import { langchainConfigured } from './langchain.js';
 
 async function markRunning(jobId) {
   return prisma.aiJob.update({
@@ -168,49 +160,12 @@ async function processFollowUpDraft(job) {
 }
 
 async function processAdvisorChat(job) {
-  const question = job.payload?.question || '';
-  const history = Array.isArray(job.payload?.history) ? job.payload.history : [];
-
-  let ragBits = [];
-  try {
-    ragBits = await similaritySearch({
-      companyId: job.companyId,
-      query: question,
-      limit: 4,
-    });
-  } catch {
-    ragBits = [];
-  }
-
-  const chatFn = async (messages) => {
-    if (ragBits.length) {
-      messages = [
-        messages[0],
-        {
-          role: 'system',
-          content: `Retrieved notes/call context:\n${ragBits.map((r) => r.content).join('\n---\n')}`,
-        },
-        ...messages.slice(1),
-      ];
-    }
-    if (langchainConfigured() || isAiInferenceReady()) {
-      try {
-        const data = await chatCompletions({ messages, temperature: 0.25, maxTokens: 700 });
-        return data?.choices?.[0]?.message?.content || '';
-      } catch {
-        /* mock below */
-      }
-    }
-    return mockAdvisorReply(question).reply;
-  };
-
-  const out = await runAdvisorWithTools({
+  const { runAdvisorChat } = await import('./advisorService.js');
+  return runAdvisorChat({
     companyId: job.companyId,
-    question,
-    history,
-    chatFn,
+    question: job.payload?.question || '',
+    history: Array.isArray(job.payload?.history) ? job.payload.history : [],
   });
-  return out;
 }
 
 export async function processAiJob(job) {

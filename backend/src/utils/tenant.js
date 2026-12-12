@@ -1,3 +1,5 @@
+import { canAccessAI } from './moduleAccess.js';
+
 /** Attach company scope to Prisma where clauses */
 export function withCompany(companyId, where = {}) {
   if (!companyId) {
@@ -57,14 +59,17 @@ export function toSafeUser(user) {
   delete rest.oauthSubject;
   delete rest.company;
   const sub = company?.subscription;
+  const modules = sub?.modules || (company?.plan === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR']);
+  const companyForAi = company || { plan: rest.plan, subscription: sub };
   return {
     ...rest,
     companyName: company?.name,
     plan: company?.plan,
     subscriptionStatus: company?.subscriptionStatus,
-    modules: sub?.modules || (company?.plan === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR']),
+    modules,
     tier: sub?.tier || company?.plan,
     billingCycleMonths: sub?.billingCycleMonths || 3,
+    aiEntitled: canAccessAI(companyForAi),
     subscription: sub || null,
     ivrIntegration: company?.ivrIntegration || null,
     company,

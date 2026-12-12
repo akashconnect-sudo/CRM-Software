@@ -77,6 +77,26 @@ enum EmailJobStatus {
   FAILED
 }
 
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  TOOL
+}
+
+enum AiFeedbackVote {
+  UP
+  DOWN
+}
+
+enum AiActionStatus {
+  PENDING
+  CONFIRMED
+  EXECUTED
+  CANCELLED
+  FAILED
+}
+
 enum LeadSource {
   GOOGLE_ADS
   META_ADS
@@ -189,6 +209,11 @@ model Company {
   subscription            WorkspaceSubscription?
   ivrIntegration          IVRIntegration?
   aiJobs                  AiJob[]
+  aiConversations         AiConversation[]
+  aiMessages              AiMessage[]
+  aiUsageDaily            AiUsageDaily[]
+  aiFeedback              AiFeedback[]
+  aiActions               AiAction[]
   callRecordingAccesses   CallRecordingAccess[]
   binItems                BinItem[]
   teams                   Team[]
@@ -226,6 +251,9 @@ model User {
   notes         Note[]
   notifications           Notification[]
   aiJobs                  AiJob[]
+  aiConversations         AiConversation[]
+  aiFeedback              AiFeedback[]
+  aiActions               AiAction[]
   callRecordingAccesses   CallRecordingAccess[]
   emailJobs               EmailJob[]
   binDeletes              BinItem[]            @relation("BinDeletedBy")
@@ -458,7 +486,7 @@ model AiJob {
 model WorkspaceSubscription {
   id                   String   @id @default(uuid())
   companyId            String   @unique @map("company_id")
-  modules              String[] // LEADS, IVR
+  modules              String[] // LEADS, IVR, AI
   tier                 String // STARTER | PROFESSIONAL | ENTERPRISE
   billingCycleMonths   Int      @default(3) @map("billing_cycle_months")
   pricePerMonth        Decimal  @default(0) @map("price_per_month") @db.Decimal(12, 2)
@@ -466,6 +494,10 @@ model WorkspaceSubscription {
   extraSeats           Int      @default(0) @map("extra_seats")
   // Billable seat allotment (per-user pricing). Invoice uses this count.
   seatCount            Int      @default(1) @map("seat_count")
+  /// Soft monthly Pex AI credit budget (0 = use env default when entitled).
+  aiCreditsMonthly     Int      @default(0) @map("ai_credits_monthly")
+  aiCreditsUsed        Int      @default(0) @map("ai_credits_used")
+  aiCreditsResetAt     DateTime? @map("ai_credits_reset_at")
   startedAt            DateTime @default(now()) @map("started_at")
   renewsAt             DateTime @map("renews_at")
   status               String   @default("TRIAL") // TRIAL | ACTIVE | PAST_DUE | CANCELLED
@@ -476,6 +508,103 @@ model WorkspaceSubscription {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@map("workspace_subscriptions")
+}
+
+/// Pex AI chat thread (tenant + user scoped).
+model AiConversation {
+  id        String   @id @default(uuid())
+  companyId String   @map("company_id")
+  userId    String   @map("user_id")
+  title     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company  Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+  feedback AiFeedback[]
+  actions  AiAction[]
+
+  @@index([companyId, userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String        @id @default(uuid())
+  conversationId String        @map("conversation_id")
+  companyId      String        @map("company_id")
+  role           AiMessageRole
+  content        String
+  toolCalls      Json?         @map("tool_calls")
+  tokensIn       Int?          @map("tokens_in")
+  tokensOut      Int?          @map("tokens_out")
+  model          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  feedback     AiFeedback[]
+
+  @@index([conversationId, createdAt])
+  @@index([companyId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiUsageDaily {
+  id          String   @id @default(uuid())
+  companyId   String   @map("company_id")
+  usageDate   DateTime @map("usage_date") @db.Date
+  messages    Int      @default(0)
+  tokensIn    Int      @default(0) @map("tokens_in")
+  tokensOut   Int      @default(0) @map("tokens_out")
+  creditsUsed Int      @default(0) @map("credits_used")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, usageDate])
+  @@map("ai_usage_daily")
+}
+
+model AiFeedback {
+  id             String         @id @default(uuid())
+  companyId      String         @map("company_id")
+  userId         String         @map("user_id")
+  conversationId String?        @map("conversation_id")
+  messageId      String?        @map("message_id")
+  vote           AiFeedbackVote
+  comment        String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  company      Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  message      AiMessage?      @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, createdAt])
+  @@map("ai_feedback")
+}
+
+model AiAction {
+  id             String         @id @default(uuid())
+  companyId      String         @map("company_id")
+  userId         String         @map("user_id")
+  conversationId String?        @map("conversation_id")
+  actionType     String         @map("action_type")
+  payload        Json
+  status         AiActionStatus @default(PENDING)
+  result         Json?
+  error          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  company      Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status, createdAt])
+  @@map("ai_actions")
 }
 
 model IVRIntegration {

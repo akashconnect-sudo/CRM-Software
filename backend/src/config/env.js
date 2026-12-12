@@ -145,6 +145,17 @@ export const env = {
   aiInternalSecret: cleanEnv(process.env.AI_INTERNAL_SECRET, ''),
   aiChatModel: cleanEnv(process.env.AI_CHAT_MODEL, 'llama-3.1-8b-instruct'),
   aiEmbedModel: cleanEnv(process.env.AI_EMBED_MODEL, 'bge-small-en'),
+  /**
+   * Pex AI provider: anthropic | self_hosted | none | auto (blank = auto).
+   * Anthropic key is server-only — never expose to the browser.
+   */
+  aiProvider: cleanEnv(process.env.AI_PROVIDER, ''),
+  anthropicApiKey: cleanEnv(process.env.ANTHROPIC_API_KEY, ''),
+  aiAnthropicModelHaiku: cleanEnv(process.env.AI_ANTHROPIC_MODEL_HAIKU, 'claude-haiku-5-5'),
+  aiAnthropicModelSonnet: cleanEnv(process.env.AI_ANTHROPIC_MODEL_SONNET, 'claude-sonnet-5-5'),
+  /** Soft monthly message/credit budget per workspace when AI is entitled. */
+  aiCreditsMonthlyDefault: cleanEnv(process.env.AI_CREDITS_MONTHLY_DEFAULT, '500'),
+  aiAssistantName: cleanEnv(process.env.AI_ASSISTANT_NAME, 'Pex AI'),
   /** Private S3 bucket for Amazon Connect call recordings (presigned playback). */
   recordingsBucket: cleanEnv(process.env.RECORDINGS_BUCKET, ''),
   awsRegion: cleanEnv(process.env.AWS_REGION, 'ap-south-1'),

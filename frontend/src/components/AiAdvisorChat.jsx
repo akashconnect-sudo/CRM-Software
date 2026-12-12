@@ -1,31 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import { aiApi, pollAiJob } from '../api';
 import { getApiErrorMessage } from '../utils/apiError';
+import { AI_ASSISTANT_NAME } from '../constants/modularPricing';
+
+const WELCOME =
+  'Main Pex AI hoon — is workspace ke calls, meetings, follow-ups, leads aur reports pe jawab dunga. Hindi, English, ya Hinglish — poochho.';
 
 /**
- * Compact AI Advisor chat for Command Center (Combo 6/12 only).
- * Answers come from async AIJob + worker (self-hosted LLM).
+ * Pex AI floating chat (entitled workspaces only).
  */
-export default function AiAdvisorChat() {
+const AiAdvisorChat = forwardRef(function AiAdvisorChat(_props, ref) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content:
-        'Ask about hot leads, follow-ups, or conversion. I query your workspace data only — never other companies.',
-    },
-  ]);
+  const [messages, setMessages] = useState([{ role: 'assistant', content: WELCOME }]);
   const bottomRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    openWith(question) {
+      setOpen(true);
+      if (question) setInput(question);
+    },
+  }));
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
 
-  const send = async () => {
-    const question = input.trim();
+  const send = async (preset) => {
+    const question = String(preset ?? input).trim();
     if (!question || busy) return;
     setInput('');
     setError('');
@@ -45,7 +49,7 @@ export default function AiAdvisorChat() {
       const reply = job.result?.reply || 'No reply generated.';
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'AI Advisor unavailable'));
+      setError(getApiErrorMessage(err, `${AI_ASSISTANT_NAME} unavailable`));
     } finally {
       setBusy(false);
     }
@@ -55,14 +59,14 @@ export default function AiAdvisorChat() {
     <div className={`ai-chat ${open ? 'ai-chat--open' : ''}`}>
       {!open ? (
         <button type="button" className="ai-chat__fab" onClick={() => setOpen(true)}>
-          AI Advisor
+          {AI_ASSISTANT_NAME}
         </button>
       ) : (
         <div className="ai-chat__panel">
           <header className="ai-chat__head">
             <div>
-              <strong>AI Advisor</strong>
-              <p>Self-hosted · your workspace only</p>
+              <strong>{AI_ASSISTANT_NAME}</strong>
+              <p>Your workspace only · calls · meetings · follow-ups</p>
             </div>
             <button
               type="button"
@@ -94,7 +98,7 @@ export default function AiAdvisorChat() {
               className="input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. How many hot leads this week?"
+              placeholder="e.g. Aaj ke missed follow-ups?"
               disabled={busy}
             />
             <button type="submit" className="btn-primary" disabled={busy || !input.trim()}>
@@ -105,4 +109,6 @@ export default function AiAdvisorChat() {
       )}
     </div>
   );
-}
+});
+
+export default AiAdvisorChat;

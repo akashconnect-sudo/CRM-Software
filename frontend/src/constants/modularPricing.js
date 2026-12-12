@@ -5,6 +5,10 @@ export const PER_USER_MONTH_PRICES = {
   IVR: { 3: 899, 6: 599, 12: 399 },
 };
 
+/** Pex AI add-on (workspace / month). Placeholder until priced. */
+export const AI_ADDON_MONTHLY_INR = null; // [ADD PRICE]
+export const AI_ASSISTANT_NAME = 'Pex AI';
+
 export const COMBO_PRICE_OVERRIDES = {
   6: 999,
   12: 949,
@@ -34,6 +38,13 @@ export const PACKAGE_META = {
     name: 'Leads + IVR',
     description: 'Full desk: pipeline and native IVR together',
     modules: ['LEADS', 'IVR'],
+  },
+  AI: {
+    id: 'AI',
+    name: 'Pex AI',
+    description:
+      'Workspace assistant for calls, meetings, follow-ups, leads, reports, and the rest of your CRM',
+    modules: ['AI'],
   },
 };
 

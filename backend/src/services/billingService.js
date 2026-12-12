@@ -16,12 +16,14 @@ import {
   SEAT_CAPS,
   packageKeyFromModules,
   formatInr,
+  AI_ADDON_MONTHLY_INR,
 } from '../constants/plans.js';
 import {
   activatePaidSubscription,
   applySeatTopUp,
   parseSignupEntitlement,
 } from './subscriptionService.js';
+import { canAccessAI } from '../utils/moduleAccess.js';
 
 export function listPlans() {
   return PLANS;
@@ -54,6 +56,14 @@ export function listModularCatalog() {
           12: COMBO_PRICE_OVERRIDES[12],
         },
         popularCycle: 6,
+      },
+      {
+        id: 'AI',
+        name: 'Pex AI',
+        description:
+          'Assistant for calls, meetings, follow-ups, leads, reports, and the rest of the CRM',
+        addonMonthlyInr: AI_ADDON_MONTHLY_INR,
+        pricePending: AI_ADDON_MONTHLY_INR == null,
       },
     ],
     cycles: [3, 6, 12],
@@ -340,15 +350,21 @@ export async function getSubscription(companyId) {
   });
   if (!company) return null;
   const sub = company.subscription;
-  const packageKey = packageKeyFromModules(sub?.modules || ['LEADS']);
+  const modules = sub?.modules || (company.plan === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR']);
+  const packageKey = packageKeyFromModules(modules);
   const seatCount = Math.max(1, sub?.seatCount || 1);
   const months = sub?.billingCycleMonths || 3;
   const pricePerUser = pricePerUserPerMonth(packageKey, months);
   const monthsLeft = remainingPrepaidMonths(sub?.renewsAt);
+  const aiEntitled = canAccessAI(company);
+  const aiCreditsMonthly =
+    sub?.aiCreditsMonthly > 0
+      ? sub.aiCreditsMonthly
+      : Number(env.aiCreditsMonthlyDefault) || 500;
   return {
     ...company,
     planDetails: getPlan(company.plan),
-    modules: sub?.modules || (company.plan === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR']),
+    modules,
     tier: sub?.tier || company.plan,
     billingCycleMonths: months,
     seatCount,
@@ -361,5 +377,12 @@ export async function getSubscription(companyId) {
     monthlyTeam: pricePerUser * seatCount,
     workspaceSubscription: sub,
     packageKey,
+    aiEntitled,
+    aiAddonMonthlyInr: AI_ADDON_MONTHLY_INR,
+    aiCredits: {
+      monthly: aiCreditsMonthly,
+      used: sub?.aiCreditsUsed || 0,
+      resetAt: sub?.aiCreditsResetAt || null,
+    },
   };
 }

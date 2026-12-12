@@ -64,33 +64,44 @@ export async function activatePaidSubscription(
     { tier: tier || existing?.tier }
   );
   const pricing = computePrepaidTotal({ modules, tier, billingCycleMonths, seatCount: seats });
+  // Preserve existing AI add-on across package/tier renewals unless already in pricing.
+  const finalModules =
+    existing?.modules?.includes('AI') && !pricing.modules.includes('AI')
+      ? normalizeModules([...pricing.modules, 'AI'])
+      : pricing.modules;
   const startedAt = new Date();
   const renewsAt = new Date(startedAt);
   renewsAt.setMonth(renewsAt.getMonth() + pricing.months);
+  const aiCreditsMonthly =
+    finalModules.includes('AI') && !(existing?.aiCreditsMonthly > 0)
+      ? Number(env.aiCreditsMonthlyDefault) || 500
+      : undefined;
 
   const [subscription] = await prisma.$transaction([
     prisma.workspaceSubscription.upsert({
       where: { companyId },
       create: {
         companyId,
-        modules: pricing.modules,
+        modules: finalModules,
         tier: pricing.tier,
         billingCycleMonths: pricing.months,
         pricePerMonth: pricing.pricePerUserPerMonth,
         seatCount: pricing.seatCount,
         extraSeats: Math.max(0, pricing.seatCount - 1),
+        ...(aiCreditsMonthly != null ? { aiCreditsMonthly } : {}),
         startedAt,
         renewsAt,
         status: 'ACTIVE',
         razorpayPaymentId: paymentId || null,
       },
       update: {
-        modules: pricing.modules,
+        modules: finalModules,
         tier: pricing.tier,
         billingCycleMonths: pricing.months,
         pricePerMonth: pricing.pricePerUserPerMonth,
         seatCount: pricing.seatCount,
         extraSeats: Math.max(0, pricing.seatCount - 1),
+        ...(aiCreditsMonthly != null ? { aiCreditsMonthly } : {}),
         startedAt,
         renewsAt,
         status: 'ACTIVE',
@@ -108,7 +119,7 @@ export async function activatePaidSubscription(
     }),
   ]);
 
-  if (pricing.modules.includes('IVR')) {
+  if (finalModules.includes('IVR')) {
     await prisma.iVRIntegration.upsert({
       where: { companyId },
       create: {
@@ -168,13 +179,22 @@ export function parseSignupEntitlement(body = {}) {
       modules = modules.split(',').map((s) => s.trim());
     }
   }
+  const keepAi =
+    (Array.isArray(modules) && normalizeModules(modules).includes('AI')) ||
+    body.aiModule === true ||
+    String(body.aiModule || '').toLowerCase() === 'true';
+
   if (body.packageKey === 'COMBO' || body.product === 'COMBO') modules = ['LEADS', 'IVR'];
   if (body.packageKey === 'IVR' || body.product === 'IVR') modules = ['IVR'];
   if (body.packageKey === 'LEADS' || body.product === 'LEADS') modules = ['LEADS'];
 
   if (!modules?.length && body.plan) {
-    const tier = normalizeTier(body.plan);
-    modules = tier === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR'];
+    const tierFromPlan = normalizeTier(body.plan);
+    modules = tierFromPlan === 'STARTER' ? ['LEADS'] : ['LEADS', 'IVR'];
+  }
+
+  if (keepAi) {
+    modules = normalizeModules([...(Array.isArray(modules) ? modules : []), 'AI']);
   }
 
   const tier = normalizeTier(body.tier || body.plan || 'STARTER');

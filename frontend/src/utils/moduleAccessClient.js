@@ -4,9 +4,9 @@ function normalizeModules(modules) {
   const set = new Set(
     (Array.isArray(modules) ? modules : [])
       .map((m) => String(m || '').toUpperCase())
-      .filter((m) => m === 'LEADS' || m === 'IVR')
+      .filter((m) => m === 'LEADS' || m === 'IVR' || m === 'AI')
   );
-  if (!set.size) set.add('LEADS');
+  if (!set.has('LEADS') && !set.has('IVR')) set.add('LEADS');
   return [...set];
 }
 
@@ -75,9 +75,10 @@ export function canAccessIVR(company) {
   return company?.ivrIntegration?.status === 'CONNECTED';
 }
 
-/** Combo (LEADS+IVR) on 6- or 12-month prepaid — not tier-based. */
+/** Explicit AI module, or legacy Combo + 6/12 grandfather. */
 export function canAccessAI(company) {
   const s = getSubscriptionSnapshot(company);
+  if (s.modules.includes('AI')) return true;
   const hasCombo = s.modules.includes('LEADS') && s.modules.includes('IVR');
   const eligibleCycle = s.billingCycleMonths === 6 || s.billingCycleMonths === 12;
   return hasCombo && eligibleCycle;

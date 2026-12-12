@@ -8,6 +8,7 @@ import { CommandPaletteHint } from './CommandPalette';
 import Avatar from './Avatar';
 import ProfileDrawer from './ProfileDrawer';
 import TopbarWorkDesk from './topbar/TopbarWorkDesk';
+import PexAiTopbarHost from './pexai/PexAiTopbarHost';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -77,6 +78,7 @@ export default function Navbar() {
         </div>
 
         <div className="app-topbar__right">
+          <PexAiTopbarHost />
           <CommandPaletteHint />
           <NotificationBell />
           <button

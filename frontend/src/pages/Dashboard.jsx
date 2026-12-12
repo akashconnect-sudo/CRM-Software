@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import { useOrgSettings } from '../context/OrgSettingsContext';
 import { useToast } from '../context/ToastContext';
 import EnterpriseAIAdvisor from '../components/EnterpriseAIAdvisor';
-import AiAdvisorChat from '../components/AiAdvisorChat';
 import AssignWaitingDialog from '../components/AssignWaitingDialog';
 import Avatar from '../components/Avatar';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -97,8 +96,8 @@ export default function Dashboard() {
   const hasLeads = userCanAccessLeads(user);
   const hasIvr = userCanAccessIVR(user);
   const canAI = userCanAccessAI(user);
-  const showEnterpriseAdvisor =
-    showWidget('advisor') && isAdmin && (canAI || (user?.plan === 'ENTERPRISE' && hasLeads));
+  // AI is plan-gated (AI module or legacy Combo 6/12) for every role.
+  const showEnterpriseAdvisor = showWidget('advisor') && canAI;
 
   const cacheScope =
     user?.companyId || user?.company?.id || user?.companyName || user?.id || 'local';
@@ -1234,7 +1233,6 @@ export default function Dashboard() {
               unassignedCount={unassignedCount}
             />
           ) : null}
-          {isAdmin && canAI && hasCustomers ? <AiAdvisorChat /> : null}
         </div>
 
         <aside className="dash-v2__aside" aria-label="Workspace shortcuts">

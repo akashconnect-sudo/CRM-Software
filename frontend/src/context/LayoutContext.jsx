@@ -11,6 +11,7 @@ function getInitialSidebarOpen() {
 
 export function LayoutProvider({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(getInitialSidebarOpen);
+  const [pexAiOpen, setPexAiOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('crm-sidebar-open', String(sidebarOpen));
@@ -20,8 +21,23 @@ export function LayoutProvider({ children }) {
   const closeSidebar = () => setSidebarOpen(false);
   const openSidebar = () => setSidebarOpen(true);
 
+  const openPexAi = () => setPexAiOpen(true);
+  const closePexAi = () => setPexAiOpen(false);
+  const togglePexAi = () => setPexAiOpen((o) => !o);
+
   return (
-    <LayoutContext.Provider value={{ sidebarOpen, toggleSidebar, closeSidebar, openSidebar }}>
+    <LayoutContext.Provider
+      value={{
+        sidebarOpen,
+        toggleSidebar,
+        closeSidebar,
+        openSidebar,
+        pexAiOpen,
+        openPexAi,
+        closePexAi,
+        togglePexAi,
+      }}
+    >
       {children}
     </LayoutContext.Provider>
   );

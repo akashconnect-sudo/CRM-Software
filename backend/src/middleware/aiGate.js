@@ -1,6 +1,7 @@
 import { canAccessAI, canAccessTierFeature } from '../utils/moduleAccess.js';
+import { AI_ASSISTANT_NAME } from '../constants/ai.js';
 
-/** Require AI entitlement (Combo + 6/12 month cycle). */
+/** Require Pex AI entitlement (AI module, or legacy Combo 6/12). */
 export const requireAIAccess = (req, res, next) => {
   const company = req.user?.company;
   if (!company) {
@@ -9,10 +10,10 @@ export const requireAIAccess = (req, res, next) => {
   if (!canAccessAI(company)) {
     return res.status(403).json({
       success: false,
-      message:
-        'AI features require Leads + IVR (Combo) on a 6- or 12-month plan. Upgrade to unlock.',
+      message: `${AI_ASSISTANT_NAME} is locked. Unlock it under Settings → Plan → ${AI_ASSISTANT_NAME}.`,
       code: 'AI_REQUIRED',
       feature: 'ai',
+      unlockPath: '/settings?unlock=ai#plan-pex-ai',
     });
   }
   next();

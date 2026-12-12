@@ -10,6 +10,7 @@ import {
 } from '../utils/notificationPrefs';
 import { playNotificationSound } from '../utils/notificationSound';
 import SubscriptionCard from '../components/settings/SubscriptionCard';
+import PexAiPlanCard from '../components/settings/PexAiPlanCard';
 import AccountProfileCard from '../components/settings/AccountProfileCard';
 import TeamNoticeCard from '../components/settings/TeamNoticeCard';
 import IvrConnectionCard from '../components/settings/IvrConnectionCard';
@@ -119,9 +120,15 @@ export default function Settings() {
   useEffect(() => {
     const focus = searchParams.get('focus');
     const unlock = searchParams.get('unlock');
-    if (focus !== 'subscription' && !unlock) return;
+    const hash = typeof window !== 'undefined' ? window.location.hash : '';
+    const wantPexAi = unlock === 'ai' || unlock === 'aiAdvisor' || hash === '#plan-pex-ai';
+    if (focus !== 'subscription' && !unlock && !wantPexAi) return;
     setActiveSection('plan');
-    subscriptionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target =
+      wantPexAi && document.getElementById('plan-pex-ai')
+        ? document.getElementById('plan-pex-ai')
+        : subscriptionRef.current;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const timer = setTimeout(() => {
       const next = new URLSearchParams(searchParams);
       next.delete('focus');
@@ -239,6 +246,7 @@ export default function Settings() {
         <section id={SECTION_IDS.plan} ref={subscriptionRef} className="settings-section">
           <div className="settings-section__label">Plan & billing</div>
           <SubscriptionCard />
+          <PexAiPlanCard />
           {isSuperAdmin ? <SeatTopUpCard /> : null}
         </section>
 

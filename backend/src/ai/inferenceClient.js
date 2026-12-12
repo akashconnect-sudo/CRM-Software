@@ -8,29 +8,36 @@ function inferenceConfigured() {
   return Boolean(env.aiInferenceUrl);
 }
 
-async function inferenceFetch(path, { method = 'GET', body, headers = {} } = {}) {
+async function inferenceFetch(path, { method = 'GET', body, headers = {}, timeoutMs = 8000 } = {}) {
   if (!inferenceConfigured()) {
     const err = new Error('AI inference URL not configured');
     err.code = 'AI_NOT_CONFIGURED';
     throw err;
   }
   const url = `${env.aiInferenceUrl.replace(/\/$/, '')}${path}`;
-  const res = await fetch(url, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Internal-Secret': env.aiInternalSecret,
-      ...headers,
-    },
-    body: body != null ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    const err = new Error(`ai-inference ${path} failed (${res.status}): ${text.slice(0, 200)}`);
-    err.statusCode = res.status;
-    throw err;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1000, Number(timeoutMs) || 8000));
+  try {
+    const res = await fetch(url, {
+      method,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Secret': env.aiInternalSecret,
+        ...headers,
+      },
+      body: body != null ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      const err = new Error(`ai-inference ${path} failed (${res.status}): ${text.slice(0, 200)}`);
+      err.statusCode = res.status;
+      throw err;
+    }
+    return res.json();
+  } finally {
+    clearTimeout(timer);
   }
-  return res.json();
 }
 
 export function isAiInferenceReady() {
@@ -38,9 +45,15 @@ export function isAiInferenceReady() {
 }
 
 /** OpenAI-compatible chat completions against vLLM/Ollama. */
-export async function chatCompletions({ messages, temperature = 0.2, maxTokens = 800 }) {
+export async function chatCompletions({
+  messages,
+  temperature = 0.2,
+  maxTokens = 800,
+  timeoutMs = 8000,
+} = {}) {
   return inferenceFetch('/v1/chat/completions', {
     method: 'POST',
+    timeoutMs,
     body: {
       model: env.aiChatModel,
       messages,

@@ -63,10 +63,13 @@ export function canAccessIVR(company) {
 }
 
 /**
- * AI unlocks only for Combo (LEADS+IVR) on 6- or 12-month prepaid — not tier-based.
+ * Pex AI: explicit AI module, or legacy grandfather (Combo + 6/12 prepaid).
+ * Role is not gated here — any seat on an entitled workspace can use AI.
  */
 export function canAccessAI(company) {
   const s = getSubscriptionSnapshot(company);
+  if (s.modules.includes('AI')) return true;
+  // Legacy grandfather until workspaces purchase the AI add-on explicitly.
   const hasCombo = s.modules.includes('LEADS') && s.modules.includes('IVR');
   const eligibleCycle = s.billingCycleMonths === 6 || s.billingCycleMonths === 12;
   return hasCombo && eligibleCycle;
