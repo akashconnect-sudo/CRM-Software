@@ -169,9 +169,8 @@ export default function Dashboard() {
     range,
     clearRange,
     focuses,
-    teamId: deskTeamId,
-    employeeId: deskEmployeeId,
     filterCount,
+    filterSummary,
   } = useCrmRange();
   const rangeKey = [
     rangeActive ? '1' : '0',
@@ -842,17 +841,7 @@ export default function Dashboard() {
 
   const firstName = user?.name?.split(/\s+/)[0] || 'there';
   const todayLeads = (filteredLeads || []).slice(0, 8);
-  const deskFocusHint =
-    filterCount > 0
-      ? [
-          rangeActive ? range.label : null,
-          deskTeamId ? 'Team' : null,
-          deskEmployeeId ? 'Seat' : null,
-          focuses?.length ? focuses.join(' · ') : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : '';
+  const deskFocusHint = filterCount > 0 ? filterSummary || range.label : '';
 
   return (
     <div
