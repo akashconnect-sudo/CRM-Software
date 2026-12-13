@@ -5,6 +5,12 @@ import { AI_ASSISTANT_NAME } from '../../constants/modularPricing';
 import { useLayout } from '../../context/LayoutContext';
 import { parseLeadsFromFile } from '../../utils/parseLeadsFile';
 
+function setInert(el, on) {
+  if (!el) return;
+  if (on) el.setAttribute('inert', '');
+  else el.removeAttribute('inert');
+}
+
 const WELCOME =
   'Welcome to Pex AI. Main aapke workspace ka private assistant hoon. Hindi, English, ya Hinglish mein poochho. File attach karke leads bhi assign karwa sakte ho.';
 
@@ -34,6 +40,17 @@ export default function PexAiAgentSheet() {
   const [attachBusy, setAttachBusy] = useState(false);
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
+  const dockRef = useRef(null);
+
+  useEffect(() => {
+    setInert(dockRef.current, !pexAiOpen);
+    if (!pexAiOpen) {
+      const active = document.activeElement;
+      if (active && dockRef.current?.contains(active) && typeof active.blur === 'function') {
+        active.blur();
+      }
+    }
+  }, [pexAiOpen]);
 
   useEffect(() => {
     if (!pexAiOpen) return undefined;
@@ -178,8 +195,9 @@ export default function PexAiAgentSheet() {
 
   return (
     <aside
+      ref={dockRef}
       className={`pex-ai-dock${pexAiOpen ? ' is-open' : ''}`}
-      aria-hidden={!pexAiOpen}
+      aria-hidden={pexAiOpen ? undefined : true}
       aria-label={AI_ASSISTANT_NAME}
     >
       <header className="pex-ai-dock__head">

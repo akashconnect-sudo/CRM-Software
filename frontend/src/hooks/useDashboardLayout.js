@@ -11,7 +11,7 @@ export const CORE_WIDGETS = [
   { id: 'activity', defaultTitle: 'Recent activity', path: '/leads' },
 ];
 
-export const SHIFT_PANEL_IDS = ['clock', 'focus', 'stack'];
+export const SHIFT_PANEL_IDS = ['quiet', 'focus', 'stack'];
 export const STAT_IDS = ['due', 'wait', 'open', 'converted'];
 
 const CORE_IDS = CORE_WIDGETS.map((w) => w.id);
@@ -20,9 +20,11 @@ function mergeOrder(saved, defaults) {
   const next = [];
   const seen = new Set();
   for (const id of Array.isArray(saved) ? saved : []) {
-    if (defaults.includes(id) && !seen.has(id)) {
-      next.push(id);
-      seen.add(id);
+    // clock panel moved to navbar — map old layouts to Quiet Radar
+    const mapped = id === 'clock' ? 'quiet' : id;
+    if (defaults.includes(mapped) && !seen.has(mapped)) {
+      next.push(mapped);
+      seen.add(mapped);
     }
   }
   for (const id of defaults) {
@@ -197,22 +199,41 @@ export function useDashboardLayout() {
     [commit]
   );
 
+  const clearDragChrome = useCallback(() => {
+    document.documentElement.classList.remove('is-dash-dragging');
+    document.body.classList.remove('is-dash-dragging');
+    document.querySelectorAll('.is-dash-drop-target').forEach((n) => {
+      n.classList.remove('is-dash-drop-target');
+    });
+  }, []);
+
   const onDragStart = useCallback((e, id) => {
     setDraggingId(id);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', id);
+    document.documentElement.classList.add('is-dash-dragging');
+    document.body.classList.add('is-dash-dragging');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+    } catch {
+      /* touch synthetic event */
+    }
   }, []);
 
   const onDragOver = useCallback((e) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    try {
+      e.dataTransfer.dropEffect = 'move';
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const onDrop = useCallback(
     (e, targetId) => {
-      e.preventDefault();
-      const sourceId = e.dataTransfer.getData('text/plain') || draggingId;
+      e.preventDefault?.();
+      const sourceId = e.dataTransfer?.getData?.('text/plain') || draggingId;
       setDraggingId(null);
+      clearDragChrome();
       if (!sourceId || sourceId === targetId) return;
       commit((prev) => {
         const next = moveInList(prev.order, sourceId, targetId);
@@ -220,32 +241,36 @@ export function useDashboardLayout() {
         return { ...prev, order: next };
       });
     },
-    [commit, draggingId]
+    [commit, draggingId, clearDragChrome]
   );
 
   const onShiftDrop = useCallback(
     (e, targetId) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const sourceId = e.dataTransfer.getData('text/plain') || draggingId;
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      const sourceId = e.dataTransfer?.getData?.('text/plain') || draggingId;
       setDraggingId(null);
-      if (!sourceId || sourceId === targetId) return;
-      if (!SHIFT_PANEL_IDS.includes(sourceId) || !SHIFT_PANEL_IDS.includes(targetId)) return;
+      clearDragChrome();
+      const src = sourceId === 'clock' ? 'quiet' : sourceId;
+      const dst = targetId === 'clock' ? 'quiet' : targetId;
+      if (!src || src === dst) return;
+      if (!SHIFT_PANEL_IDS.includes(src) || !SHIFT_PANEL_IDS.includes(dst)) return;
       commit((prev) => {
-        const next = moveInList(prev.shiftOrder || SHIFT_PANEL_IDS, sourceId, targetId);
+        const next = moveInList(prev.shiftOrder || SHIFT_PANEL_IDS, src, dst);
         if (next === (prev.shiftOrder || SHIFT_PANEL_IDS)) return prev;
         return { ...prev, shiftOrder: next };
       });
     },
-    [commit, draggingId]
+    [commit, draggingId, clearDragChrome]
   );
 
   const onStatDrop = useCallback(
     (e, targetId) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const sourceId = e.dataTransfer.getData('text/plain') || draggingId;
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      const sourceId = e.dataTransfer?.getData?.('text/plain') || draggingId;
       setDraggingId(null);
+      clearDragChrome();
       if (!sourceId || sourceId === targetId) return;
       if (!STAT_IDS.includes(sourceId) || !STAT_IDS.includes(targetId)) return;
       commit((prev) => {
@@ -254,10 +279,13 @@ export function useDashboardLayout() {
         return { ...prev, statsOrder: next };
       });
     },
-    [commit, draggingId]
+    [commit, draggingId, clearDragChrome]
   );
 
-  const onDragEnd = useCallback(() => setDraggingId(null), []);
+  const onDragEnd = useCallback(() => {
+    setDraggingId(null);
+    clearDragChrome();
+  }, [clearDragChrome]);
 
   const shiftOrder = layout.shiftOrder || SHIFT_PANEL_IDS;
   const statsOrder = layout.statsOrder || STAT_IDS;

@@ -12,10 +12,57 @@ function dateFilter(query) {
   const filter = {};
   if (query.fromDate || query.toDate) {
     filter.createdAt = {};
-    if (query.fromDate) filter.createdAt.gte = new Date(query.fromDate);
-    if (query.toDate) filter.createdAt.lte = new Date(query.toDate);
+    if (query.fromDate) filter.createdAt.gte = startOfDay(query.fromDate);
+    if (query.toDate) filter.createdAt.lte = endOfDay(query.toDate);
   }
   return filter;
+}
+
+function startOfDay(value) {
+  const d = new Date(value);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function endOfDay(value) {
+  const d = new Date(value);
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
+/** Optional CRM desk range from query (fromDate / toDate ISO or YYYY-MM-DD). */
+function rangeBounds(query = {}) {
+  if (!query.fromDate && !query.toDate) return null;
+  return {
+    from: query.fromDate ? startOfDay(query.fromDate) : null,
+    to: query.toDate ? endOfDay(query.toDate) : null,
+  };
+}
+
+function createdAtRange(bounds) {
+  if (!bounds) return {};
+  const createdAt = {};
+  if (bounds.from) createdAt.gte = bounds.from;
+  if (bounds.to) createdAt.lte = bounds.to;
+  return Object.keys(createdAt).length ? { createdAt } : {};
+}
+
+function callTimeRange(bounds) {
+  if (!bounds) return {};
+  const callStartTime = {};
+  if (bounds.from) callStartTime.gte = bounds.from;
+  if (bounds.to) callStartTime.lte = bounds.to;
+  return Object.keys(callStartTime).length ? { callStartTime } : {};
+}
+
+function scheduledRange(bounds, fallbackToday) {
+  if (bounds) {
+    const scheduledAt = {};
+    if (bounds.from) scheduledAt.gte = bounds.from;
+    if (bounds.to) scheduledAt.lte = bounds.to;
+    return scheduledAt;
+  }
+  return { gte: fallbackToday.start, lt: fallbackToday.end };
 }
 
 function leadWhereForReq(req, extra = {}) {
@@ -26,22 +73,84 @@ function leadWhereForReq(req, extra = {}) {
 
 export const dashboard = asyncHandler(async (req, res) => {
   const scopeId = req.employeeScopeId || 'all';
+  const fromKey = req.query.fromDate ? String(req.query.fromDate).slice(0, 10) : 'open';
+  const toKey = req.query.toDate ? String(req.query.toDate).slice(0, 10) : 'open';
+  const empKey = req.query.employeeId ? String(req.query.employeeId).slice(0, 36) : 'all';
+  const teamKey = req.query.teamId ? String(req.query.teamId).slice(0, 36) : 'all';
   const data = await cacheGetOrSet(
-    cacheKey(req.companyId, 'dashboard', scopeId),
+    cacheKey(req.companyId, 'dashboard', `${scopeId}:${fromKey}:${toKey}:${empKey}:${teamKey}`),
     TTL.DASHBOARD,
     () => loadDashboardData(req)
   );
   res.json({ success: true, data });
 });
 
+async function resolveDeskAssigneeIds(req) {
+  if (req.employeeScopeId) return [req.employeeScopeId];
+  const employeeId = String(req.query.employeeId || '').trim();
+  if (employeeId) return [employeeId];
+  const teamId = String(req.query.teamId || '').trim();
+  if (!teamId) return null;
+  try {
+    const { getTeamMemberUserIds } = await import('../services/teamService.js');
+    const ids = await getTeamMemberUserIds(req.companyId, teamId);
+    return Array.isArray(ids) && ids.length ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+function emptyDashboardPayload(scopeId) {
+  return {
+    totalLeads: 0,
+    newLeads: 0,
+    convertedLeads: 0,
+    lostLeads: 0,
+    todayFollowUps: 0,
+    totalCalls: 0,
+    answeredCalls: 0,
+    missedCalls: 0,
+    conversionRate: 0,
+    sourceBreakdown: [],
+    campaignBreakdown: [],
+    nonCampaignLeadsCount: 0,
+    employeePerformance: [],
+    myPendingLeads: 0,
+    myAssignedLeads: scopeId ? 0 : undefined,
+    statusBreakdown: [],
+    leadsLast7Days: [],
+    callBreakdown: [],
+  };
+}
+
 async function loadDashboardData(req) {
   const scopeId = req.employeeScopeId;
-  const leadWhere = leadWhereForReq(req);
+  const bounds = rangeBounds(req.query);
+  const assigneeIds = await resolveDeskAssigneeIds(req);
+  // Empty team / stale id → no Prisma `in: []` crash; return zeros.
+  if (Array.isArray(assigneeIds) && assigneeIds.length === 0) {
+    return emptyDashboardPayload(scopeId);
+  }
+  const assigneeWhere =
+    assigneeIds == null
+      ? {}
+      : assigneeIds.length === 1
+        ? { assignedToId: assigneeIds[0] }
+        : { assignedToId: { in: assigneeIds } };
+  const callOwnerWhere =
+    assigneeIds == null
+      ? {}
+      : assigneeIds.length === 1
+        ? { employeeId: assigneeIds[0] }
+        : { employeeId: { in: assigneeIds } };
+  const leadWhere = { ...leadWhereForReq(req), ...createdAtRange(bounds), ...assigneeWhere };
+  const callWhere = { companyId: req.companyId, ...callTimeRange(bounds), ...callOwnerWhere };
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
+  const fuSchedule = scheduledRange(bounds, { start: today, end: tomorrow });
 
   const [
     totalLeads,
@@ -66,19 +175,25 @@ async function loadDashboardData(req) {
     prisma.lead.count({ where: { ...leadWhere, status: 'LOST' } }),
     prisma.followUp.count({
       where: {
-        ...(scopeId ? { employeeId: scopeId } : {}),
+        ...(assigneeIds == null
+          ? scopeId
+            ? { employeeId: scopeId }
+            : {}
+          : assigneeIds.length === 1
+            ? { employeeId: assigneeIds[0] }
+            : { employeeId: { in: assigneeIds } }),
         lead: { companyId: req.companyId },
-        scheduledAt: { gte: today, lt: tomorrow },
+        scheduledAt: fuSchedule,
         isCompleted: false,
       },
     }),
-    scopeId ? Promise.resolve(0) : prisma.callLog.count({ where: { companyId: req.companyId } }),
+    scopeId ? Promise.resolve(0) : prisma.callLog.count({ where: callWhere }),
     scopeId
       ? Promise.resolve(0)
-      : prisma.callLog.count({ where: { companyId: req.companyId, callStatus: 'ANSWERED' } }),
+      : prisma.callLog.count({ where: { ...callWhere, callStatus: 'ANSWERED' } }),
     scopeId
       ? Promise.resolve(0)
-      : prisma.callLog.count({ where: { companyId: req.companyId, callStatus: 'MISSED' } }),
+      : prisma.callLog.count({ where: { ...callWhere, callStatus: 'MISSED' } }),
     prisma.lead.groupBy({ by: ['source'], where: leadWhere, _count: true }),
     prisma.lead.groupBy({
       by: ['campaignName'],
@@ -99,7 +214,12 @@ async function loadDashboardData(req) {
           select: {
             id: true,
             name: true,
-            _count: { select: { assignedLeads: true, callLogs: true } },
+            _count: {
+              select: {
+                assignedLeads: true,
+                callLogs: true,
+              },
+            },
           },
           orderBy: { name: 'asc' },
         }),
@@ -109,27 +229,54 @@ async function loadDashboardData(req) {
             companyId: req.companyId,
             assignedToId: scopeId,
             status: { in: ['ASSIGNED', 'CONTACTED', 'INTERESTED', 'FOLLOW_UP'] },
+            ...createdAtRange(bounds),
           },
         })
       : null,
     prisma.lead.groupBy({ by: ['status'], where: leadWhere, _count: true }),
     (async () => {
       const dayRanges = [];
-      for (let i = 6; i >= 0; i -= 1) {
-        const d = new Date();
-        d.setHours(0, 0, 0, 0);
-        d.setDate(d.getDate() - i);
-        const next = new Date(d);
-        next.setDate(next.getDate() + 1);
-        dayRanges.push({ d, next });
+      if (bounds?.from && bounds?.to) {
+        const cursor = new Date(bounds.from);
+        cursor.setHours(0, 0, 0, 0);
+        const end = new Date(bounds.to);
+        end.setHours(0, 0, 0, 0);
+        let guard = 0;
+        while (cursor <= end && guard < 31) {
+          const d = new Date(cursor);
+          const next = new Date(d);
+          next.setDate(next.getDate() + 1);
+          dayRanges.push({ d, next });
+          cursor.setDate(cursor.getDate() + 1);
+          guard += 1;
+        }
+      } else {
+        for (let i = 6; i >= 0; i -= 1) {
+          const d = new Date();
+          d.setHours(0, 0, 0, 0);
+          d.setDate(d.getDate() - i);
+          const next = new Date(d);
+          next.setDate(next.getDate() + 1);
+          dayRanges.push({ d, next });
+        }
       }
-      const counts = await Promise.all(
-        dayRanges.map(({ d, next }) =>
-          prisma.lead.count({
-            where: { ...leadWhere, createdAt: { gte: d, lt: next } },
-          })
-        )
-      );
+      // Chunk day counts — avoid 7–31 parallel queries starving the pool under load.
+      const counts = [];
+      const chunk = 4;
+      for (let i = 0; i < dayRanges.length; i += chunk) {
+        const slice = dayRanges.slice(i, i + chunk);
+        const part = await Promise.all(
+          slice.map(({ d, next }) =>
+            prisma.lead.count({
+              where: {
+                ...leadWhere,
+                createdAt: { gte: d, lt: next },
+              },
+            })
+          )
+        );
+        counts.push(...part);
+      }
       return dayRanges.map(({ d }, idx) => ({
         date: d.toISOString().slice(0, 10),
         label: d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }),
@@ -199,14 +346,15 @@ export const employeeReport = asyncHandler(async (req, res) => {
         },
       },
       callLogs: {
-        where: req.query.fromDate
-          ? {
-              callStartTime: {
-                gte: new Date(req.query.fromDate),
-                lte: req.query.toDate ? new Date(req.query.toDate) : undefined,
-              },
-            }
-          : {},
+        where:
+          req.query.fromDate || req.query.toDate
+            ? {
+                callStartTime: {
+                  ...(req.query.fromDate ? { gte: startOfDay(req.query.fromDate) } : {}),
+                  ...(req.query.toDate ? { lte: endOfDay(req.query.toDate) } : {}),
+                },
+              }
+            : {},
         select: { id: true, callStatus: true, durationSeconds: true, recordingUrl: true },
       },
     },
@@ -221,8 +369,8 @@ export const callReport = asyncHandler(async (req, res) => {
   if (req.query.employeeId) where.employeeId = req.query.employeeId;
   if (req.query.fromDate || req.query.toDate) {
     where.callStartTime = {};
-    if (req.query.fromDate) where.callStartTime.gte = new Date(req.query.fromDate);
-    if (req.query.toDate) where.callStartTime.lte = new Date(req.query.toDate);
+    if (req.query.fromDate) where.callStartTime.gte = startOfDay(req.query.fromDate);
+    if (req.query.toDate) where.callStartTime.lte = endOfDay(req.query.toDate);
   }
 
   const calls = await prisma.callLog.findMany({

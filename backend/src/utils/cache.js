@@ -10,6 +10,11 @@ export const TTL = {
   PERMISSIONS: 300,
 };
 
+/** In-process short TTL when Redis is off — stops multi-tab stampede. */
+const memoryCache = new Map();
+/** Single-flight: concurrent callers share one loader promise per key. */
+const inflight = new Map();
+
 /**
  * Cache key: pexbit:{orgId}:{resource}:{id}
  * orgId is always companyId (tenant).
@@ -28,9 +33,33 @@ function usableRedis() {
   return redis;
 }
 
+function memoryGet(key) {
+  const row = memoryCache.get(key);
+  if (!row) return undefined;
+  if (Date.now() > row.expiresAt) {
+    memoryCache.delete(key);
+    return undefined;
+  }
+  return row.value;
+}
+
+function memorySet(key, value, ttlSeconds) {
+  if (value === undefined) return;
+  memoryCache.set(key, {
+    value,
+    expiresAt: Date.now() + Math.max(1, ttlSeconds) * 1000,
+  });
+  // Soft cap — drop oldest-ish entries if we grow large
+  if (memoryCache.size > 2000) {
+    const first = memoryCache.keys().next().value;
+    if (first) memoryCache.delete(first);
+  }
+}
+
 /**
  * Cache-aside: return cached JSON or run loader, then store.
  * On any Redis failure → loader() only (silent aside from warn logs).
+ * Concurrent misses for the same key share one loader (single-flight).
  */
 export async function cacheGetOrSet(key, ttlSeconds, loader) {
   const redis = usableRedis();
@@ -41,24 +70,49 @@ export async function cacheGetOrSet(key, ttlSeconds, loader) {
     } catch (err) {
       console.warn('[cache] get failed:', err.message);
     }
+  } else {
+    const memHit = memoryGet(key);
+    if (memHit !== undefined) return memHit;
   }
 
-  const value = await loader();
+  const existing = inflight.get(key);
+  if (existing) return existing;
 
-  const redisWrite = usableRedis();
-  if (redisWrite && value !== undefined) {
+  const pending = (async () => {
     try {
-      await redisWrite.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-    } catch (err) {
-      console.warn('[cache] set failed:', err.message);
-    }
-  }
+      const value = await loader();
 
-  return value;
+      const redisWrite = usableRedis();
+      if (redisWrite && value !== undefined) {
+        try {
+          await redisWrite.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+        } catch (err) {
+          console.warn('[cache] set failed:', err.message);
+        }
+      } else if (value !== undefined) {
+        memorySet(key, value, ttlSeconds);
+      }
+
+      return value;
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+
+  inflight.set(key, pending);
+  return pending;
+}
+
+function memoryInvalidatePrefix(prefix) {
+  for (const key of memoryCache.keys()) {
+    if (key.startsWith(prefix)) memoryCache.delete(key);
+  }
 }
 
 /** Delete one key — never throws to callers. */
 export async function cacheDel(key) {
+  memoryCache.delete(key);
+  inflight.delete(key);
   const redis = usableRedis();
   if (!redis) return;
   try {
@@ -70,8 +124,16 @@ export async function cacheDel(key) {
 
 /** Delete all keys for an org matching resource prefix (SCAN). */
 export async function cacheInvalidateOrg(orgId, resources = null) {
+  if (!orgId) return;
+
+  if (resources?.length) {
+    for (const r of resources) memoryInvalidatePrefix(`pexbit:${orgId}:${r}:`);
+  } else {
+    memoryInvalidatePrefix(`pexbit:${orgId}:`);
+  }
+
   const redis = usableRedis();
-  if (!redis || !orgId) return;
+  if (!redis) return;
 
   const patterns = resources?.length
     ? resources.map((r) => `pexbit:${orgId}:${r}:*`)

@@ -84,7 +84,7 @@ export const callsApi = {
 };
 
 export const reportsApi = {
-  dashboard: () => client.get('/reports/dashboard'),
+  dashboard: (params) => client.get('/reports/dashboard', { params }),
   employees: (params) => client.get('/reports/employees', { params }),
   calls: (params) => client.get('/reports/calls', { params }),
   conversions: (params) => client.get('/reports/conversions', { params }),
@@ -99,7 +99,7 @@ export const reportsApi = {
 
 export const followUpsApi = {
   list: (params) => client.get('/follow-ups', { params }),
-  dashboard: () => client.get('/follow-ups/dashboard'),
+  dashboard: (params) => client.get('/follow-ups/dashboard', { params }),
   complete: (id) => client.patch(`/follow-ups/${id}/complete`),
 };
 

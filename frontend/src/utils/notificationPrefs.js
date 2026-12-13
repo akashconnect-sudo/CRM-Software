@@ -4,7 +4,7 @@ const DEFAULTS = {
   soundEnabled: true,
   desktopEnabled: true,
   toastEnabled: true,
-  pollIntervalSec: 10,
+  pollIntervalSec: 20,
 };
 
 export function getNotificationPrefs() {

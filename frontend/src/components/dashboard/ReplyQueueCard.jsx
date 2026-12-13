@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
+import { useCrmRange } from '../../context/CrmRangeContext';
 import EmptyMotionAvatar from './EmptyMotionAvatar';
 
 /**
  * Unique right-rail / pipe-desk panel — reply & email pulse for waiting leads.
  */
 export default function ReplyQueueCard({ leads = [], unassignedCount = 0 }) {
+  const { withRange } = useCrmRange();
   const queue = (leads || []).slice(0, 4).map((lead) => ({
     id: lead.id,
     name: lead.customerName || 'Customer',
@@ -18,7 +20,7 @@ export default function ReplyQueueCard({ leads = [], unassignedCount = 0 }) {
     <div className="dash-v2__card reply-queue">
       <div className="dash-v2__card-head">
         <h2>Reply queue</h2>
-        <Link to="/inbox/gmail" className="dash-link no-underline">
+        <Link to={withRange('/inbox/gmail')} className="dash-link no-underline">
           Inbox
         </Link>
       </div>
@@ -39,7 +41,10 @@ export default function ReplyQueueCard({ leads = [], unassignedCount = 0 }) {
                 <p className="reply-queue__name">{item.name}</p>
                 <p className="reply-queue__blurb">{item.blurb}</p>
               </div>
-              <Link to={`/leads/${item.id}`} className="btn-primary text-xs no-underline shrink-0">
+              <Link
+                to={withRange(`/leads/${item.id}`)}
+                className="btn-primary text-xs no-underline shrink-0"
+              >
                 Open
               </Link>
             </li>
@@ -47,10 +52,10 @@ export default function ReplyQueueCard({ leads = [], unassignedCount = 0 }) {
         </ul>
       )}
       <div className="reply-queue__foot">
-        <Link to="/templates/email" className="btn-secondary text-xs no-underline">
+        <Link to={withRange('/templates/email')} className="btn-secondary text-xs no-underline">
           Email desk
         </Link>
-        <Link to="/templates/whatsapp" className="dash-link no-underline text-xs">
+        <Link to={withRange('/templates/whatsapp')} className="dash-link no-underline text-xs">
           WhatsApp →
         </Link>
       </div>

@@ -19,8 +19,9 @@ const TYPE_ICONS = {
 
 function pollIntervalMs() {
   const prefs = getNotificationPrefs();
-  const base = Math.max(10, prefs.pollIntervalSec || 10) * 1000;
-  return typeof document !== 'undefined' && document.hidden ? Math.min(5000, base) : base;
+  const base = Math.max(15, prefs.pollIntervalSec || 20) * 1000;
+  // Back off when the tab is hidden so multi-user load stays lighter.
+  return typeof document !== 'undefined' && document.hidden ? base * 3 : base;
 }
 
 export function NotificationProvider({ children }) {

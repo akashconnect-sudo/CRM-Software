@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { computeLeadScore } from '../../utils/leadScore';
 import { STATUS_LABELS } from '../../utils/constants';
+import { useCrmRange } from '../../context/CrmRangeContext';
+import { useDashDragScroll } from '../../hooks/useDashDragScroll';
+import DashDragHandle, { findDashDropId } from './DashDragHandle';
 import EmptyMotionAvatar from './EmptyMotionAvatar';
 
 const MAX_SLOTS = 5;
@@ -45,12 +48,17 @@ export default function ShiftCallStack({
   leads = [],
   statusLabels = STATUS_LABELS,
   storageScope = 'local',
+  panelId = 'stack',
+  panelDragging = false,
   onPanelDragStart = null,
   onPanelDragEnd = null,
+  onPanelDropOn = null,
 }) {
+  const { withRange } = useCrmRange();
   const ranked = useMemo(() => rankLeads(leads), [leads]);
   const [orderIds, setOrderIds] = useState(() => readOrder(storageScope));
   const [draggingId, setDraggingId] = useState(null);
+  useDashDragScroll(Boolean(draggingId));
 
   useEffect(() => {
     setOrderIds(readOrder(storageScope));
@@ -93,10 +101,9 @@ export default function ShiftCallStack({
     e.dataTransfer.dropEffect = 'move';
   };
 
-  const onDrop = (e, targetId) => {
-    e.preventDefault();
-    const fromId = String(e.dataTransfer.getData('text/plain') || draggingId || '');
-    const toId = String(targetId);
+  const moveRow = (fromIdRaw, toIdRaw) => {
+    const fromId = String(fromIdRaw || '');
+    const toId = String(toIdRaw || '');
     setDraggingId(null);
     if (!fromId || fromId === toId) return;
     const current = stack.map((row) => String(row.lead.id));
@@ -107,6 +114,12 @@ export default function ShiftCallStack({
     next.splice(fromIdx, 1);
     next.splice(toIdx, 0, fromId);
     persist(next);
+  };
+
+  const onDrop = (e, targetId) => {
+    e.preventDefault();
+    const fromId = String(e.dataTransfer?.getData?.('text/plain') || draggingId || '');
+    moveRow(fromId, targetId);
   };
 
   const onDragEnd = () => setDraggingId(null);
@@ -120,17 +133,17 @@ export default function ShiftCallStack({
       <div className="shift-stack__head">
         <div className="shift-stack__head-left">
           {onPanelDragStart ? (
-            <button
-              type="button"
-              className="dash-tile-handle"
-              title="Drag to move this panel"
-              aria-label="Move call stack panel"
-              draggable
-              onDragStart={onPanelDragStart}
-              onDragEnd={onPanelDragEnd || undefined}
-            >
-              ⠿
-            </button>
+            <div className="dash-drag-handle-row">
+              <DashDragHandle
+                id={panelId}
+                label="Call stack"
+                onDragStart={onPanelDragStart}
+                onDragEnd={onPanelDragEnd || undefined}
+                findDropId={findDashDropId}
+                onDropOn={(targetId) => onPanelDropOn?.(targetId)}
+              />
+              {panelDragging ? <span className="dash-drag-holding-pill">Holding</span> : null}
+            </div>
           ) : null}
           <div>
             <p className="shift-stack__kicker">Call stack</p>
@@ -163,20 +176,33 @@ export default function ShiftCallStack({
               <li
                 key={id}
                 className={`shift-stack__item${draggingId === id ? ' is-dragging' : ''}`}
-                onDragOver={onDragOver}
-                onDrop={(e) => onDrop(e, id)}
+                data-stack-id={id}
+                onDragOver={(e) => {
+                  onDragOver(e);
+                  if (draggingId && draggingId !== id) {
+                    e.currentTarget.classList.add('is-dash-drop-target');
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    e.currentTarget.classList.remove('is-dash-drop-target');
+                  }
+                }}
+                onDrop={(e) => {
+                  e.currentTarget.classList.remove('is-dash-drop-target');
+                  onDrop(e, id);
+                }}
               >
-                <button
-                  type="button"
+                <DashDragHandle
+                  id={id}
+                  label={lead.customerName || 'customer'}
                   className="shift-stack__handle"
-                  draggable
-                  title="Drag to reorder"
-                  aria-label={`Move ${lead.customerName || 'customer'} in call stack`}
-                  onDragStart={(e) => onDragStart(e, id)}
+                  onDragStart={onDragStart}
                   onDragEnd={onDragEnd}
-                >
-                  ⠿
-                </button>
+                  findDropId={findDashDropId}
+                  onDropOn={(targetId) => moveRow(id, targetId)}
+                />
+                {draggingId === id ? <span className="dash-drag-holding-pill">Holding</span> : null}
                 <span className="shift-stack__rank" aria-hidden="true">
                   {index + 1}
                 </span>
@@ -201,7 +227,7 @@ export default function ShiftCallStack({
                     </a>
                   ) : (
                     <Link
-                      to={`/leads/${id}`}
+                      to={withRange(`/leads/${id}`)}
                       className="btn-secondary text-xs no-underline shrink-0"
                     >
                       Open

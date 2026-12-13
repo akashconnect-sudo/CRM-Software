@@ -164,7 +164,11 @@ export default function EmployeePulseCard({ employees = [], variant = 'rail' }) 
   const showEmpty = !teamsLoading && teams.length === 0 && flatEmployees.length === 0;
 
   const wrapClass =
-    variant === 'band' ? 'dash-v2__card emp-pulse emp-pulse--band' : 'dash-v2__card emp-pulse';
+    variant === 'side'
+      ? 'dash-v2__card emp-pulse emp-pulse--side'
+      : variant === 'band'
+        ? 'dash-v2__card emp-pulse emp-pulse--band'
+        : 'dash-v2__card emp-pulse';
 
   return (
     <div className={wrapClass} aria-label="Team pulse filter">
@@ -188,12 +192,16 @@ export default function EmployeePulseCard({ employees = [], variant = 'rail' }) 
         )}
       </div>
       <p className="emp-pulse__intro">
-        Filter a team — whole roster or one seat — today&apos;s talk time, remaining work, and
-        status.
+        {variant === 'side'
+          ? 'Team or one seat — talk time, remaining work, status.'
+          : "Filter a team — whole roster or one seat — today's talk time, remaining work, and status."}
       </p>
 
       {showEmpty ? (
-        <EmptyMotionAvatar label="No team yet" hint="Create a team or invite sales seats" />
+        <EmptyMotionAvatar
+          label="No team yet"
+          hint={variant === 'side' ? 'Invite sales seats' : 'Create a team or invite sales seats'}
+        />
       ) : (
         <>
           <div className="emp-pulse__filters">

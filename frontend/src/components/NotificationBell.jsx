@@ -459,14 +459,7 @@ export default function NotificationBell() {
         ref={btnRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition-all duration-200 ${
-          badgeCount > 0
-            ? 'border-primary-500/60 bg-primary-500/10 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]'
-            : 'border-default bg-[var(--surface-hover)]'
-        }`}
-        style={{
-          backgroundColor: badgeCount > 0 ? 'rgba(59,130,246,0.08)' : 'var(--surface-hover)',
-        }}
+        className={`topbar-tool${badgeCount > 0 ? ' is-hot' : ''}${animateBell ? ' is-ring' : ''}`}
         aria-label={
           unreadCount > 0
             ? `Notifications, ${unreadCount} unread`
@@ -476,16 +469,23 @@ export default function NotificationBell() {
         }
         aria-expanded={open}
       >
-        <span
-          className={`text-lg ${badgeCount > 0 ? 'animate-pulse' : ''} ${animateBell ? 'animate-bell-shake' : ''}`}
-        >
-          🔔
-        </span>
-        {badgeCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex min-w-[1.2rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-[var(--bg-app)]">
-            {badgeCount > 99 ? '99+' : badgeCount}
-          </span>
-        )}
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+          <path
+            d="M10 2.4a4.4 4.4 0 0 0-4.4 4.4v2.1c0 .5-.16.98-.46 1.38L4.2 11.7a1 1 0 0 0 .8 1.6h10a1 1 0 0 0 .8-1.6l-.94-1.42a2.3 2.3 0 0 1-.46-1.38V6.8A4.4 4.4 0 0 0 10 2.4Z"
+            stroke="currentColor"
+            strokeWidth="1.55"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8.2 14.6a1.8 1.8 0 0 0 3.6 0"
+            stroke="currentColor"
+            strokeWidth="1.55"
+            strokeLinecap="round"
+          />
+        </svg>
+        {badgeCount > 0 ? (
+          <span className="topbar-tool__badge">{badgeCount > 99 ? '99+' : badgeCount}</span>
+        ) : null}
       </button>
       {portal}
     </>

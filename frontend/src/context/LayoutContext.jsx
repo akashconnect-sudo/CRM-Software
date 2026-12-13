@@ -22,8 +22,25 @@ export function LayoutProvider({ children }) {
   const openSidebar = () => setSidebarOpen(true);
 
   const openPexAi = () => setPexAiOpen(true);
-  const closePexAi = () => setPexAiOpen(false);
-  const togglePexAi = () => setPexAiOpen((o) => !o);
+  const closePexAi = () => {
+    /* Blur focus before aria-hidden so assistive tech / console stay clean */
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (active?.closest?.('.pex-ai-dock') && typeof active.blur === 'function') {
+      active.blur();
+    }
+    setPexAiOpen(false);
+  };
+  const togglePexAi = () => {
+    setPexAiOpen((o) => {
+      if (o) {
+        const active = typeof document !== 'undefined' ? document.activeElement : null;
+        if (active?.closest?.('.pex-ai-dock') && typeof active.blur === 'function') {
+          active.blur();
+        }
+      }
+      return !o;
+    });
+  };
 
   return (
     <LayoutContext.Provider

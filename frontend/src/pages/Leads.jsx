@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { leadsApi, employeesApi } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import LeadScoreBadge from '../components/leads/LeadScoreBadge';
 import LeadsKanban from '../components/leads/LeadsKanban';
 import ListFilterPanel, { FilterField, FilterGroup } from '../components/ListFilterPanel';
+import { useLiveSync } from '../hooks/useLiveSync';
 import { getApiErrorMessage } from '../utils/apiError';
 import { LEAD_STATUSES, LEAD_SOURCES, SOURCE_LABELS, formatDate } from '../utils/constants';
 
@@ -39,7 +40,11 @@ export default function Leads() {
     search: searchParams.get('search') || '',
     status: searchParams.get('status') || '',
     source: searchParams.get('source') || '',
-    assignedToId: '',
+    assignedToId:
+      searchParams.get('assignedToId') || searchParams.get('employeeId') || '',
+    teamId: searchParams.get('teamId') || '',
+    fromDate: searchParams.get('from') || searchParams.get('fromDate') || '',
+    toDate: searchParams.get('to') || searchParams.get('toDate') || '',
   });
   const [manualOpen, setManualOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -50,27 +55,35 @@ export default function Leads() {
   const [totalCount, setTotalCount] = useState(0);
   const [viewMode, setViewMode] = useState('table');
 
-  const load = async () => {
-    setLoading(true);
-    setListError('');
-    try {
-      const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
-      const res = await leadsApi.list({ ...params, limit: 5000, page: 1 });
-      const nextLeads = Array.isArray(res.data.data) ? res.data.data : [];
-      setLeads(nextLeads);
-      setTotalCount(res.data.pagination?.total ?? nextLeads.length ?? 0);
-      if (!Array.isArray(res.data.data)) {
-        setListError('Unexpected lead response format');
+  const load = useCallback(
+    async ({ soft = false } = {}) => {
+      if (!soft) {
+        setLoading(true);
+        setListError('');
       }
-      setSelectedIds(new Set());
-    } catch (err) {
-      const msg = getApiErrorMessage(err, 'Failed to load leads');
-      setListError(msg);
-      toast.error(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+        const res = await leadsApi.list({ ...params, limit: 5000, page: 1 });
+        const nextLeads = Array.isArray(res.data.data) ? res.data.data : [];
+        setLeads(nextLeads);
+        setTotalCount(res.data.pagination?.total ?? nextLeads.length ?? 0);
+        if (!Array.isArray(res.data.data) && !soft) {
+          setListError('Unexpected lead response format');
+        }
+        if (!soft) setSelectedIds(new Set());
+      } catch (err) {
+        if (soft) return;
+        const msg = getApiErrorMessage(err, 'Failed to load leads');
+        setListError(msg);
+        toast.error(msg);
+      } finally {
+        if (!soft) setLoading(false);
+      }
+    },
+    [filters, toast]
+  );
+
+  useLiveSync(() => load({ soft: true }));
 
   useEffect(() => {
     if (searchParams.get('action') === 'new' && isAdmin) {
@@ -81,13 +94,20 @@ export default function Leads() {
   useEffect(() => {
     const status = searchParams.get('status') || '';
     const source = searchParams.get('source') || '';
-    const assignedToId = searchParams.get('assignedToId') || '';
+    const assignedToId =
+      searchParams.get('assignedToId') || searchParams.get('employeeId') || '';
     const search = searchParams.get('search');
+    const fromDate = searchParams.get('from') || searchParams.get('fromDate') || '';
+    const toDate = searchParams.get('to') || searchParams.get('toDate') || '';
+    const teamId = searchParams.get('teamId') || '';
     setFilters((f) => ({
       ...f,
       status,
       source,
       assignedToId,
+      fromDate,
+      toDate,
+      ...(teamId ? { teamId } : { teamId: '' }),
       ...(search != null ? { search } : {}),
     }));
   }, [searchParams]);
@@ -95,7 +115,13 @@ export default function Leads() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- filter-driven reload
-  }, [filters.status, filters.source, filters.assignedToId]);
+  }, [
+    filters.status,
+    filters.source,
+    filters.assignedToId,
+    filters.fromDate,
+    filters.toDate,
+  ]);
 
   // Apply navbar / deep-link search once params land
   useEffect(() => {

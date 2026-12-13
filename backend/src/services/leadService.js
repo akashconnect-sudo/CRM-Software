@@ -130,6 +130,12 @@ export function buildLeadWhere(companyId, filters, employeeScopeId) {
     where.assignedToId = null;
   } else if (filters.assignedToId) {
     where.assignedToId = filters.assignedToId;
+  } else if (filters.employeeId) {
+    where.assignedToId = filters.employeeId;
+  } else if (Array.isArray(filters.teamMemberIds) && filters.teamMemberIds.length === 1) {
+    where.assignedToId = filters.teamMemberIds[0];
+  } else if (Array.isArray(filters.teamMemberIds) && filters.teamMemberIds.length > 1) {
+    where.assignedToId = { in: filters.teamMemberIds };
   }
 
   if (filters.status) where.status = filters.status;
@@ -145,8 +151,16 @@ export function buildLeadWhere(companyId, filters, employeeScopeId) {
 
   if (filters.fromDate || filters.toDate) {
     where.createdAt = {};
-    if (filters.fromDate) where.createdAt.gte = new Date(filters.fromDate);
-    if (filters.toDate) where.createdAt.lte = new Date(filters.toDate);
+    if (filters.fromDate) {
+      const from = new Date(filters.fromDate);
+      if (!String(filters.fromDate).includes('T')) from.setHours(0, 0, 0, 0);
+      where.createdAt.gte = from;
+    }
+    if (filters.toDate) {
+      const to = new Date(filters.toDate);
+      if (!String(filters.toDate).includes('T')) to.setHours(23, 59, 59, 999);
+      where.createdAt.lte = to;
+    }
   }
 
   return where;

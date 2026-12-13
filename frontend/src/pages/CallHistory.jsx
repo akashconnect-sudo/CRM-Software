@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import RecordingPlayer from '../components/RecordingPlayer';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ListFilterPanel, { FilterField, FilterGroup } from '../components/ListFilterPanel';
+import { useLiveSync } from '../hooks/useLiveSync';
 import { SOURCE_LABELS, formatDate, formatDuration } from '../utils/constants';
 
 export default function CallHistory() {
@@ -19,18 +20,23 @@ export default function CallHistory() {
     callStatus: searchParams.get('callStatus') || '',
     callType: searchParams.get('callType') || '',
     source: '',
+    fromDate: searchParams.get('from') || '',
+    toDate: searchParams.get('to') || '',
   });
 
-  const loadWith = (nextFilters) => {
-    setLoading(true);
+  const loadWith = (nextFilters, { soft = false } = {}) => {
+    if (!soft) setLoading(true);
     const params = Object.fromEntries(Object.entries(nextFilters).filter(([, v]) => v));
     callsApi
       .list(params)
       .then((res) => setCalls(res.data.data))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!soft) setLoading(false);
+      });
   };
 
   const load = () => loadWith(filters);
+  useLiveSync(() => loadWith(filters, { soft: true }));
 
   useEffect(() => {
     setFilters((f) => ({
@@ -38,6 +44,8 @@ export default function CallHistory() {
       employeeId: searchParams.get('employeeId') || f.employeeId || '',
       callStatus: searchParams.get('callStatus') || '',
       callType: searchParams.get('callType') || '',
+      fromDate: searchParams.get('from') || '',
+      toDate: searchParams.get('to') || '',
     }));
   }, [searchParams]);
 
@@ -48,7 +56,14 @@ export default function CallHistory() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.callStatus, filters.callType, filters.employeeId, filters.source]);
+  }, [
+    filters.callStatus,
+    filters.callType,
+    filters.employeeId,
+    filters.source,
+    filters.fromDate,
+    filters.toDate,
+  ]);
 
   const activeCount = [
     filters.search,
@@ -72,7 +87,15 @@ export default function CallHistory() {
           activeCount={activeCount}
           onApply={load}
           onClear={() => {
-            const empty = { search: '', employeeId: '', callStatus: '', callType: '', source: '' };
+            const empty = {
+              search: '',
+              employeeId: '',
+              callStatus: '',
+              callType: '',
+              source: '',
+              fromDate: filters.fromDate || '',
+              toDate: filters.toDate || '',
+            };
             setFilters(empty);
             loadWith(empty);
           }}

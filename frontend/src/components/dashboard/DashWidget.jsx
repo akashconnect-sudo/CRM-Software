@@ -1,3 +1,4 @@
+import DashDragHandle, { findDashDropId } from './DashDragHandle';
 import WidgetMenu from './WidgetMenu';
 
 /**
@@ -21,27 +22,42 @@ export default function DashWidget({
   return (
     <div
       className={`dash-v2__card dash-widget ${className} ${isDragging ? 'is-dragging' : ''}`.trim()}
-      onDragOver={(e) => onDragOver?.(e, id)}
-      onDrop={(e) => onDrop?.(e, id)}
+      onDragOver={(e) => {
+        onDragOver?.(e, id);
+        if (draggingId && draggingId !== id) {
+          e.currentTarget.classList.add('is-dash-drop-target');
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          e.currentTarget.classList.remove('is-dash-drop-target');
+        }
+      }}
+      onDrop={(e) => {
+        e.currentTarget.classList.remove('is-dash-drop-target');
+        onDrop?.(e, id);
+      }}
       data-widget-id={id}
     >
       <div className="dash-v2__card-head dash-widget__head">
         <div className="dash-widget__title-row">
-          <button
-            type="button"
+          <DashDragHandle
+            id={id}
+            label={title}
             className="dash-widget__handle"
-            title="Move card"
-            aria-label={`Move ${title}`}
-            draggable
-            onDragStart={(e) => {
-              e.stopPropagation();
-              onDragStart?.(e, id);
-            }}
+            onDragStart={onDragStart}
             onDragEnd={onDragEnd}
-          >
-            ⠿
-          </button>
+            findDropId={findDashDropId}
+            onDropOn={(targetId) => {
+              const fake = {
+                preventDefault() {},
+                dataTransfer: { getData: () => id },
+              };
+              onDrop?.(fake, targetId);
+            }}
+          />
           <h2>{title}</h2>
+          {isDragging ? <span className="dash-drag-holding-pill">Holding</span> : null}
         </div>
         <div className="dash-widget__actions">
           {action}

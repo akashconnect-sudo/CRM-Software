@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { followUpsApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useLiveSync } from '../hooks/useLiveSync';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatDate } from '../utils/constants';
 import { userCanAccessAI } from '../utils/planAccess';
@@ -30,28 +31,49 @@ export default function FollowUps() {
   const [searchParams, setSearchParams] = useSearchParams();
   const type = searchParams.get('type') || 'today';
   const employeeId = isAdmin ? searchParams.get('employeeId') || '' : '';
+  const teamId = isAdmin ? searchParams.get('teamId') || '' : '';
+  const fromDate = searchParams.get('from') || searchParams.get('fromDate') || '';
+  const toDate = searchParams.get('to') || searchParams.get('toDate') || '';
   const [followUps, setFollowUps] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const loadFollowUps = useCallback(
+    ({ soft = false } = {}) => {
+      if (!soft) {
+        setLoading(true);
+        setError('');
+      }
+      const listParams = { type };
+      if (employeeId) listParams.employeeId = employeeId;
+      else if (teamId) listParams.teamId = teamId;
+      if (fromDate) listParams.fromDate = fromDate;
+      if (toDate) listParams.toDate = toDate;
+      Promise.all([followUpsApi.list(listParams), followUpsApi.dashboard(listParams)])
+        .then(([listRes, dashRes]) => {
+          setFollowUps(listRes.data.data);
+          setDashboard(dashRes.data.data);
+          if (!soft) setError('');
+        })
+        .catch((err) => {
+          if (soft) return;
+          const msg = getApiErrorMessage(err, 'Failed to load follow-ups');
+          setError(msg);
+          toast.error(msg);
+        })
+        .finally(() => {
+          if (!soft) setLoading(false);
+        });
+    },
+    [type, employeeId, teamId, fromDate, toDate, toast]
+  );
+
   useEffect(() => {
-    setLoading(true);
-    setError('');
-    const listParams = { type };
-    if (employeeId) listParams.employeeId = employeeId;
-    Promise.all([followUpsApi.list(listParams), followUpsApi.dashboard()])
-      .then(([listRes, dashRes]) => {
-        setFollowUps(listRes.data.data);
-        setDashboard(dashRes.data.data);
-      })
-      .catch((err) => {
-        const msg = getApiErrorMessage(err, 'Failed to load follow-ups');
-        setError(msg);
-        toast.error(msg);
-      })
-      .finally(() => setLoading(false));
-  }, [type, employeeId, toast]);
+    loadFollowUps({ soft: false });
+  }, [loadFollowUps]);
+
+  useLiveSync(() => loadFollowUps({ soft: true }));
 
   const complete = async (id) => {
     try {
@@ -82,9 +104,10 @@ export default function FollowUps() {
               key={item.key}
               type="button"
               onClick={() =>
-                setSearchParams({
-                  type: item.key,
-                  ...(employeeId ? { employeeId } : {}),
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.set('type', item.key);
+                  return next;
                 })
               }
               className={`card text-center w-full transition-all hover:border-primary-500/50 active:scale-[0.98] ${

@@ -11,10 +11,11 @@ export default function Reports() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'employees');
   const [filters, setFilters] = useState({
-    fromDate: '',
-    toDate: '',
+    fromDate: searchParams.get('from') || searchParams.get('fromDate') || '',
+    toDate: searchParams.get('to') || searchParams.get('toDate') || '',
     source: '',
     employeeId: searchParams.get('employeeId') || '',
+    teamId: searchParams.get('teamId') || '',
   });
   const [data, setData] = useState(null);
   const [employees, setEmployees] = useState([]);
@@ -42,21 +43,32 @@ export default function Reports() {
   useEffect(() => {
     const t = searchParams.get('tab');
     const empId = searchParams.get('employeeId');
+    const fromDate = searchParams.get('from') || searchParams.get('fromDate') || '';
+    const toDate = searchParams.get('to') || searchParams.get('toDate') || '';
+    const teamId = searchParams.get('teamId') || '';
     if (t && t !== tab) setTab(t);
-    if (empId !== null) {
-      setFilters((f) => ({ ...f, employeeId: empId || '' }));
-    }
+    setFilters((f) => ({
+      ...f,
+      employeeId: empId != null ? empId || '' : f.employeeId,
+      fromDate,
+      toDate,
+      teamId,
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync URL → tab/filters
   }, [searchParams]);
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tab/filter-driven reload
-  }, [tab, filters.employeeId]);
+  }, [tab, filters.employeeId, filters.fromDate, filters.toDate, filters.teamId]);
 
   const setReportTab = (t) => {
     setTab(t);
-    setSearchParams({ tab: t });
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', t);
+      return next;
+    });
   };
 
   const exportCsv = async () => {

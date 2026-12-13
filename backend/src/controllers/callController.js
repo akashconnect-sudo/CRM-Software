@@ -14,8 +14,16 @@ function buildCallWhere(companyId, query, employeeScopeId) {
   if (query.callType) where.callType = query.callType;
   if (query.fromDate || query.toDate) {
     where.callStartTime = {};
-    if (query.fromDate) where.callStartTime.gte = new Date(query.fromDate);
-    if (query.toDate) where.callStartTime.lte = new Date(query.toDate);
+    if (query.fromDate) {
+      const from = new Date(query.fromDate);
+      if (!String(query.fromDate).includes('T')) from.setHours(0, 0, 0, 0);
+      where.callStartTime.gte = from;
+    }
+    if (query.toDate) {
+      const to = new Date(query.toDate);
+      if (!String(query.toDate).includes('T')) to.setHours(23, 59, 59, 999);
+      where.callStartTime.lte = to;
+    }
   }
   if (query.search) {
     where.customerPhone = { contains: query.search };

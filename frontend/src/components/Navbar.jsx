@@ -9,6 +9,8 @@ import Avatar from './Avatar';
 import ProfileDrawer from './ProfileDrawer';
 import TopbarWorkDesk from './topbar/TopbarWorkDesk';
 import PexAiTopbarHost from './pexai/PexAiTopbarHost';
+import DeskRangeFilter from './dashboard/DeskRangeFilter';
+import TopbarLiveClock from './topbar/TopbarLiveClock';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -70,6 +72,7 @@ export default function Navbar() {
               placeholder="Search records"
               aria-label="Search customers"
             />
+            <CommandPaletteHint variant="search" />
           </form>
         </div>
 
@@ -78,9 +81,14 @@ export default function Navbar() {
         </div>
 
         <div className="app-topbar__right">
-          <PexAiTopbarHost />
-          <CommandPaletteHint />
-          <NotificationBell />
+          <div className="app-topbar__rail" aria-label="Live clock">
+            <TopbarLiveClock />
+          </div>
+          <div className="app-topbar__actions" aria-label="Quick actions">
+            <DeskRangeFilter variant="topbar" />
+            <PexAiTopbarHost />
+            <NotificationBell />
+          </div>
           <button
             type="button"
             className="app-topbar__profile-btn"

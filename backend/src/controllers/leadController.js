@@ -12,6 +12,7 @@ import { planLimitMessage } from '../constants/planLimits.js';
 import { enqueuePulseReasoningIfEligible } from '../ai/jobService.js';
 import { invalidateDashboardCaches } from '../utils/cache.js';
 import { softDeleteLeads } from '../services/binService.js';
+import { getTeamMemberUserIds } from '../services/teamService.js';
 
 const LIST_LEADS_MAX = MAX_LIST_LEADS;
 
@@ -23,7 +24,28 @@ function parseListLimit(raw) {
 }
 
 export const listLeads = asyncHandler(async (req, res) => {
-  const where = buildLeadWhere(req.companyId, req.query, req.employeeScopeId);
+  const filters = { ...req.query };
+  // Desk filter: map employeeId / teamId → assignee scope (skip when unassigned/explicit assignedToId).
+  if (
+    !req.employeeScopeId &&
+    !filters.assignedToId &&
+    !filters.employeeId &&
+    filters.teamId
+  ) {
+    const ids = await getTeamMemberUserIds(req.companyId, String(filters.teamId).trim());
+    if (!ids.length) {
+      const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
+      const limit = parseListLimit(req.query.limit);
+      return res.json({
+        success: true,
+        data: [],
+        pagination: { page, limit, total: 0, pages: 0, showing: 0 },
+      });
+    }
+    filters.teamMemberIds = ids;
+  }
+
+  const where = buildLeadWhere(req.companyId, filters, req.employeeScopeId);
   const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
   const limit = parseListLimit(req.query.limit);
   const skip = (page - 1) * limit;

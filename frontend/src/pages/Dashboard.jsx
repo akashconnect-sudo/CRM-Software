@@ -12,6 +12,7 @@ import LeadScoreBadge from '../components/leads/LeadScoreBadge';
 import DashWidget from '../components/dashboard/DashWidget';
 import EmptyMotionAvatar from '../components/dashboard/EmptyMotionAvatar';
 import EmployeePulseCard from '../components/dashboard/EmployeePulseCard';
+import FloorRiskCard from '../components/dashboard/FloorRiskCard';
 import ReplyQueueCard from '../components/dashboard/ReplyQueueCard';
 import ShiftCallStack from '../components/dashboard/ShiftCallStack';
 import SourcesOriginChart from '../components/dashboard/SourcesOriginChart';
@@ -22,6 +23,11 @@ import {
   STAT_IDS,
 } from '../hooks/useDashboardLayout';
 import { useRefreshGuard } from '../hooks/useRefreshGuard';
+import { useLiveSync } from '../hooks/useLiveSync';
+import { useCrmRange } from '../context/CrmRangeContext';
+import DashDragHandle, { findDashDropId } from '../components/dashboard/DashDragHandle';
+import QuietRadar from '../components/dashboard/QuietRadar';
+import { useDashDragScroll } from '../hooks/useDashDragScroll';
 import { getApiErrorMessage } from '../utils/apiError';
 import { SOURCE_LABELS, STATUS_LABELS, formatDate } from '../utils/constants';
 import { funnelStageKeys, pickBestNextCall, computeLeadScore } from '../utils/leadScore';
@@ -115,6 +121,7 @@ export default function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [completingId, setCompletingId] = useState(null);
+  const [rangeEmpty, setRangeEmpty] = useState(false);
   const reloadGen = useRef(0);
   const hasDataRef = useRef(Boolean(cachedSnap?.data));
   useEffect(() => {
@@ -155,26 +162,66 @@ export default function Dashboard() {
   const employeesRef = useRef(employees);
   employeesRef.current = employees;
 
+  const {
+    active: rangeActive,
+    apiParams,
+    withRange,
+    range,
+    clearRange,
+    focuses,
+    teamId: deskTeamId,
+    employeeId: deskEmployeeId,
+    filterCount,
+  } = useCrmRange();
+  const rangeKey = [
+    rangeActive ? '1' : '0',
+    apiParams.fromDate || '',
+    apiParams.toDate || '',
+    apiParams.employeeId || '',
+    apiParams.teamId || '',
+    (focuses || []).join(','),
+  ].join(':');
+  const lastEmptyToast = useRef('');
+
   const reload = useCallback(
-    async ({ soft = false } = {}) => {
+    async ({ soft = false, keepLoading = false } = {}) => {
       const gen = ++reloadGen.current;
       const keepUi = soft || hasDataRef.current;
-      if (keepUi) setRefreshing(true);
-      else setLoading(true);
+      if (keepLoading || !keepUi) setLoading(true);
+      else if (keepUi) setRefreshing(true);
       if (!keepUi) setError('');
       try {
         // Soft refresh skips the slow employees list when we already have it (keeps UI snappy).
         const needEmployees = isAdmin && !(soft && employeesRef.current?.length);
-        const jobs = [reportsApi.dashboard()];
+        const rangeParams = apiParams || {};
+        const jobs = [reportsApi.dashboard(rangeParams)];
         if (hasLeads) {
+          const fuParams = {
+            ...(rangeParams.employeeId ? { employeeId: rangeParams.employeeId } : {}),
+            ...(rangeParams.teamId && !rangeParams.employeeId
+              ? { teamId: rangeParams.teamId }
+              : {}),
+            ...(rangeParams.fromDate ? { fromDate: rangeParams.fromDate } : {}),
+            ...(rangeParams.toDate ? { toDate: rangeParams.toDate } : {}),
+          };
+          const leadListParams = { ...rangeParams };
+          // Keep desk range dates/team; list uses assignedToId OR employeeId/teamId.
           jobs.push(
-            followUpsApi.list({ type: 'today' }),
-            followUpsApi.list({ type: 'missed', limit: 20 }),
-            followUpsApi.dashboard(),
-            leadsApi.list({ limit: 100, page: 1 })
+            followUpsApi.list({ type: 'today', ...fuParams }),
+            followUpsApi.list({ type: 'missed', limit: 20, ...fuParams }),
+            followUpsApi.dashboard(fuParams),
+            leadsApi.list({ limit: 100, page: 1, ...leadListParams })
           );
           if (isAdmin) {
-            jobs.push(leadsApi.list({ assignedToId: 'unassigned', limit: 1, page: 1 }));
+            // Unassigned must not inherit seat filter — only date window.
+            const unassignedParams = {
+              assignedToId: 'unassigned',
+              limit: 1,
+              page: 1,
+              ...(rangeParams.fromDate ? { fromDate: rangeParams.fromDate } : {}),
+              ...(rangeParams.toDate ? { toDate: rangeParams.toDate } : {}),
+            };
+            jobs.push(leadsApi.list(unassignedParams));
           }
         }
         if (needEmployees) {
@@ -233,8 +280,26 @@ export default function Dashboard() {
           employees: nextEmployees,
         };
         applySnap(snap);
-        writeDashCache(cacheScope, snap);
+        writeDashCache(`${cacheScope}:${rangeKey}`, snap);
         setError('');
+
+        const emptyRange =
+          filterCount > 0 &&
+          !(nextData?.totalLeads > 0) &&
+          !(nextData?.totalCalls > 0) &&
+          !(nextData?.todayFollowUps > 0) &&
+          !nextUnassigned &&
+          !(nextLeads?.length > 0);
+        setRangeEmpty(emptyRange);
+        if (emptyRange) {
+          const key = `${apiParams.fromDate}:${apiParams.toDate}`;
+          if (lastEmptyToast.current !== key) {
+            lastEmptyToast.current = key;
+            toast.success(`No data · ${range.label}`);
+          }
+        } else {
+          lastEmptyToast.current = '';
+        }
       } catch {
         if (gen !== reloadGen.current) return;
         if (keepUi) {
@@ -244,24 +309,64 @@ export default function Dashboard() {
         }
       } finally {
         if (gen === reloadGen.current) {
-          setLoading(false);
           setRefreshing(false);
+          if (!keepLoading) setLoading(false);
         }
       }
     },
-    [hasLeads, isAdmin, applySnap, cacheScope, toast]
+    [
+      hasLeads,
+      isAdmin,
+      applySnap,
+      cacheScope,
+      toast,
+      apiParams,
+      rangeActive,
+      range.label,
+      rangeKey,
+      filterCount,
+    ]
   );
 
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
-  const refreshGuard = useRefreshGuard({ cooldownMs: 1200 });
+  const refreshGuard = useRefreshGuard({ cooldownMs: 600 });
   const softRefresh = useCallback(
     () => refreshGuard.run(() => reloadRef.current({ soft: true })),
     [refreshGuard]
   );
+  useLiveSync(() => softRefresh());
+  useDashDragScroll(Boolean(draggingId));
+
+  const rangeKeyRef = useRef(rangeKey);
   useEffect(() => {
-    reloadRef.current({ soft: hasDataRef.current });
-  }, [hasLeads, isAdmin, cacheScope]);
+    const rangeChanged = rangeKeyRef.current !== rangeKey;
+    rangeKeyRef.current = rangeKey;
+
+    let cancelled = false;
+    const run = async () => {
+      if (rangeChanged) {
+        // Fast filter refresh — brief load if empty, soft if desk already has data
+        const soft = hasDataRef.current;
+        if (!soft) setLoading(true);
+        else setRefreshing(true);
+        const started = Date.now();
+        await reloadRef.current({ soft, keepLoading: !soft });
+        const wait = 450 - (Date.now() - started);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+        return;
+      }
+      await reloadRef.current({ soft: hasDataRef.current });
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLeads, isAdmin, cacheScope, rangeKey]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -278,16 +383,56 @@ export default function Dashboard() {
         removeWidget(id);
         toast.success('Removed from Home');
       },
-      onOpen: openPath ? () => navigate(openPath) : undefined,
+      onOpen: openPath ? () => navigate(withRange(openPath)) : undefined,
       onRefresh: () => softRefresh(),
       filterOptions: filters || null,
       filterValue: filters ? layout.sourceFilter : null,
       onFilterChange: filters ? setSourceFilter : null,
     }),
-    [renameWidget, removeWidget, navigate, toast, softRefresh, layout.sourceFilter, setSourceFilter]
+    [
+      renameWidget,
+      removeWidget,
+      navigate,
+      toast,
+      softRefresh,
+      layout.sourceFilter,
+      setSourceFilter,
+      withRange,
+    ]
   );
 
-  const bestNext = useMemo(() => pickBestNextCall(sampleLeads), [sampleLeads]);
+  const filteredLeads = useMemo(() => {
+    const list = sampleLeads || [];
+    const focus = new Set(focuses || []);
+    if (!focus.size) return list;
+    const pendingStatuses = new Set([
+      'NEW',
+      'ASSIGNED',
+      'CONTACTED',
+      'INTERESTED',
+      'FOLLOW_UP',
+    ]);
+    const completedStatuses = new Set(['CONVERTED']);
+    const wantsTier =
+      focus.has('hot') || focus.has('warm') || focus.has('cold');
+    const wantsStatus = focus.has('pending') || focus.has('completed');
+    return list.filter((lead) => {
+      let ok = true;
+      if (wantsTier) {
+        const { tier } = computeLeadScore(lead);
+        ok = focus.has(tier);
+      }
+      if (ok && wantsStatus) {
+        const st = lead.status;
+        const pendingOk = focus.has('pending') && pendingStatuses.has(st);
+        const doneOk = focus.has('completed') && completedStatuses.has(st);
+        ok = pendingOk || doneOk;
+      }
+      return ok;
+    });
+  }, [sampleLeads, focuses]);
+
+  const bestNext = useMemo(() => pickBestNextCall(filteredLeads), [filteredLeads]);
 
   const openCustomers = useMemo(() => {
     const breakdown = data?.statusBreakdown || [];
@@ -336,57 +481,86 @@ export default function Dashboard() {
   }, [sourceBars]);
 
   const shift = useMemo(() => {
-    const now = new Date();
-    const time = now.toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: 'Asia/Kolkata',
-    });
-    const hour = Number(
-      new Intl.DateTimeFormat('en-GB', {
-        hour: 'numeric',
-        hour12: false,
-        timeZone: 'Asia/Kolkata',
-      }).format(now)
-    );
-    let phase = 'Evening wrap';
-    if (hour < 12) phase = 'Morning desk';
-    else if (hour < 17) phase = 'Afternoon push';
-    else if (hour < 21) phase = 'Evening wrap';
-    else phase = 'Late floor';
-
     const due = dueFollowUps || data?.todayFollowUps || 0;
     const wait = unassignedCount;
     const open = openCustomers;
+    const missed = data?.missedCalls || 0;
     const firstName =
       String(user?.name || 'there')
         .trim()
         .split(/\s+/)[0] || 'there';
 
+    /** Floor shortcuts every role hits all day — fills empty focus space. */
+    const quickDesk = [
+      {
+        id: 'fu',
+        label: 'Follow-ups',
+        hint: due ? `${due} due` : 'Radar',
+        to: '/follow-ups',
+        hot: due > 0,
+      },
+      {
+        id: 'missed',
+        label: 'Missed calls',
+        hint: missed ? `${missed}` : 'Logs',
+        to: '/calls?callStatus=MISSED',
+        hot: missed > 0,
+      },
+      {
+        id: 'leads',
+        label: 'Customers',
+        hint: open ? `${open} open` : 'Pipeline',
+        to: '/leads',
+        hot: false,
+      },
+      {
+        id: 'cal',
+        label: 'Calendar',
+        hint: 'Meetings',
+        to: '/calendar',
+        hot: false,
+      },
+    ];
+    if (isAdmin) {
+      quickDesk.splice(2, 0, {
+        id: 'wait',
+        label: 'Waiting',
+        hint: wait ? `${wait} unowned` : 'Assign',
+        to: wait > 0 ? null : '/allocations',
+        onClick: wait > 0 ? 'assign' : null,
+        hot: wait > 0,
+      });
+      if (isSuperAdmin || isAdmin) {
+        quickDesk.push({
+          id: 'import',
+          label: 'Import',
+          hint: 'CSV / add',
+          to: '/add-import',
+          hot: false,
+        });
+      }
+    }
+
     if (!hasLeads) {
       return {
-        time,
-        phase,
         kicker: 'Shift focus',
         title: `${firstName}, your call desk is live`,
         copy: 'Connected and missed calls land here as soon as Calling is linked.',
         cta: { label: 'Open call logs', to: '/calls', onClick: null },
         ticks: [
           { label: 'Connected', value: data?.answeredCalls || 0 },
-          { label: 'Missed', value: data?.missedCalls || 0 },
+          { label: 'Missed', value: missed },
           { label: 'Total', value: data?.totalCalls || 0 },
         ],
+        quickDesk,
       };
     }
 
     if (!(data?.totalLeads > 0)) {
       return {
-        time,
-        phase,
         kicker: 'Shift focus',
         title: `${firstName}, this rail fills when customers arrive`,
-        copy: 'Not a checklist — one live move for this hour. Bring people in and the next call writes itself here.',
+        copy: 'One live move for this hour — bring people in and the next call writes itself here.',
         cta: isAdmin
           ? { label: 'Bring customers in', to: '/add-import', onClick: null }
           : { label: 'Open customers', to: '/leads', onClick: null },
@@ -395,13 +569,12 @@ export default function Dashboard() {
           { label: 'Waiting', value: wait },
           { label: 'Open', value: open },
         ],
+        quickDesk,
       };
     }
 
     if (isAdmin && wait > 0) {
       return {
-        time,
-        phase,
         kicker: 'Shift focus',
         title: `${wait} waiting without an owner`,
         copy: 'Assign them now — unowned leads go cold fastest in this window.',
@@ -411,13 +584,12 @@ export default function Dashboard() {
           { label: 'Waiting', value: wait },
           { label: 'Open', value: open },
         ],
+        quickDesk,
       };
     }
 
     if (due > 0) {
       return {
-        time,
-        phase,
         kicker: 'Shift focus',
         title: `${due} follow-up${due === 1 ? '' : 's'} still open`,
         copy: 'Clear today and overdue first. One Done tap keeps the floor honest.',
@@ -427,13 +599,12 @@ export default function Dashboard() {
           { label: 'Waiting', value: wait },
           { label: 'Open', value: open },
         ],
+        quickDesk,
       };
     }
 
     if (bestNext) {
       return {
-        time,
-        phase,
         kicker: 'Shift focus',
         title: `Best next call: ${bestNext.customerName}`,
         copy: 'Highest buy-likelihood on your open list right now.',
@@ -443,12 +614,11 @@ export default function Dashboard() {
           { label: 'Waiting', value: wait },
           { label: 'Open', value: open },
         ],
+        quickDesk,
       };
     }
 
     return {
-      time,
-      phase,
       kicker: 'Shift focus',
       title: `${firstName}, the floor is clear`,
       copy: 'No overdue follow-ups and no one waiting. Use the quiet to import or rechurn.',
@@ -460,14 +630,25 @@ export default function Dashboard() {
         { label: 'Waiting', value: wait },
         { label: 'Open', value: open },
       ],
+      quickDesk,
     };
-  }, [data, dueFollowUps, unassignedCount, openCustomers, user?.name, hasLeads, isAdmin, bestNext]);
+  }, [
+    data,
+    dueFollowUps,
+    unassignedCount,
+    openCustomers,
+    user?.name,
+    hasLeads,
+    isAdmin,
+    isSuperAdmin,
+    bestNext,
+  ]);
 
   const recentActivity = useMemo(() => {
-    return [...(sampleLeads || [])]
+    return [...(filteredLeads || [])]
       .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
       .slice(0, 5);
-  }, [sampleLeads]);
+  }, [filteredLeads]);
 
   const setupItems = useMemo(() => {
     if (!isSuperAdmin) return [];
@@ -660,7 +841,18 @@ export default function Dashboard() {
   const showFollowupsPanel = hasLeads && (showWidget('followups') || showWidget('stats'));
 
   const firstName = user?.name?.split(/\s+/)[0] || 'there';
-  const todayLeads = (sampleLeads || []).slice(0, 8);
+  const todayLeads = (filteredLeads || []).slice(0, 8);
+  const deskFocusHint =
+    filterCount > 0
+      ? [
+          rangeActive ? range.label : null,
+          deskTeamId ? 'Team' : null,
+          deskEmployeeId ? 'Seat' : null,
+          focuses?.length ? focuses.join(' · ') : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
 
   return (
     <div
@@ -669,13 +861,49 @@ export default function Dashboard() {
     >
       <section className="dash-v2__welcome" aria-label="Welcome">
         <div className="dash-v2__welcome-left">
-          <span className="dash-v2__welcome-mark" aria-hidden="true" />
-          <div>
+          {org?.logoUrl ? (
+            <img
+              src={org.logoUrl}
+              alt={user?.companyName ? `${user.companyName} logo` : 'Company logo'}
+              className="dash-v2__welcome-logo"
+            />
+          ) : (
+            <Avatar
+              id={user?.id}
+              name={user?.name}
+              gender={user?.gender}
+              size="sm"
+              className="dash-v2__welcome-avatar"
+            />
+          )}
+          <div className="dash-v2__welcome-copy">
             <p className="dash-v2__hello">Welcome {firstName}</p>
             <h1 className="dash-v2__title">Home</h1>
           </div>
         </div>
         <div className="dash-v2__tools">
+          {filterCount > 0 ? (
+            rangeEmpty ? (
+              <div className="desk-range-empty" role="status">
+                <span className="desk-range-empty__dot" aria-hidden="true" />
+                <span>
+                  No data · <strong>{deskFocusHint || range.label}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="desk-range-empty__clear"
+                  onClick={() => clearRange()}
+                >
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <div className="desk-range-active" role="status">
+                <span className="desk-range-active__dot" aria-hidden="true" />
+                <span>{deskFocusHint || range.label}</span>
+              </div>
+            )
+          ) : null}
           <button
             type="button"
             className="dash-refresh"
@@ -687,7 +915,7 @@ export default function Dashboard() {
             {refreshing || refreshGuard.busy ? '…' : '↻'}
           </button>
           {hasLeads && isAdmin ? (
-            <Link to="/add-import" className="btn-primary text-sm no-underline font-bold">
+            <Link to={withRange('/add-import')} className="btn-primary text-sm no-underline font-bold">
               Add customers
             </Link>
           ) : null}
@@ -727,51 +955,74 @@ export default function Dashboard() {
             {orderedShift.map((panelId) => {
               const dragging = draggingId === panelId;
               const panelProps = {
-                key: panelId,
                 className: `dash-v2__shift-panel dash-v2__shift-panel--${panelId}${
                   dragging ? ' is-dragging' : ''
                 }`,
-                onDragOver,
-                onDrop: (e) => onShiftDrop(e, panelId),
+                onDragOver: (e) => {
+                  onDragOver(e);
+                  if (draggingId && draggingId !== panelId) {
+                    e.currentTarget.classList.add('is-dash-drop-target');
+                  }
+                },
+                onDragLeave: (e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    e.currentTarget.classList.remove('is-dash-drop-target');
+                  }
+                },
+                onDrop: (e) => {
+                  e.currentTarget.classList.remove('is-dash-drop-target');
+                  onShiftDrop(e, panelId);
+                },
                 'data-shift-id': panelId,
               };
 
-              if (panelId === 'clock') {
+              if (panelId === 'quiet') {
                 return (
-                  <div {...panelProps}>
-                    <button
-                      type="button"
-                      className="dash-tile-handle"
-                      title="Drag to rearrange"
-                      aria-label="Move clock"
-                      draggable
-                      onDragStart={(e) => onDragStart(e, panelId)}
-                      onDragEnd={onDragEnd}
-                    >
-                      ⠿
-                    </button>
-                    <div className="dash-v2__shift-clock">
-                      <p className="dash-v2__shift-time">{shift.time}</p>
-                      <p className="dash-v2__shift-phase">{shift.phase}</p>
+                  <div key={panelId} {...panelProps}>
+                    <div className="dash-drag-handle-row">
+                      <DashDragHandle
+                        id={panelId}
+                        label="Quiet radar"
+                        onDragStart={onDragStart}
+                        onDragEnd={onDragEnd}
+                        findDropId={findDashDropId}
+                        onDropOn={(targetId) =>
+                          onShiftDrop(
+                            {
+                              preventDefault() {},
+                              stopPropagation() {},
+                              dataTransfer: { getData: () => panelId },
+                            },
+                            targetId
+                          )
+                        }
+                      />
+                      {dragging ? <span className="dash-drag-holding-pill">Holding</span> : null}
                     </div>
+                    <QuietRadar leads={filteredLeads} withRangePath={withRange} />
                   </div>
                 );
               }
 
               if (panelId === 'focus') {
                 return (
-                  <div {...panelProps}>
-                    <button
-                      type="button"
-                      className="dash-tile-handle"
-                      title="Drag to rearrange"
-                      aria-label="Move shift focus"
-                      draggable
-                      onDragStart={(e) => onDragStart(e, panelId)}
-                      onDragEnd={onDragEnd}
-                    >
-                      ⠿
-                    </button>
+                  <div key={panelId} {...panelProps}>
+                    <div className="dash-drag-handle-row">
+                      <DashDragHandle
+                        id={panelId}
+                        label="Shift focus"
+                        onDragStart={onDragStart}
+                        onDragEnd={onDragEnd}
+                        findDropId={findDashDropId}
+                        onDropOn={(targetId) =>
+                          onShiftDrop(
+                            { preventDefault() {}, stopPropagation() {}, dataTransfer: { getData: () => panelId } },
+                            targetId
+                          )
+                        }
+                      />
+                      {dragging ? <span className="dash-drag-holding-pill">Holding</span> : null}
+                    </div>
                     <div className="dash-v2__shift-body">
                       <p className="dash-v2__shift-kicker">{shift.kicker}</p>
                       <h2 className="dash-v2__shift-title">{shift.title}</h2>
@@ -787,7 +1038,7 @@ export default function Dashboard() {
                           </button>
                         ) : (
                           <Link
-                            to={shift.cta.to}
+                            to={withRange(shift.cta.to)}
                             className="btn-primary text-sm no-underline font-bold"
                           >
                             {shift.cta.label}
@@ -802,26 +1053,87 @@ export default function Dashboard() {
                           </div>
                         ))}
                       </div>
+
+                      {shift.quickDesk?.length ? (
+                        <div className="dash-v2__quick-desk">
+                          <p className="dash-v2__quick-desk-label">Floor shortcuts</p>
+                          <div className="dash-v2__quick-desk-grid">
+                            {shift.quickDesk.map((item) => {
+                              const className = `dash-v2__quick-desk-item${item.hot ? ' is-hot' : ''}`;
+                              if (item.onClick === 'assign') {
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className={className}
+                                    onClick={() => setAssignOpen(true)}
+                                  >
+                                    <span className="dash-v2__quick-desk-name">{item.label}</span>
+                                    <span className="dash-v2__quick-desk-hint">{item.hint}</span>
+                                  </button>
+                                );
+                              }
+                              return (
+                                <Link
+                                  key={item.id}
+                                  to={withRange(item.to || '/')}
+                                  className={className}
+                                >
+                                  <span className="dash-v2__quick-desk-name">{item.label}</span>
+                                  <span className="dash-v2__quick-desk-hint">{item.hint}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 );
               }
 
               return (
-                <div {...panelProps}>
+                <div key={panelId} {...panelProps}>
                   <ShiftCallStack
-                    leads={sampleLeads}
+                    leads={filteredLeads}
                     statusLabels={statusLabels}
                     storageScope={cacheScope}
-                    onPanelDragStart={(e) => onDragStart(e, panelId)}
+                    panelId={panelId}
+                    panelDragging={dragging}
+                    onPanelDragStart={onDragStart}
                     onPanelDragEnd={onDragEnd}
+                    onPanelDropOn={(targetId) =>
+                      onShiftDrop(
+                        {
+                          preventDefault() {},
+                          stopPropagation() {},
+                          dataTransfer: { getData: () => panelId },
+                        },
+                        targetId
+                      )
+                    }
                   />
                 </div>
               );
             })}
           </section>
 
-          {isAdmin ? <EmployeePulseCard employees={employees} variant="band" /> : null}
+          {isAdmin ? (
+            <section className="dash-v2__admin-split" aria-label="Team pulse and at-risk desk">
+              <EmployeePulseCard employees={employees} variant="side" />
+              <FloorRiskCard
+                sampleLeads={filteredLeads}
+                unassignedCount={unassignedCount}
+                dueFollowUps={dueFollowUps || followUpStats?.today || 0}
+                missedFollowUps={
+                  Array.isArray(missedFollowUps)
+                    ? missedFollowUps.length
+                    : followUpStats?.missed || 0
+                }
+                isAdmin={isAdmin}
+              />
+            </section>
+          ) : null}
 
           {orderedStats.length > 0 ? (
             <section className="dash-v2__stats" aria-label="Key numbers">
@@ -829,22 +1141,42 @@ export default function Dashboard() {
                 <div
                   key={s.key}
                   className={`dash-v2__stat-wrap${draggingId === s.key ? ' is-dragging' : ''}`}
-                  onDragOver={onDragOver}
-                  onDrop={(e) => onStatDrop(e, s.key)}
+                  data-stat-id={s.key}
+                  onDragOver={(e) => {
+                    onDragOver(e);
+                    if (draggingId && draggingId !== s.key) {
+                      e.currentTarget.classList.add('is-dash-drop-target');
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) {
+                      e.currentTarget.classList.remove('is-dash-drop-target');
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.currentTarget.classList.remove('is-dash-drop-target');
+                    onStatDrop(e, s.key);
+                  }}
                 >
-                  <button
-                    type="button"
-                    className="dash-tile-handle dash-tile-handle--stat"
-                    title="Drag to rearrange"
-                    aria-label={`Move ${s.label}`}
-                    draggable
-                    onDragStart={(e) => onDragStart(e, s.key)}
+                  <DashDragHandle
+                    id={s.key}
+                    label={s.label}
+                    className="dash-tile-handle--stat"
+                    onDragStart={onDragStart}
                     onDragEnd={onDragEnd}
-                  >
-                    ⠿
-                  </button>
+                    findDropId={findDashDropId}
+                    onDropOn={(targetId) =>
+                      onStatDrop(
+                        { preventDefault() {}, stopPropagation() {}, dataTransfer: { getData: () => s.key } },
+                        targetId
+                      )
+                    }
+                  />
+                  {draggingId === s.key ? (
+                    <span className="dash-drag-holding-pill dash-drag-holding-pill--stat">Holding</span>
+                  ) : null}
                   <Link
-                    to={s.to}
+                    to={withRange(s.to)}
                     className={`dash-v2__stat ${mutedZero(s.value) ? 'is-muted' : ''} no-underline`}
                   >
                     <p className="dash-v2__stat-label">{s.label}</p>
@@ -908,7 +1240,7 @@ export default function Dashboard() {
                           Shortcut from the sidebar — open this service on Home.
                         </p>
                         <Link
-                          to={pin.path}
+                          to={withRange(pin.path)}
                           className="btn-primary text-sm no-underline inline-flex"
                         >
                           Open {pin.title}
@@ -926,11 +1258,16 @@ export default function Dashboard() {
                       title={titleFor(widgetId, "Today's follow-ups")}
                       className="dash-v2__table-card"
                       action={
-                        <Link to="/follow-ups?type=today" className="dash-link no-underline">
+                        <Link
+                          to={withRange('/follow-ups?type=today')}
+                          className="dash-link no-underline"
+                        >
                           See all
                         </Link>
                       }
-                      menuProps={menuFor(widgetId, { openPath: '/follow-ups?type=today' })}
+                      menuProps={menuFor(widgetId, {
+                        openPath: withRange('/follow-ups?type=today'),
+                      })}
                       {...dragProps}
                     >
                       {todayFollowUps.length === 0 ? (
@@ -956,7 +1293,7 @@ export default function Dashboard() {
                                 </span>
                                 <span role="cell" className="dash-v2__mini-actions">
                                   <Link
-                                    to={`/leads/${f.leadId || f.lead?.id}`}
+                                    to={withRange(`/leads/${f.leadId || f.lead?.id}`)}
                                     className="btn-secondary text-xs no-underline"
                                   >
                                     Open
@@ -990,11 +1327,11 @@ export default function Dashboard() {
                       title={titleFor(widgetId, 'My customers')}
                       className="dash-v2__table-card"
                       action={
-                        <Link to="/leads" className="dash-link no-underline">
+                        <Link to={withRange('/leads')} className="dash-link no-underline">
                           See all
                         </Link>
                       }
-                      menuProps={menuFor(widgetId, { openPath: '/leads' })}
+                      menuProps={menuFor(widgetId, { openPath: withRange('/leads') })}
                       {...dragProps}
                     >
                       {todayLeads.length === 0 ? (
@@ -1015,7 +1352,7 @@ export default function Dashboard() {
                               return (
                                 <Link
                                   key={lead.id}
-                                  to={`/leads/${lead.id}`}
+                                  to={withRange(`/leads/${lead.id}`)}
                                   className="dash-v2__mini-row no-underline"
                                   role="row"
                                 >
@@ -1069,7 +1406,9 @@ export default function Dashboard() {
                                   type="button"
                                   className="dash-v2__funnel-hit"
                                   onClick={() =>
-                                    navigate(`/leads?status=${encodeURIComponent(row.status)}`)
+                                    navigate(
+                                      withRange(`/leads?status=${encodeURIComponent(row.status)}`)
+                                    )
                                   }
                                 >
                                   <div className="dash-v2__funnel-meta">
@@ -1195,7 +1534,7 @@ export default function Dashboard() {
                               <li key={lead.id}>
                                 <div className="min-w-0 flex-1">
                                   <Link
-                                    to={`/leads/${lead.id}`}
+                                    to={withRange(`/leads/${lead.id}`)}
                                     className="font-medium text-main truncate hover:underline"
                                   >
                                     {lead.customerName}
@@ -1229,7 +1568,7 @@ export default function Dashboard() {
               missedFollowUps={missedFollowUps}
               employees={employees}
               statusLabels={statusLabels}
-              replyLeads={sampleLeads}
+              replyLeads={filteredLeads}
               unassignedCount={unassignedCount}
             />
           ) : null}
@@ -1252,7 +1591,7 @@ export default function Dashboard() {
                   {setupItems.map((item) => (
                     <li key={item.id}>
                       <span>{item.label}</span>
-                      <Link to={item.action.to} className="dash-link no-underline">
+                      <Link to={withRange(item.action.to)} className="dash-link no-underline">
                         {item.action.label}
                       </Link>
                     </li>
@@ -1262,7 +1601,7 @@ export default function Dashboard() {
             </div>
           ) : null}
 
-          <ReplyQueueCard leads={sampleLeads} unassignedCount={unassignedCount} />
+          <ReplyQueueCard leads={filteredLeads} unassignedCount={unassignedCount} />
 
           <div className="dash-v2__card">
             <div className="dash-v2__card-head">
@@ -1283,7 +1622,7 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <Link
-                  to={`/leads/${bestNext.id}`}
+                  to={withRange(`/leads/${bestNext.id}`)}
                   className="btn-primary text-xs no-underline shrink-0"
                 >
                   Open
@@ -1296,7 +1635,7 @@ export default function Dashboard() {
             <div className="dash-v2__card">
               <div className="dash-v2__card-head">
                 <h2>Call pulse</h2>
-                <Link to="/calls" className="dash-link no-underline">
+                <Link to={withRange('/calls')} className="dash-link no-underline">
                   Logs
                 </Link>
               </div>
@@ -1334,7 +1673,7 @@ export default function Dashboard() {
                 {recentActivity.slice(0, 4).map((lead) => (
                   <li key={lead.id}>
                     <Link
-                      to={`/leads/${lead.id}`}
+                      to={withRange(`/leads/${lead.id}`)}
                       className="font-medium text-main truncate hover:underline min-w-0"
                     >
                       {lead.customerName}
@@ -1352,7 +1691,11 @@ export default function Dashboard() {
             <div className="dash-v2__explore">
               <p className="dash-v2__aside-label">Explore</p>
               {exploreLinks.map((item) => (
-                <Link key={item.id} to={item.to} className="dash-v2__explore-card no-underline">
+                <Link
+                  key={item.id}
+                  to={withRange(item.to)}
+                  className="dash-v2__explore-card no-underline"
+                >
                   <strong>{item.title}</strong>
                   <span>{item.copy}</span>
                   <em>{item.cta} →</em>

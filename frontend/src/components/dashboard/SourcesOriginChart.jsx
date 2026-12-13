@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCrmRange } from '../../context/CrmRangeContext';
 
 /**
  * Unique source breakdown — ring + ranked rows (replaces plain Recharts hover).
  */
 export default function SourcesOriginChart({ rows = [], filter = 'ALL' }) {
   const navigate = useNavigate();
+  const { withRange } = useCrmRange();
   const [active, setActive] = useState(null);
 
   const filtered = useMemo(() => {
@@ -67,7 +69,9 @@ export default function SourcesOriginChart({ rows = [], filter = 'ALL' }) {
                 onMouseEnter={() => setActive(s.name)}
                 onFocus={() => setActive(s.name)}
                 onMouseLeave={() => setActive(null)}
-                onClick={() => navigate(`/leads?source=${encodeURIComponent(s.key || s.name)}`)}
+                onClick={() =>
+                  navigate(withRange(`/leads?source=${encodeURIComponent(s.key || s.name)}`))
+                }
               >
                 <span className="source-origin__swatch" style={{ background: s.color }} />
                 <span className="source-origin__name">{s.name}</span>
