@@ -2503,8 +2503,9 @@ header,
 }
 .app-topbar__left {
   flex: 1 1 8rem;
+  min-width: 0;
   overflow: hidden;
-  z-index: 2;
+  z-index: 1;
 }
 .app-topbar__center {
   flex: 0 1 22rem;
@@ -2513,12 +2514,12 @@ header,
   z-index: 1;
 }
 .app-topbar__right {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   justify-content: flex-end;
   gap: 0.45rem;
   max-width: min(100%, 32rem);
   overflow: hidden;
-  z-index: 3;
+  z-index: 2;
 }
 /* Unified desk rail: clock + filter share one sequence */
 .app-topbar__rail {
@@ -2703,6 +2704,7 @@ header,
 }
 @media (max-width: 900px) {
   .app-topbar__right {
+    flex: 0 0 auto;
     max-width: min(100%, 17.5rem);
   }
   .desk-range--topbar {
@@ -2710,8 +2712,12 @@ header,
   }
 }
 @media (max-width: 720px) {
+  .app-topbar {
+    gap: 0.5rem;
+    padding: 0 0.65rem;
+  }
   .app-topbar__rail {
-    margin-right: 0.15rem;
+    margin-right: 0;
     padding: 0.08rem;
   }
   .topbar-clock {
@@ -2724,8 +2730,8 @@ header,
   }
   .desk-range--topbar,
   .app-topbar__actions .desk-range--topbar {
-    max-width: 2.35rem;
-    width: 2.35rem;
+    max-width: 2.15rem;
+    width: 2.15rem;
     flex: 0 0 auto;
   }
   .desk-range--topbar .desk-range__trigger {
@@ -2738,29 +2744,85 @@ header,
     display: none !important;
   }
   .app-topbar__actions {
-    gap: 0.15rem;
+    --topbar-control-h: 2.15rem;
+    gap: 0.08rem;
+    padding: 0.08rem;
+    margin-right: 0;
+  }
+  .app-topbar__actions .pex-ai-orb,
+  .app-topbar__actions .topbar-tool {
+    width: calc(var(--topbar-control-h) - 0.16rem);
+    height: calc(var(--topbar-control-h) - 0.16rem);
   }
   .app-topbar__right {
-    max-width: min(100%, 16rem);
-    overflow: visible;
+    flex: 0 0 auto;
+    max-width: none;
+    overflow: visible; /* menus/popovers */
+    gap: 0.35rem;
+  }
+  .app-topbar__left {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+    /* Reserve room for filter + AI + bell + avatar so search never slides under */
+    max-width: calc(100% - 10.25rem);
+  }
+  .app-topbar__search {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .app-topbar__search input {
+    height: 2.15rem;
+    font-size: 0.8125rem;
+    padding-left: 2.05rem;
+    padding-right: 0.75rem;
+    box-sizing: border-box;
+  }
+  .app-topbar__icon-btn {
+    width: 2.15rem;
+    height: 2.15rem;
   }
 }
 @media (max-width: 560px) {
+  .app-topbar {
+    gap: 0.45rem;
+    padding: 0 0.5rem;
+  }
   .topbar-clock {
     display: none;
   }
   .app-topbar__rail {
-    display: none;
+    display: none !important;
+  }
+  .app-topbar__left {
+    max-width: calc(100% - 9.5rem);
   }
   .app-topbar__right {
-    max-width: min(100%, 14rem);
-    overflow: visible;
+    flex: 0 0 auto;
+    max-width: none;
+    gap: 0.3rem;
   }
   .app-topbar__actions {
-    margin-right: 0.1rem;
+    --topbar-control-h: 2.05rem;
+    margin-right: 0;
   }
   .app-topbar__profile-btn .app-topbar__user-text {
     display: none;
+  }
+}
+@media (max-width: 400px) {
+  .app-topbar {
+    gap: 0.4rem;
+  }
+  .app-topbar__left {
+    max-width: calc(100% - 9rem);
+  }
+  .app-topbar__search input {
+    padding-left: 1.85rem;
+  }
+  .app-topbar__search-ico {
+    left: 0.5rem;
   }
 }
 /* AI dock open — hide clock first; keep Filter always visible next to AI */
